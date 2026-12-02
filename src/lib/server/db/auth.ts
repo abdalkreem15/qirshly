@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { db } from './index.js';
 import { users } from './schema.js';
 
-export const SESSION_COOKIE_NAME = 'bling_session';
+export const SESSION_COOKIE_NAME = 'qirshly_session';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 function getSecret(): string {

@@ -9,7 +9,7 @@ export const load: LayoutServerLoad = async ({ cookies, url }) => {
 	if (userId) {
 		user = await getUserById(userId);
 		if (!user) {
-			cookies.delete('bling_session', { path: '/' });
+			cookies.delete('qirshly_session', { path: '/' });
 		}
 	}
 

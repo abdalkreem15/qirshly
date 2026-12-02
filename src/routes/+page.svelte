@@ -25,15 +25,27 @@
 	let totalSaved = $derived(
 		(data.goals ?? []).reduce((sum: number, goal: SavingsGoal) => sum + goal.savedAmount, 0)
 	);
+
+	const todayLabel = new Intl.DateTimeFormat('en-US', {
+		weekday: 'long',
+		month: 'long',
+		day: 'numeric'
+	}).format(new Date());
 </script>
 
 <div class="space-y-6">
-	<header class="flex items-end justify-between">
+	<header class="flex items-end justify-between gap-4">
 		<div>
-			<p class="mb-1 text-xs font-semibold tracking-[0.18em] text-indigo-400 uppercase">Overview</p>
-			<h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Good to see you</h1>
-			<p class="mt-1 text-sm text-slate-400">Your personal finance & budget tracker</p>
+			<p class="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase">
+				<span class="h-px w-5 bg-indigo-400"></span>
+				Overview
+			</p>
+			<h1 class="text-3xl font-bold tracking-tight text-white sm:text-[40px] sm:leading-tight">Good to see you</h1>
+			<p class="mt-2 text-sm text-slate-400">Here’s where your money stands today.</p>
 		</div>
+		<p class="hidden rounded-full border border-slate-800/80 bg-slate-900/60 px-4 py-2 text-xs text-slate-400 sm:block">
+			{todayLabel}
+		</p>
 	</header>
 
 	{#if form?.error}

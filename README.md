@@ -1,6 +1,6 @@
-# 💸 Bling — Personal Finance Tracker
+# 💸 qirshly — Personal Finance Tracker
 
-**Bling** is a personal finance and budget tracking web application built with SvelteKit, TypeScript, and PostgreSQL. It helps users take control of their finances by tracking income and expenses, visualizing spending habits, managing savings goals, and configuring monthly income and payday settings.
+**qirshly** is a personal finance and budget tracking web application built with SvelteKit, TypeScript, and PostgreSQL. It helps users take control of their finances by tracking income and expenses, visualizing spending habits, managing savings goals, and configuring monthly income and payday settings.
 
 ## ✨ Features
 
@@ -94,7 +94,7 @@ src/
 
 ### Use the Hosted App
 
-Visit [bling-liart.vercel.app](https://bling-liart.vercel.app/) to use Bling online.
+Visit [qirshly.vercel.app](https://qirshly.vercel.app/) to use qirshly online.
 
 ### Prerequisites
 
@@ -108,7 +108,7 @@ Make sure you have the following installed:
 
 ```bash
 git clone <repository-url>
-cd bling
+cd qirshly
 ```
 
 ### 2. Install Dependencies
@@ -163,7 +163,7 @@ http://localhost:5173
 
 ## 🔒 Security & Data Privacy
 
-Bling is designed with user data privacy and isolation in mind:
+qirshly is designed with user data privacy and isolation in mind:
 
 - Passwords are hashed using `scrypt` rather than stored in plain text.
 - Authentication sessions are protected using HMAC signatures.

@@ -18,8 +18,9 @@
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 	<div
-		class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 transition hover:-translate-y-0.5 hover:border-emerald-500/20"
+		class="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 shadow-xl shadow-black/5 transition duration-300 hover:-translate-y-1 hover:border-emerald-500/25"
 	>
+		<div class="absolute -right-8 -bottom-10 h-24 w-24 rounded-full bg-emerald-500/5 blur-xl"></div>
 		<div class="flex items-center justify-between">
 			<p class="text-xs font-medium tracking-wider text-slate-400 uppercase">Total Income</p>
 			<span
@@ -32,8 +33,9 @@
 	</div>
 
 	<div
-		class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 transition hover:-translate-y-0.5 hover:border-rose-500/20"
+		class="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 shadow-xl shadow-black/5 transition duration-300 hover:-translate-y-1 hover:border-rose-500/25"
 	>
+		<div class="absolute -right-8 -bottom-10 h-24 w-24 rounded-full bg-rose-500/5 blur-xl"></div>
 		<div class="flex items-center justify-between">
 			<p class="text-xs font-medium tracking-wider text-slate-400 uppercase">Total Expenses</p>
 			<span
@@ -46,8 +48,9 @@
 	</div>
 
 	<div
-		class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 transition hover:-translate-y-0.5 hover:border-sky-500/20"
+		class="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 shadow-xl shadow-black/5 transition duration-300 hover:-translate-y-1 hover:border-sky-500/25"
 	>
+		<div class="absolute -right-8 -bottom-10 h-24 w-24 rounded-full bg-sky-500/5 blur-xl"></div>
 		<div class="flex items-center justify-between">
 			<p class="text-xs font-medium tracking-wider text-slate-400 uppercase">Net Balance</p>
 			<span
@@ -62,8 +65,9 @@
 	</div>
 
 	<div
-		class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 transition hover:-translate-y-0.5 hover:border-indigo-500/20"
+		class="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 shadow-xl shadow-black/5 transition duration-300 hover:-translate-y-1 hover:border-indigo-500/25"
 	>
+		<div class="absolute -right-8 -bottom-10 h-24 w-24 rounded-full bg-indigo-500/5 blur-xl"></div>
 		<div class="flex items-center justify-between">
 			<p class="text-xs font-medium tracking-wider text-slate-400 uppercase">Total Saved</p>
 			<span

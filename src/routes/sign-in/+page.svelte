@@ -40,14 +40,14 @@
 			</div>
 			<div class="relative flex items-center gap-3 text-xs text-slate-500">
 				<span class="h-px w-8 bg-slate-700"></span>
-				Bling budget workspace
+				qirshly budget workspace
 			</div>
 		</section>
 
 		<div class="p-6 sm:p-9">
 			<div class="mb-8">
 				<p class="text-sm font-medium text-indigo-400">Welcome back</p>
-				<h1 class="mt-1 text-3xl font-bold tracking-tight text-white">Sign in to Bling</h1>
+				<h1 class="mt-1 text-3xl font-bold tracking-tight text-white">Sign in to qirshly</h1>
 			</div>
 
 			{#if form?.error}

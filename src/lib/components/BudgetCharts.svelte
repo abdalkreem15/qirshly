@@ -120,15 +120,21 @@
 </script>
 
 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-	<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
-		<h3 class="mb-3 text-sm font-semibold text-slate-200">Expenses by Category</h3>
+	<div class="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 shadow-xl shadow-black/5">
+		<div class="mb-3 flex items-center justify-between">
+			<h3 class="text-sm font-semibold text-slate-200">Expenses by category</h3>
+			<span class="h-2 w-2 rounded-full bg-violet-400 shadow-[0_0_12px_rgba(167,139,250,0.8)]"></span>
+		</div>
 		<div class="h-60">
 			<canvas bind:this={categoryCanvas}></canvas>
 		</div>
 	</div>
 
-	<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
-		<h3 class="mb-3 text-sm font-semibold text-slate-200">Income vs. Expenses</h3>
+	<div class="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 shadow-xl shadow-black/5">
+		<div class="mb-3 flex items-center justify-between">
+			<h3 class="text-sm font-semibold text-slate-200">Income vs. expenses</h3>
+			<span class="text-[11px] text-slate-500">Overview</span>
+		</div>
 		<div class="h-60">
 			<canvas bind:this={cashflowCanvas}></canvas>
 		</div>

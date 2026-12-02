@@ -10,43 +10,44 @@
 </script>
 
 <svelte:head>
+	<title>qirshly</title>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
 {#if user}
-	<div class="min-h-screen bg-slate-950 text-slate-100 lg:grid lg:grid-cols-[260px_1fr]">
+	<div class="app-shell min-h-screen text-slate-100 lg:grid lg:grid-cols-[260px_1fr]">
 		<aside
-			class="border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur lg:sticky lg:top-0 lg:h-screen lg:border-r lg:border-b-0 lg:px-5 lg:py-6"
+			class="border-b border-white/7 bg-slate-950/90 px-4 py-3 shadow-2xl shadow-black/10 backdrop-blur-xl lg:sticky lg:top-0 lg:h-screen lg:border-r lg:border-b-0 lg:px-5 lg:py-6"
 		>
 			<div
 				class="mx-auto flex max-w-6xl items-center justify-between lg:h-full lg:max-w-none lg:flex-col lg:items-stretch"
 			>
 				<div>
-					<a href={resolve('/')} class="flex items-center gap-3" aria-label="Bling dashboard">
+					<a href={resolve('/')} class="group flex items-center gap-3" aria-label="qirshly dashboard">
 						<span
-							class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-lg font-bold text-white shadow-lg shadow-indigo-950/40"
+							class="brand-mark flex h-11 w-11 items-center justify-center rounded-[14px] text-lg font-black text-white"
 						>
-							B
+							Q
 						</span>
 						<div>
-							<p class="text-lg font-bold tracking-tight text-white">Bling</p>
-							<p class="hidden text-xs text-slate-500 lg:block">Personal finance</p>
+							<p class="text-lg font-bold tracking-tight text-white">qirshly</p>
+							<p class="hidden text-[11px] tracking-wide text-slate-500 lg:block">MONEY, MADE CLEAR</p>
 						</div>
 					</a>
 
 					<nav class="mt-4 hidden gap-2 lg:flex lg:flex-col" aria-label="Main navigation">
 						<a
 							href={resolve('/')}
-							class="flex items-center gap-3 rounded-lg bg-slate-800 px-3 py-2.5 text-sm font-medium text-white"
+							class="nav-active flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-white"
 						>
-							<span class="text-slate-400">▦</span>
+							<span class="grid h-7 w-7 place-items-center rounded-lg bg-indigo-500/15 text-indigo-300">⌂</span>
 							Dashboard
 						</a>
 						<a
 							href={resolve('/profile')}
-							class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 transition hover:bg-slate-800/70 hover:text-white"
+							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
 						>
-							<span class="text-slate-500">◎</span>
+							<span class="grid h-7 w-7 place-items-center rounded-lg border border-slate-700/70 text-slate-500">◎</span>
 							Profile
 						</a>
 					</nav>
@@ -91,13 +92,13 @@
 		class="min-h-screen bg-slate-950 bg-[radial-gradient(circle_at_top,_rgba(79,70,229,0.16),_transparent_38rem)] text-slate-100"
 	>
 		<header class="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-			<a href={resolve('/')} class="flex items-center gap-3" aria-label="Bling home">
+			<a href={resolve('/')} class="flex items-center gap-3" aria-label="qirshly home">
 				<span
-					class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white"
+					class="brand-mark flex h-10 w-10 items-center justify-center rounded-[13px] text-base font-black text-white"
 				>
-					B
+					Q
 				</span>
-				<span class="font-bold text-white">Bling</span>
+				<span class="text-lg font-bold text-white">qirshly</span>
 			</a>
 			<nav class="flex items-center gap-4 text-sm" aria-label="Account navigation">
 				<a href={resolve('/sign-in')} class="text-slate-400 transition hover:text-white">Sign in</a>

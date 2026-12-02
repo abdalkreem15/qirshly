@@ -18,6 +18,25 @@ body {
 	background: #020617;
 }
 
+.app-shell {
+	background:
+		radial-gradient(circle at 76% 0%, rgba(99, 102, 241, 0.09), transparent 28rem),
+		radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.035), transparent 24rem),
+		#020617;
+}
+
+.brand-mark {
+	background: linear-gradient(145deg, #818cf8 0%, #6366f1 48%, #4f46e5 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.28),
+		0 10px 28px rgba(79, 70, 229, 0.28);
+}
+
+.nav-active {
+	background: linear-gradient(90deg, rgba(99, 102, 241, 0.16), rgba(99, 102, 241, 0.06));
+	box-shadow: inset 3px 0 0 #818cf8;
+}
+
 button,
 input,
 select {

@@ -22,7 +22,7 @@
 		class="w-full max-w-xl rounded-2xl border border-slate-800/90 bg-slate-900/70 p-6 shadow-2xl shadow-black/20 backdrop-blur sm:p-9"
 	>
 		<div class="mb-7">
-			<p class="text-sm font-medium text-indigo-400">Start organizing your money</p>
+			<p class="text-sm font-medium text-indigo-400">Start your qirshly workspace</p>
 			<h1 class="mt-1 text-3xl font-bold tracking-tight text-white">Create your account</h1>
 		</div>
 
