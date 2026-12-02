@@ -61,6 +61,13 @@
 						<p class="text-xs text-slate-500">Account settings</p>
 					</a>
 
+					<a
+						href={resolve('/profile')}
+						class="rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white lg:hidden"
+					>
+						Profile
+					</a>
+
 					<form method="POST" action="/sign-out?/signOut" use:enhance>
 						<button
 							type="submit"
