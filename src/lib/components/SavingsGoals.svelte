@@ -1,0 +1,126 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import type { SavingsGoal } from '#lib/server/db/schema.js';
+
+	interface Props {
+		goals: SavingsGoal[];
+	}
+
+	let { goals }: Props = $props();
+
+	let name = $state('');
+	let targetAmount = $state('');
+	let savedAmount = $state('0');
+	let topUpAmounts = $state<Record<number, string>>({});
+</script>
+
+<div class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+	<h2 class="text-lg font-semibold text-slate-100">Savings Goals</h2>
+
+	<form
+		method="POST"
+		action="?/addGoal"
+		use:enhance={() => {
+			return async ({ result, update }) => {
+				if (result.type === 'success') {
+					name = '';
+					targetAmount = '';
+					savedAmount = '0';
+				}
+				await update();
+			};
+		}}
+		class="grid grid-cols-1 gap-2 sm:grid-cols-4"
+	>
+		<input
+			type="text"
+			name="name"
+			bind:value={name}
+			required
+			placeholder="Goal name"
+			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+		/>
+		<input
+			type="number"
+			name="targetAmount"
+			bind:value={targetAmount}
+			step="0.01"
+			min="0.01"
+			required
+			placeholder="Target"
+			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+		/>
+		<input
+			type="number"
+			name="savedAmount"
+			bind:value={savedAmount}
+			step="0.01"
+			min="0"
+			placeholder="Initial saved"
+			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+		/>
+		<button
+			type="submit"
+			class="cursor-pointer rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500"
+		>
+			Add Goal
+		</button>
+	</form>
+
+	{#if goals.length === 0}
+		<p class="text-sm text-slate-400">No savings goals yet. Create one above to track progress.</p>
+	{:else}
+		<div class="space-y-3">
+			{#each goals as goal (goal.id)}
+				{@const pct = Math.min(100, Math.round((goal.savedAmount / goal.targetAmount) * 100))}
+				<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3.5">
+					<div class="flex items-center justify-between text-sm">
+						<span class="font-medium text-slate-100">{goal.name}</span>
+						<span class="text-slate-400">
+							${goal.savedAmount.toFixed(2)} / ${goal.targetAmount.toFixed(2)} ({pct}%)
+						</span>
+					</div>
+
+					<div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+						<div
+							class="h-full rounded-full bg-indigo-500 transition-all"
+							style="width: {pct}%"
+						></div>
+					</div>
+
+					<form
+						method="POST"
+						action="?/contributeGoal"
+						use:enhance={() => {
+							return async ({ result, update }) => {
+								if (result.type === 'success') {
+									topUpAmounts[goal.id] = '';
+								}
+								await update();
+							};
+						}}
+						class="mt-3 flex gap-2"
+					>
+						<input type="hidden" name="id" value={goal.id} />
+						<input
+							type="number"
+							name="addAmount"
+							bind:value={topUpAmounts[goal.id]}
+							step="0.01"
+							min="0.01"
+							required
+							placeholder="+ Add amount"
+							class="w-36 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+						/>
+						<button
+							type="submit"
+							class="cursor-pointer rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+						>
+							Contribute
+						</button>
+					</form>
+				</div>
+			{/each}
+		</div>
+	{/if}
+</div>

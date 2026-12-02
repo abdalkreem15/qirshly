@@ -1,0 +1,81 @@
+import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
+import { db } from '#lib/server/db/index.js';
+import { users } from '#lib/server/db/schema.js';
+import { hashPassword, createSessionCookie } from '#lib/server/db/auth.js';
+import { eq } from 'drizzle-orm';
+
+const getFormString = (data: FormData, key: string): string => {
+	const value = data.get(key);
+	return typeof value === 'string' ? value : '';
+};
+
+export const load: ServerLoad = ({ locals }: { locals: App.Locals }) => {
+	if (locals.user) {
+		// eslint-disable-next-line @typescript-eslint/only-throw-error
+		throw redirect(303, '/');
+	}
+	return {};
+};
+
+export const actions = {
+	signup: async ({ request, cookies }: RequestEvent) => {
+		const data = await request.formData();
+		const name = getFormString(data, 'name').trim();
+		const email = getFormString(data, 'email').trim();
+		const password = getFormString(data, 'password');
+		const baseIncomeValue = getFormString(data, 'baseIncome');
+		const baseIncome = Number(baseIncomeValue);
+		const monthlyIncomeDay = Number(data.get('monthlyIncomeDay'));
+
+		if (!name || name.length < 2) {
+			return fail(400, { error: 'Name must be at least 2 characters.', name, email });
+		}
+		if (!email || !email.includes('@')) {
+			return fail(400, { error: 'Please provide a valid email address.', name, email });
+		}
+		if (!password || password.length < 6) {
+			return fail(400, { error: 'Password must be at least 6 characters.', name, email });
+		}
+		if (!baseIncomeValue.trim() || !Number.isFinite(baseIncome) || baseIncome < 0) {
+			return fail(400, {
+				error: 'Base income must be a non-negative number.',
+				name,
+				email,
+				baseIncome
+			});
+		}
+		if (!Number.isInteger(monthlyIncomeDay) || monthlyIncomeDay < 1 || monthlyIncomeDay > 31) {
+			return fail(400, {
+				error: 'Monthly income day must be between 1 and 31.',
+				name,
+				email,
+				baseIncome
+			});
+		}
+
+		const existingByName = await db.select().from(users).where(eq(users.name, name));
+		if (existingByName.length > 0) {
+			return fail(400, { error: 'Name is already taken.', name, email });
+		}
+		const existingByEmail = await db.select().from(users).where(eq(users.email, email));
+		if (existingByEmail.length > 0) {
+			return fail(400, { error: 'Email is already registered.', name, email });
+		}
+
+		const [user] = await db
+			.insert(users)
+			.values({
+				name,
+				email,
+				passwordHash: hashPassword(password),
+				baseIncome,
+				monthlyIncomeDay
+			})
+			.returning();
+
+		createSessionCookie(cookies, user.id);
+
+		// eslint-disable-next-line @typescript-eslint/only-throw-error
+		throw redirect(303, '/');
+	}
+};

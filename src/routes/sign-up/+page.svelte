@@ -1,0 +1,126 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+
+	interface ActionFormResult {
+		error?: string;
+		name?: string;
+		email?: string;
+	}
+
+	let { form }: { form: ActionFormResult | null } = $props();
+
+	let name = $state('');
+	let email = $state('');
+	let password = $state('');
+	let baseIncome = $state('0');
+	let monthlyIncomeDay = $state('1');
+</script>
+
+<div class="flex min-h-[calc(100vh-88px)] items-center justify-center py-8">
+	<div
+		class="w-full max-w-xl rounded-2xl border border-slate-800/90 bg-slate-900/70 p-6 shadow-2xl shadow-black/20 backdrop-blur sm:p-9"
+	>
+		<div class="mb-7">
+			<p class="text-sm font-medium text-indigo-400">Start organizing your money</p>
+			<h1 class="mt-1 text-3xl font-bold tracking-tight text-white">Create your account</h1>
+		</div>
+
+		{#if form?.error}
+			<div
+				role="alert"
+				class="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+			>
+				{form.error}
+			</div>
+		{/if}
+
+		<form method="POST" action="?/signup" use:enhance class="space-y-4">
+			<div>
+				<label for="signup-name" class="mb-1 block text-sm text-slate-300">Name</label>
+				<input
+					id="signup-name"
+					type="text"
+					name="name"
+					bind:value={name}
+					required
+					placeholder="Your name"
+					class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
+				/>
+			</div>
+
+			<div>
+				<label for="signup-email" class="mb-1 block text-sm text-slate-300">Email</label>
+				<input
+					id="signup-email"
+					type="email"
+					name="email"
+					bind:value={email}
+					required
+					placeholder="you@example.com"
+					class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
+				/>
+			</div>
+
+			<div>
+				<label for="signup-password" class="mb-1 block text-sm text-slate-300">Password</label>
+				<input
+					id="signup-password"
+					type="password"
+					name="password"
+					bind:value={password}
+					required
+					minlength="6"
+					placeholder="••••••••"
+					class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none"
+				/>
+			</div>
+
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div>
+					<label for="signup-base-income" class="mb-1 block text-sm text-slate-300">
+						Base income
+					</label>
+					<input
+						id="signup-base-income"
+						type="number"
+						name="baseIncome"
+						bind:value={baseIncome}
+						required
+						min="0"
+						step="0.01"
+						class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none"
+					/>
+				</div>
+
+				<div>
+					<label for="signup-income-day" class="mb-1 block text-sm text-slate-300">
+						Monthly income day (1–31)
+					</label>
+					<input
+						id="signup-income-day"
+						type="number"
+						name="monthlyIncomeDay"
+						bind:value={monthlyIncomeDay}
+						required
+						min="1"
+						max="31"
+						class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none"
+					/>
+				</div>
+			</div>
+
+			<button
+				type="submit"
+				class="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+			>
+				Create account
+			</button>
+		</form>
+
+		<p class="mt-6 text-center text-sm text-slate-400">
+			Already have an account?
+			<a href={resolve('/sign-in')} class="text-indigo-400 hover:underline">Sign in</a>
+		</p>
+	</div>
+</div>

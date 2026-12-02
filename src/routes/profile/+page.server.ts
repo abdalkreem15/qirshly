@@ -1,0 +1,93 @@
+import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
+import { db } from '#lib/server/db/index.js';
+import { users } from '#lib/server/db/schema.js';
+import { eq } from 'drizzle-orm';
+
+const getFormString = (data: FormData, key: string): string => {
+	const value = data.get(key);
+	return typeof value === 'string' ? value : '';
+};
+
+export const load: ServerLoad = ({ locals }: { locals: App.Locals }) => {
+	if (!locals.user) {
+		// eslint-disable-next-line @typescript-eslint/only-throw-error
+		throw redirect(303, '/sign-in');
+	}
+	return { user: locals.user };
+};
+
+export const actions = {
+	updateProfile: async ({ request, locals }: RequestEvent) => {
+		if (!locals.user) {
+			// eslint-disable-next-line @typescript-eslint/only-throw-error
+			throw redirect(303, '/sign-in');
+		}
+
+		const data = await request.formData();
+		const name = getFormString(data, 'name').trim();
+		const email = getFormString(data, 'email').trim();
+		const baseIncome = Number(data.get('baseIncome'));
+		const monthlyIncomeDay = Number(data.get('monthlyIncomeDay'));
+
+		if (!name) {
+			return fail(400, {
+				error: 'Name is required.',
+				name,
+				email,
+				baseIncome,
+				monthlyIncomeDay: locals.user.monthlyIncomeDay
+			});
+		}
+		if (!email || !email.includes('@')) {
+			return fail(400, {
+				error: 'Please provide a valid email address.',
+				name,
+				email,
+				baseIncome,
+				monthlyIncomeDay: locals.user.monthlyIncomeDay
+			});
+		}
+		if (Number.isNaN(baseIncome) || baseIncome < 0) {
+			return fail(400, {
+				error: 'Base income must be a positive number.',
+				name,
+				email,
+				baseIncome,
+				monthlyIncomeDay: locals.user.monthlyIncomeDay
+			});
+		}
+		if (!Number.isInteger(monthlyIncomeDay) || monthlyIncomeDay < 1 || monthlyIncomeDay > 31) {
+			return fail(400, {
+				error: 'Monthly income day must be between 1 and 31.',
+				name,
+				email,
+				baseIncome,
+				monthlyIncomeDay: locals.user.monthlyIncomeDay
+			});
+		}
+
+		const existingByEmail = await db.select().from(users).where(eq(users.email, email));
+		if (existingByEmail.length > 0 && existingByEmail[0].id !== locals.user.id) {
+			return fail(400, {
+				error: 'Email is already registered by another account.',
+				name,
+				email,
+				baseIncome,
+				monthlyIncomeDay: locals.user.monthlyIncomeDay
+			});
+		}
+
+		await db
+			.update(users)
+			.set({ name, email, baseIncome, monthlyIncomeDay })
+			.where(eq(users.id, locals.user.id));
+
+		return {
+			success: true,
+			name,
+			email,
+			baseIncome,
+			monthlyIncomeDay
+		};
+	}
+};

@@ -1,0 +1,39 @@
+import { pgTable, serial, text, real, integer, timestamp } from 'drizzle-orm/pg-core';
+
+export type TransactionType = 'income' | 'expense';
+
+export const users = pgTable('users', {
+	id: serial('id').primaryKey(),
+	name: text('name').notNull().unique(),
+	email: text('email').notNull().unique(),
+	passwordHash: text('password_hash').notNull(),
+	baseIncome: real('base_income').notNull().default(0),
+	monthlyIncomeDay: integer('monthly_income_day').notNull().default(1),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+});
+
+export const transactions = pgTable('transactions', {
+	id: serial('id').primaryKey(),
+	userId: integer('user_id')
+		.notNull()
+		.references(() => users.id, { onDelete: 'cascade' }),
+	title: text('title').notNull(),
+	amount: real('amount').notNull(),
+	type: text('type').$type<TransactionType>().notNull(),
+	category: text('category').notNull().default('General'),
+	date: text('date').notNull()
+});
+
+export const savingsGoals = pgTable('savings_goals', {
+	id: serial('id').primaryKey(),
+	userId: integer('user_id')
+		.notNull()
+		.references(() => users.id, { onDelete: 'cascade' }),
+	name: text('name').notNull(),
+	targetAmount: real('target_amount').notNull(),
+	savedAmount: real('saved_amount').notNull().default(0)
+});
+
+export type User = typeof users.$inferSelect;
+export type Transaction = typeof transactions.$inferSelect;
+export type SavingsGoal = typeof savingsGoals.$inferSelect;
