@@ -1,44 +1,183 @@
-# Bling
+# 💸 Bling — Personal Finance Tracker
 
-A personal finance and budget tracking web application built with SvelteKit, TypeScript, Drizzle ORM, and PostgreSQL. Bling helps users track income and expenses, visualize spending habits, set a recurring monthly base income, and monitor progress toward savings goals.
+**Bling** is a personal finance and budget tracking web application built with SvelteKit, TypeScript, and PostgreSQL. It helps users take control of their finances by tracking income and expenses, visualizing spending habits, managing savings goals, and configuring monthly income and payday settings.
 
-## Features
+## ✨ Features
 
-- **User Authentication:** Sign up and sign in with password hashing (`scrypt`) and HMAC-signed `HttpOnly` session cookies.
-- **Per-User Data Isolation:** All transactions, savings goals, and profile settings are scoped strictly to the signed-in user.
-- **Income & Expense Tracking:** Record categorized income and expense transactions, view net balance summaries, and delete entries.
-- **Interactive Budget Charts:** Visualize expense distribution by category and compare total income against expenses using Chart.js.
-- **Savings Goals:** Create savings targets, contribute funds incrementally, and track completion progress.
-- **Profile & Payday Settings:** Configure and update display name, email, monthly base income, and monthly payday (`1–31`).
+### 🔐 Authentication & Security
 
-## Tech Stack
+- User registration and sign-in with secure password hashing using `scrypt`.
+- HMAC-signed, `HttpOnly` session cookies.
+- Server-side session validation.
+- Strict per-user data isolation to ensure users can only access their own financial data.
 
-- **Framework:** SvelteKit (Svelte 5) & TypeScript
-- **Database:** PostgreSQL (Neon)
-- **ORM:** Drizzle ORM (`drizzle-kit` for schema migrations)
-- **Styling:** Tailwind CSS
-- **Charts:** Chart.js
+### 💰 Income & Expense Tracking
 
-## Project Structure
+- Record and categorize income and expenses.
+- View total income, expenses, and net balance.
+- Review transaction history.
+- Delete existing transactions.
+
+### 📊 Budget Visualization
+
+- Interactive charts powered by Chart.js.
+- Visual breakdown of expenses by category.
+- Compare income and expenses to understand spending patterns.
+
+### 🎯 Savings Goals
+
+- Create personalized savings goals with target amounts.
+- Make incremental contributions toward savings goals.
+- Track saved amounts and completion progress.
+
+### ⚙️ Profile & Payday Settings
+
+- Update display name and email address.
+- Set a recurring monthly base income.
+- Configure a monthly payday (1–31).
+- Manage personal financial preferences.
+
+## 🛠️ Tech Stack
+
+| Technology                                                | Purpose                                          |
+| --------------------------------------------------------- | ------------------------------------------------ |
+| [SvelteKit](https://svelte.dev/docs/kit)                  | Full-stack application framework                 |
+| [Svelte 5](https://svelte.dev/)                           | Reactive user interface                          |
+| [TypeScript](https://www.typescriptlang.org/)             | Type safety                                      |
+| [Tailwind CSS](https://tailwindcss.com/)                  | Styling and responsive design                    |
+| [PostgreSQL](https://www.postgresql.org/)                 | Relational database                              |
+| [Neon](https://neon.com/)                                 | Serverless PostgreSQL hosting                    |
+| [Drizzle ORM](https://orm.drizzle.team/)                  | Type-safe database queries and schema management |
+| [Drizzle Kit](https://orm.drizzle.team/docs/kit-overview) | Database migrations                              |
+| [Chart.js](https://www.chartjs.org/)                      | Interactive financial charts                     |
+
+## 📁 Project Structure
 
 ```text
 src/
-├── hooks.server.ts                 # Session validation and user attachment to locals
+├── hooks.server.ts
+│
 ├── lib/
 │   ├── components/
-│   │   ├── BudgetCharts.svelte     # Category breakdown & income vs. expense charts
-│   │   ├── SavingsGoals.svelte     # Savings goal creation and progress tracking
-│   │   ├── SummaryCards.svelte     # Total income, expenses, balance, and savings cards
-│   │   └── TransactionForm.svelte  # Form for adding income/expense transactions
+│   │   ├── BudgetCharts.svelte
+│   │   ├── SavingsGoals.svelte
+│   │   ├── SummaryCards.svelte
+│   │   └── TransactionForm.svelte
+│   │
 │   └── server/
 │       └── db/
-│           ├── auth.ts             # Password hashing & signed cookie helpers
-│           ├── index.ts            # Neon Drizzle client initialization
-│           └── schema.ts           # PostgreSQL tables (users, transactions, savings_goals)
+│           ├── auth.ts
+│           ├── index.ts
+│           └── schema.ts
+│
 └── routes/
-    ├── +page.server.ts             # Dashboard data loading & transaction/goal actions
-    ├── +page.svelte                # Main budget dashboard UI
-    ├── profile/                    # User profile, base income, and payday settings
-    ├── sign-in/                    # User sign-in page and action
-    ├── sign-up/                    # Account registration page and action
-    └── sign-out/                   # Session logout action
+    ├── +page.server.ts
+    ├── +page.svelte
+    ├── profile/
+    ├── sign-in/
+    ├── sign-up/
+    └── sign-out/
+```
+
+### Key Files
+
+| File              | Description                                                             |
+| ----------------- | ----------------------------------------------------------------------- |
+| `hooks.server.ts` | Validates sessions and attaches authenticated users to `locals`.        |
+| `db/auth.ts`      | Handles password hashing and session cookie signing and verification.   |
+| `db/index.ts`     | Initializes the Neon PostgreSQL connection and Drizzle client.          |
+| `db/schema.ts`    | Defines the database schema for users, transactions, and savings goals. |
+| `+page.server.ts` | Loads dashboard data and handles transaction and savings goal actions.  |
+| `+page.svelte`    | Renders the main financial dashboard.                                   |
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+Make sure you have the following installed:
+
+- [Node.js](https://nodejs.org/)
+- npm
+- A PostgreSQL database (or a [Neon](https://neon.com/) database)
+
+### 1. Clone the Repository
+
+```bash
+git clone <repository-url>
+cd bling
+```
+
+### 2. Install Dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure Environment Variables
+
+Create a `.env` file in the project root and configure the required environment variables.
+
+```env
+DATABASE_URL=your_database_connection_string
+```
+
+Add any other environment variables required by your authentication implementation.
+
+**Important:** Never commit your `.env` file or expose database credentials and session secrets in your repository.
+
+### 4. Set Up the Database
+
+Generate and apply database migrations using Drizzle Kit:
+
+```bash
+npx drizzle-kit generate
+npx drizzle-kit migrate
+```
+
+### 5. Start the Development Server
+
+```bash
+npm run dev
+```
+
+To access the application, open:
+
+```text
+http://localhost:5173
+```
+
+## 📜 Available Scripts
+
+| Command           | Description                            |
+| ----------------- | -------------------------------------- |
+| `npm run dev`     | Starts the development server.         |
+| `npm run build`   | Builds the application for production. |
+| `npm run preview` | Previews the production build locally. |
+| `npm run check`   | Runs Svelte and TypeScript checks.     |
+
+*Make sure these scripts are defined in your `package.json`.*
+
+## 🔒 Security & Data Privacy
+
+Bling is designed with user data privacy and isolation in mind:
+
+- Passwords are hashed using `scrypt` rather than stored in plain text.
+- Authentication sessions are protected using HMAC signatures.
+- Session cookies use the `HttpOnly` attribute.
+- Financial records are scoped to their respective authenticated users.
+- Database operations are performed server-side.
+
+## 🗺️ Future Improvements
+
+Potential features for future development:
+
+- [ ] Monthly and yearly financial reports.
+- [ ] Transaction editing.
+- [ ] Custom transaction categories.
+- [ ] Budget limits and spending alerts.
+- [ ] Export financial data to CSV.
+- [ ] Improved recurring transaction management.
+
+## 📄 License
+
+This project is open-source.
