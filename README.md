@@ -92,6 +92,10 @@ src/
 
 ## 🚀 Getting Started
 
+### Use the Hosted App
+
+Visit [bling-liart.vercel.app](https://bling-liart.vercel.app/) to use Bling online.
+
 ### Prerequisites
 
 Make sure you have the following installed:
