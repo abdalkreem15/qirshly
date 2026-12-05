@@ -37,11 +37,9 @@
 	});
 
 	let maxTrend = $derived(
-		Math.max(
-			1,
-			...data.trend.flatMap((point) => [point.income, point.expense])
-		)
+		Math.max(1, ...data.trend.flatMap((point) => [point.income, point.expense]))
 	);
+	let hasTrendData = $derived(data.trend.some((point) => point.income > 0 || point.expense > 0));
 
 	let reportTitle = $derived(
 		data.period === 'month'
@@ -57,7 +55,9 @@
 <div class="space-y-6">
 	<header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
 		<div>
-			<p class="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase">
+			<p
+				class="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase"
+			>
 				<span class="h-px w-5 bg-indigo-400"></span>
 				Financial reports
 			</p>
@@ -130,7 +130,11 @@
 		</div>
 		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
 			<p class="text-xs font-medium text-slate-400">Net balance</p>
-			<p class="mt-2 text-2xl font-bold {data.summary.net >= 0 ? 'text-indigo-300' : 'text-rose-400'}">
+			<p
+				class="mt-2 text-2xl font-bold {data.summary.net >= 0
+					? 'text-indigo-300'
+					: 'text-rose-400'}"
+			>
 				{currency.format(data.summary.net)}
 			</p>
 		</div>
@@ -141,29 +145,45 @@
 			<div class="mb-5 flex items-center justify-between">
 				<h2 class="text-lg font-semibold text-slate-100">Cash flow trend</h2>
 				<div class="flex items-center gap-3 text-xs text-slate-400">
-					<span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-emerald-400"></i>Income</span>
-					<span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-rose-400"></i>Expenses</span>
+					<span class="flex items-center gap-1.5">
+						<i class="h-2 w-2 rounded-full bg-emerald-400"></i>Income
+					</span>
+					<span class="flex items-center gap-1.5">
+						<i class="h-2 w-2 rounded-full bg-rose-400"></i>Expenses
+					</span>
 				</div>
 			</div>
 
-			<div class="flex h-64 items-end gap-2 overflow-x-auto border-b border-slate-800 pb-2">
-				{#each data.trend as point (point.key)}
-					<div class="flex min-w-10 flex-1 flex-col items-center justify-end gap-1">
-						<div class="flex h-52 w-full items-end justify-center gap-1">
-							<div
-								class="w-[38%] rounded-t-sm bg-emerald-400/80"
-								style="height: {(point.income / maxTrend) * 100}%"
-								title="{point.label} income: {currency.format(point.income)}"
-							></div>
-							<div
-								class="w-[38%] rounded-t-sm bg-rose-400/80"
-								style="height: {(point.expense / maxTrend) * 100}%"
-								title="{point.label} expenses: {currency.format(point.expense)}"
-							></div>
-						</div>
-						<span class="text-[10px] text-slate-500">{point.label}</span>
+			<div class="overflow-x-auto overscroll-x-contain border-b border-slate-800">
+				{#if hasTrendData}
+					<div
+						role="img"
+						aria-label="Monthly income and expense comparison"
+						class="flex h-64 min-w-max items-end gap-2 pb-2"
+					>
+						{#each data.trend as point (point.key)}
+							<div class="flex w-11 shrink-0 flex-col items-center justify-end gap-1">
+								<div class="flex h-52 w-full items-end justify-center gap-1">
+									<div
+										class="w-4 rounded-t-sm bg-emerald-400/80"
+										style="height: {(point.income / maxTrend) * 100}%"
+										title="{point.label} income: {currency.format(point.income)}"
+									></div>
+									<div
+										class="w-4 rounded-t-sm bg-rose-400/80"
+										style="height: {(point.expense / maxTrend) * 100}%"
+										title="{point.label} expenses: {currency.format(point.expense)}"
+									></div>
+								</div>
+								<span class="text-[10px] text-slate-500">{point.label}</span>
+							</div>
+						{/each}
 					</div>
-				{/each}
+				{:else}
+					<p class="flex h-64 items-center justify-center text-sm text-slate-500">
+						No cash flow to chart for this period.
+					</p>
+				{/if}
 			</div>
 		</section>
 
@@ -214,7 +234,9 @@
 							<p class="font-medium text-slate-100">{tx.title}</p>
 							<p class="text-xs text-slate-400">{tx.category} • {tx.date}</p>
 						</div>
-						<span class="font-semibold {tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">
+						<span
+							class="font-semibold {tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}"
+						>
 							{tx.type === 'income' ? '+' : '-'}{currency.format(tx.amount)}
 						</span>
 					</div>

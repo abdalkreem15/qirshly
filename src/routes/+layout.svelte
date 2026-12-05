@@ -3,10 +3,13 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { fade, fly } from 'svelte/transition';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
 	let user = $derived(data.user);
+	let pathname = $derived(data.pathname);
+	let mobileMenuOpen = $state(false);
 </script>
 
 <svelte:head>
@@ -17,13 +20,17 @@
 {#if user}
 	<div class="app-shell min-h-screen text-slate-100 lg:grid lg:grid-cols-[260px_1fr]">
 		<aside
-			class="border-b border-white/7 bg-slate-950/90 px-4 py-3 shadow-2xl shadow-black/10 backdrop-blur-xl lg:sticky lg:top-0 lg:h-screen lg:border-r lg:border-b-0 lg:px-5 lg:py-6"
+			class="sticky top-0 z-50 border-b border-white/7 bg-slate-950/90 px-4 py-3 shadow-2xl shadow-black/10 backdrop-blur-xl lg:h-screen lg:border-r lg:border-b-0 lg:px-5 lg:py-6"
 		>
 			<div
-				class="mx-auto flex max-w-6xl items-center justify-between lg:h-full lg:max-w-none lg:flex-col lg:items-stretch"
+				class="mx-auto max-w-6xl lg:flex lg:h-full lg:max-w-none lg:flex-col lg:items-stretch lg:justify-between"
 			>
-				<div>
-					<a href={resolve('/')} class="group flex items-center gap-3" aria-label="qirshly dashboard">
+				<div class="flex items-center justify-between lg:block">
+					<a
+						href={resolve('/')}
+						class="group flex items-center gap-3"
+						aria-label="qirshly dashboard"
+					>
 						<span
 							class="brand-mark flex h-11 w-11 items-center justify-center rounded-[14px] text-lg font-black text-white"
 						>
@@ -31,55 +38,105 @@
 						</span>
 						<div>
 							<p class="text-lg font-bold tracking-tight text-white">qirshly</p>
-							<p class="hidden text-[11px] tracking-wide text-slate-500 lg:block">MONEY, MADE CLEAR</p>
+							<p class="hidden text-[11px] tracking-wide text-slate-500 lg:block">
+								MONEY, MADE CLEAR
+							</p>
 						</div>
 					</a>
+
+					<button
+						type="button"
+						class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 hover:text-white lg:hidden"
+						aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+						aria-controls={mobileMenuOpen ? 'mobile-navigation' : undefined}
+						aria-expanded={mobileMenuOpen}
+						onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+					>
+						{#if mobileMenuOpen}
+							<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+								<path
+									d="m6 6 12 12M18 6 6 18"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+								/>
+							</svg>
+						{:else}
+							<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+								<path
+									d="M4 7h16M4 12h16M4 17h16"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+								/>
+							</svg>
+						{/if}
+					</button>
 
 					<nav class="mt-4 hidden gap-2 lg:flex lg:flex-col" aria-label="Main navigation">
 						<a
 							href={resolve('/')}
-							class="nav-active flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-white"
+							aria-current={pathname === '/' ? 'page' : undefined}
+							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname ===
+							'/'
+								? 'nav-active font-medium text-white'
+								: 'text-slate-400 hover:bg-white/[0.04] hover:text-white'}"
 						>
-							<span class="grid h-7 w-7 place-items-center rounded-lg bg-indigo-500/15 text-indigo-300">⌂</span>
+							<span
+								class="grid h-7 w-7 place-items-center rounded-lg {pathname === '/'
+									? 'bg-indigo-500/15 text-indigo-300'
+									: 'border border-slate-700/70 text-slate-500'}"
+							>
+								⌂
+							</span>
 							Dashboard
 						</a>
 						<a
 							href={resolve('/profile')}
-							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
+							aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
+							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
+								'/profile'
+							)
+								? 'nav-active font-medium text-white'
+								: 'text-slate-400 hover:bg-white/[0.04] hover:text-white'}"
 						>
-							<span class="grid h-7 w-7 place-items-center rounded-lg border border-slate-700/70 text-slate-500">◎</span>
+							<span
+								class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/profile')
+									? 'bg-indigo-500/15 text-indigo-300'
+									: 'border border-slate-700/70 text-slate-500'}"
+							>
+								◎
+							</span>
 							Profile
 						</a>
 						<a
 							href={resolve('/reports')}
-							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
+							aria-current={pathname.startsWith('/reports') ? 'page' : undefined}
+							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
+								'/reports'
+							)
+								? 'nav-active font-medium text-white'
+								: 'text-slate-400 hover:bg-white/[0.04] hover:text-white'}"
 						>
-							<span class="grid h-7 w-7 place-items-center rounded-lg border border-slate-700/70 text-slate-500">▥</span>
+							<span
+								class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/reports')
+									? 'bg-indigo-500/15 text-indigo-300'
+									: 'border border-slate-700/70 text-slate-500'}"
+							>
+								▥
+							</span>
 							Reports
 						</a>
 					</nav>
 				</div>
 
-				<div class="flex items-center gap-3 lg:block">
+				<div class="hidden items-center gap-3 lg:block">
 					<a
 						href={resolve('/profile')}
-						class="hidden rounded-lg px-3 py-2 text-right transition hover:bg-slate-800 lg:block"
+						class="block rounded-lg px-3 py-2 text-right transition hover:bg-slate-800"
 					>
 						<p class="max-w-36 truncate text-sm font-medium text-slate-200">{user.name}</p>
 						<p class="text-xs text-slate-500">Account settings</p>
-					</a>
-
-					<a
-						href={resolve('/profile')}
-						class="rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white lg:hidden"
-					>
-						Profile
-					</a>
-					<a
-						href={resolve('/reports')}
-						class="rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white lg:hidden"
-					>
-						Reports
 					</a>
 
 					<form method="POST" action="/sign-out?/signOut" use:enhance>
@@ -93,6 +150,88 @@
 				</div>
 			</div>
 		</aside>
+
+		{#if mobileMenuOpen}
+			<div
+				id="mobile-navigation"
+				transition:fly={{ x: -24, duration: 200 }}
+				class="fixed top-[4.25rem] bottom-0 left-0 z-40 w-[calc(100%-1rem)] max-w-sm space-y-3 overflow-y-auto rounded-r-2xl border-r border-slate-700/80 bg-slate-950/95 p-4 shadow-2xl backdrop-blur-xl lg:hidden"
+			>
+				<nav class="grid gap-1" aria-label="Mobile navigation">
+					<a
+						href={resolve('/')}
+						aria-current={pathname === '/' ? 'page' : undefined}
+						onclick={() => (mobileMenuOpen = false)}
+						class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname === '/'
+							? 'nav-active font-medium text-white'
+							: 'text-slate-400 hover:bg-white/[0.04] hover:text-white'}"
+					>
+						<span
+							class="grid h-7 w-7 place-items-center rounded-lg {pathname === '/'
+								? 'bg-indigo-500/15 text-indigo-300'
+								: 'border border-slate-700/70 text-slate-500'}"
+						>
+							⌂
+						</span>
+						Dashboard
+					</a>
+					<a
+						href={resolve('/profile')}
+						aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
+						onclick={() => (mobileMenuOpen = false)}
+						class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
+							'/profile'
+						)
+							? 'nav-active font-medium text-white'
+							: 'text-slate-400 hover:bg-white/[0.04] hover:text-white'}"
+					>
+						<span
+							class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/profile')
+								? 'bg-indigo-500/15 text-indigo-300'
+								: 'border border-slate-700/70 text-slate-500'}"
+						>
+							◎
+						</span>
+						Profile
+					</a>
+					<a
+						href={resolve('/reports')}
+						aria-current={pathname.startsWith('/reports') ? 'page' : undefined}
+						onclick={() => (mobileMenuOpen = false)}
+						class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
+							'/reports'
+						)
+							? 'nav-active font-medium text-white'
+							: 'text-slate-400 hover:bg-white/[0.04] hover:text-white'}"
+					>
+						<span
+							class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/reports')
+								? 'bg-indigo-500/15 text-indigo-300'
+								: 'border border-slate-700/70 text-slate-500'}"
+						>
+							▥
+						</span>
+						Reports
+					</a>
+				</nav>
+				<p class="px-3 text-sm text-slate-400">{user.name}</p>
+				<form method="POST" action="/sign-out?/signOut" use:enhance>
+					<button
+						type="submit"
+						class="w-full cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-left text-sm text-slate-300 transition hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300"
+					>
+						Sign out
+					</button>
+				</form>
+			</div>
+			<button
+				type="button"
+				aria-label="Close navigation menu"
+				transition:fade={{ duration: 150 }}
+				class="fixed top-[4.25rem] right-0 bottom-0 left-0 z-30 cursor-default bg-black/55 lg:hidden"
+				onclick={() => (mobileMenuOpen = false)}
+			></button>
+		{/if}
 
 		<main class="min-h-screen px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
 			<div class="mx-auto max-w-6xl">

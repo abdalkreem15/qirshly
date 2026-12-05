@@ -25,5 +25,5 @@ export const load: LayoutServerLoad = async ({ cookies, url }) => {
 		throw redirect(303, '/');
 	}
 
-	return { user };
+	return { user, pathname: url.pathname };
 };
