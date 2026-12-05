@@ -1,0 +1,225 @@
+<script lang="ts">
+	import type { Transaction } from '#lib/server/db/schema.js';
+
+	interface CategoryTotal {
+		category: string;
+		amount: number;
+	}
+
+	interface TrendPoint {
+		key: string;
+		label: string;
+		income: number;
+		expense: number;
+	}
+
+	interface ReportData {
+		period: 'month' | 'year';
+		reportKey: string;
+		month: string;
+		year: string;
+		summary: {
+			income: number;
+			expense: number;
+			net: number;
+		};
+		categories: CategoryTotal[];
+		trend: TrendPoint[];
+		transactions: Transaction[];
+	}
+
+	let { data }: { data: ReportData } = $props();
+
+	const currency = new Intl.NumberFormat('en-US', {
+		style: 'currency',
+		currency: 'USD',
+		maximumFractionDigits: 2
+	});
+
+	let maxTrend = $derived(
+		Math.max(
+			1,
+			...data.trend.flatMap((point) => [point.income, point.expense])
+		)
+	);
+
+	let reportTitle = $derived(
+		data.period === 'month'
+			? new Intl.DateTimeFormat('en-US', {
+					month: 'long',
+					year: 'numeric',
+					timeZone: 'UTC'
+				}).format(new Date(`${data.month}-01T00:00:00Z`))
+			: data.year
+	);
+</script>
+
+<div class="space-y-6">
+	<header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+		<div>
+			<p class="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase">
+				<span class="h-px w-5 bg-indigo-400"></span>
+				Financial reports
+			</p>
+			<h1 class="text-3xl font-bold tracking-tight text-white sm:text-[40px] sm:leading-tight">
+				{reportTitle}
+			</h1>
+		</div>
+
+		<div class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1">
+			<a
+				href="/reports?period=month&month={data.month}"
+				class="rounded-lg px-3 py-2 text-sm transition {data.period === 'month'
+					? 'bg-indigo-600 text-white'
+					: 'text-slate-400 hover:text-white'}"
+			>
+				Monthly
+			</a>
+			<a
+				href="/reports?period=year&year={data.year}"
+				class="rounded-lg px-3 py-2 text-sm transition {data.period === 'year'
+					? 'bg-indigo-600 text-white'
+					: 'text-slate-400 hover:text-white'}"
+			>
+				Yearly
+			</a>
+		</div>
+	</header>
+
+	<form class="flex flex-wrap items-end gap-3" method="GET" action="/reports">
+		<input type="hidden" name="period" value={data.period} />
+		{#if data.period === 'month'}
+			<label class="space-y-1.5 text-xs font-medium text-slate-400">
+				<span>Report month</span>
+				<input
+					type="month"
+					name="month"
+					value={data.month}
+					class="block min-w-44 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
+				/>
+			</label>
+		{:else}
+			<label class="space-y-1.5 text-xs font-medium text-slate-400">
+				<span>Report year</span>
+				<input
+					type="number"
+					name="year"
+					min="2000"
+					max="2100"
+					value={data.year}
+					class="block w-32 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
+				/>
+			</label>
+		{/if}
+		<button
+			type="submit"
+			class="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+		>
+			View report
+		</button>
+	</form>
+
+	<section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+			<p class="text-xs font-medium text-slate-400">Total income</p>
+			<p class="mt-2 text-2xl font-bold text-emerald-400">{currency.format(data.summary.income)}</p>
+		</div>
+		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+			<p class="text-xs font-medium text-slate-400">Total expenses</p>
+			<p class="mt-2 text-2xl font-bold text-rose-400">{currency.format(data.summary.expense)}</p>
+		</div>
+		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+			<p class="text-xs font-medium text-slate-400">Net balance</p>
+			<p class="mt-2 text-2xl font-bold {data.summary.net >= 0 ? 'text-indigo-300' : 'text-rose-400'}">
+				{currency.format(data.summary.net)}
+			</p>
+		</div>
+	</section>
+
+	<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+		<section class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-span-3">
+			<div class="mb-5 flex items-center justify-between">
+				<h2 class="text-lg font-semibold text-slate-100">Cash flow trend</h2>
+				<div class="flex items-center gap-3 text-xs text-slate-400">
+					<span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-emerald-400"></i>Income</span>
+					<span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-rose-400"></i>Expenses</span>
+				</div>
+			</div>
+
+			<div class="flex h-64 items-end gap-2 overflow-x-auto border-b border-slate-800 pb-2">
+				{#each data.trend as point (point.key)}
+					<div class="flex min-w-10 flex-1 flex-col items-center justify-end gap-1">
+						<div class="flex h-52 w-full items-end justify-center gap-1">
+							<div
+								class="w-[38%] rounded-t-sm bg-emerald-400/80"
+								style="height: {(point.income / maxTrend) * 100}%"
+								title="{point.label} income: {currency.format(point.income)}"
+							></div>
+							<div
+								class="w-[38%] rounded-t-sm bg-rose-400/80"
+								style="height: {(point.expense / maxTrend) * 100}%"
+								title="{point.label} expenses: {currency.format(point.expense)}"
+							></div>
+						</div>
+						<span class="text-[10px] text-slate-500">{point.label}</span>
+					</div>
+				{/each}
+			</div>
+		</section>
+
+		<section class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-span-2">
+			<h2 class="mb-5 text-lg font-semibold text-slate-100">Expenses by category</h2>
+			{#if data.categories.length === 0}
+				<p class="flex h-52 items-center justify-center text-sm text-slate-500">
+					No expenses in this report.
+				</p>
+			{:else}
+				<div class="space-y-4">
+					{#each data.categories as item (item.category)}
+						<div>
+							<div class="mb-1.5 flex items-center justify-between text-sm">
+								<span class="text-slate-300">{item.category}</span>
+								<span class="font-medium text-slate-200">{currency.format(item.amount)}</span>
+							</div>
+							<div class="h-2 overflow-hidden rounded-full bg-slate-800">
+								<div
+									class="h-full rounded-full bg-violet-400"
+									style="width: {(item.amount / data.summary.expense) * 100}%"
+								></div>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</section>
+	</div>
+
+	<section class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+		<div class="mb-2 flex items-center justify-between">
+			<h2 class="text-lg font-semibold text-slate-100">Report transactions</h2>
+			<span class="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
+				{data.transactions.length} transactions
+			</span>
+		</div>
+
+		{#if data.transactions.length === 0}
+			<p class="flex min-h-40 items-center justify-center text-sm text-slate-500">
+				No transactions found for this period.
+			</p>
+		{:else}
+			<div class="divide-y divide-slate-800">
+				{#each data.transactions as tx (tx.id)}
+					<div class="flex items-center justify-between gap-4 py-3.5">
+						<div>
+							<p class="font-medium text-slate-100">{tx.title}</p>
+							<p class="text-xs text-slate-400">{tx.category} • {tx.date}</p>
+						</div>
+						<span class="font-semibold {tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">
+							{tx.type === 'income' ? '+' : '-'}{currency.format(tx.amount)}
+						</span>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</section>
+</div>

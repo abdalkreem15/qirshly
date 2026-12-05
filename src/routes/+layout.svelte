@@ -50,6 +50,13 @@
 							<span class="grid h-7 w-7 place-items-center rounded-lg border border-slate-700/70 text-slate-500">◎</span>
 							Profile
 						</a>
+						<a
+							href={resolve('/reports')}
+							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
+						>
+							<span class="grid h-7 w-7 place-items-center rounded-lg border border-slate-700/70 text-slate-500">▥</span>
+							Reports
+						</a>
 					</nav>
 				</div>
 
@@ -67,6 +74,12 @@
 						class="rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white lg:hidden"
 					>
 						Profile
+					</a>
+					<a
+						href={resolve('/reports')}
+						class="rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white lg:hidden"
+					>
+						Reports
 					</a>
 
 					<form method="POST" action="/sign-out?/signOut" use:enhance>

@@ -175,7 +175,7 @@ qirshly is designed with user data privacy and isolation in mind:
 
 Potential features for future development:
 
-- [ ] Monthly and yearly financial reports.
+- [x] Monthly and yearly financial reports.
 - [ ] Transaction editing.
 - [ ] Custom transaction categories.
 - [ ] Budget limits and spending alerts.
