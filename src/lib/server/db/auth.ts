@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
+import { AUTH_SECRET } from '$app/env/private';
 
 import { eq } from 'drizzle-orm';
 import { db } from './index.js';
@@ -8,8 +9,13 @@ import { users } from './schema.js';
 export const SESSION_COOKIE_NAME = 'qirshly_session';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
-function getSecret(): string {
-	return process.env.AUTH_SECRET || 'dev-only-insecure-secret-change-me';
+const authSecret = AUTH_SECRET;
+if (!authSecret || Buffer.byteLength(authSecret, 'utf8') < 32) {
+	throw new Error('AUTH_SECRET must be set to a random value of at least 32 bytes.');
+}
+
+export function createAuthRateLimitKey(scope: string, clientAddress: string): string {
+	return crypto.createHmac('sha256', authSecret).update(`${scope}:${clientAddress}`).digest('hex');
 }
 
 export function hashPassword(password: string): string {
@@ -36,7 +42,7 @@ interface SessionPayload {
 }
 
 function signValue(encodedPayload: string): string {
-	return crypto.createHmac('sha256', getSecret()).update(encodedPayload).digest('base64url');
+	return crypto.createHmac('sha256', authSecret).update(encodedPayload).digest('base64url');
 }
 
 export function createSessionCookie(cookies: Cookies, userId: number): void {

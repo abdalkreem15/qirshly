@@ -119,6 +119,8 @@ const arabicTranslations: Record<string, string> = {
 	'Please sign in to contribute to savings goals.': 'يرجى تسجيل الدخول للإضافة إلى أهداف الادخار.',
 	'Invalid contribution amount.': 'مبلغ الإضافة غير صالح.',
 	'Please provide both name and password.': 'يرجى إدخال الاسم وكلمة المرور.',
+	'Too many authentication attempts. Please try again later.':
+		'عدد محاولات المصادقة كبير جدًا. يرجى المحاولة لاحقًا.',
 	'Invalid name or password.': 'الاسم أو كلمة المرور غير صحيحة.',
 	'Name is required.': 'الاسم مطلوب.',
 	'Please provide a valid email address.': 'يرجى إدخال عنوان بريد إلكتروني صالح.',

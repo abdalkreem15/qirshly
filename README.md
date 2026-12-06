@@ -134,11 +134,11 @@ npm install
 
 ### 3. Configure Environment Variables
 
-Copy `.env.example` to `.env` in the project root and set your database URL and a strong session-signing secret.
+Copy `.env.example` to `.env` in the project root, set your database URL, and set `AUTH_SECRET` to a strong random value of at least 32 bytes. Generate one with `openssl rand -base64 32`.
 
 ```env
 DATABASE_URL="postgresql://username:password@host/database"
-AUTH_SECRET="replace-with-a-long-random-secret"
+AUTH_SECRET="paste-a-generated-secret-here"
 ```
 
 **Important:** Never commit your `.env` file or expose database credentials and session secrets in your repository.
@@ -193,7 +193,10 @@ qirshly is designed with user data privacy and isolation in mind:
 
 - Passwords are hashed using `scrypt` rather than stored in plain text.
 - Authentication sessions are protected using HMAC signatures.
+- The server requires a strong `AUTH_SECRET` and does not use a built-in fallback.
 - Session cookies use the `HttpOnly` attribute.
+- Sign-in and sign-up each allow up to 10 valid-form attempts per client IP per 15-minute window, with shared counters stored in PostgreSQL.
+- Rate limiting relies on the production adapter providing a trustworthy client IP address.
 - Financial records are scoped to their respective authenticated users.
 - Database operations are performed server-side.
 

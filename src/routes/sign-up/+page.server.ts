@@ -3,6 +3,7 @@ import { db } from '#lib/server/db/index.js';
 import { users } from '#lib/server/db/schema.js';
 import { hashPassword, createSessionCookie } from '#lib/server/db/auth.js';
 import { eq } from 'drizzle-orm';
+import { checkAuthRateLimit } from '#lib/server/auth-rate-limit.js';
 
 const getFormString = (data: FormData, key: string): string => {
 	const value = data.get(key);
@@ -18,7 +19,8 @@ export const load: ServerLoad = ({ locals }: { locals: App.Locals }) => {
 };
 
 export const actions = {
-	signup: async ({ request, cookies }: RequestEvent) => {
+	signup: async (event: RequestEvent) => {
+		const { request, cookies } = event;
 		const data = await request.formData();
 		const name = getFormString(data, 'name').trim();
 		const email = getFormString(data, 'email').trim();
@@ -50,6 +52,16 @@ export const actions = {
 				name,
 				email,
 				baseIncome
+			});
+		}
+
+		const rateLimit = await checkAuthRateLimit('sign-up', event.getClientAddress());
+		if (!rateLimit.allowed) {
+			event.setHeaders({ 'Retry-After': String(rateLimit.retryAfterSeconds) });
+			return fail(429, {
+				error: 'Too many authentication attempts. Please try again later.',
+				name,
+				email
 			});
 		}
 

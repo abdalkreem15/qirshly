@@ -1,4 +1,4 @@
-import { pgTable, serial, text, real, integer, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, real, integer, timestamp, index } from 'drizzle-orm/pg-core';
 
 export type TransactionType = 'income' | 'expense';
 
@@ -33,6 +33,16 @@ export const savingsGoals = pgTable('savings_goals', {
 	targetAmount: real('target_amount').notNull(),
 	savedAmount: real('saved_amount').notNull().default(0)
 });
+
+export const authRateLimits = pgTable(
+	'auth_rate_limits',
+	{
+		key: text('key').primaryKey(),
+		windowStartedAt: timestamp('window_started_at', { withTimezone: true }).notNull(),
+		attempts: integer('attempts').notNull()
+	},
+	(table) => [index('auth_rate_limits_window_started_at_idx').on(table.windowStartedAt)]
+);
 
 export type User = typeof users.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
