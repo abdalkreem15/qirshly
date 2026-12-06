@@ -8,6 +8,11 @@ const getFormString = (data: FormData, key: string): string => {
 	return typeof value === 'string' ? value : '';
 };
 
+const isValidDate = (value: string) =>
+	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+	!Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
+	new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
 export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 	if (!locals.user) {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
@@ -74,6 +79,41 @@ export const actions = {
 			date,
 			userId: locals.user.id
 		});
+
+		return { success: true };
+	},
+
+	updateTransaction: async ({ request, locals }: RequestEvent) => {
+		if (!locals.user) {
+			return fail(401, { error: 'Please sign in to update transactions.' });
+		}
+
+		const data = await request.formData();
+		const id = Number(data.get('id'));
+		const title = getFormString(data, 'title').trim();
+		const amount = Number(data.get('amount'));
+		const rawType = getFormString(data, 'type');
+		const category = getFormString(data, 'category').trim() || 'General';
+		const date = getFormString(data, 'date');
+		const type: TransactionType | undefined =
+			rawType === 'income' || rawType === 'expense' ? rawType : undefined;
+
+		if (!Number.isInteger(id) || id <= 0) {
+			return fail(400, { error: 'Invalid transaction ID.' });
+		}
+		if (!title || !Number.isFinite(amount) || amount <= 0 || !type || !isValidDate(date)) {
+			return fail(400, { error: 'Please provide valid transaction details.' });
+		}
+
+		const [updated] = await db
+			.update(transactions)
+			.set({ title, amount, type, category, date })
+			.where(and(eq(transactions.id, id), eq(transactions.userId, locals.user.id)))
+			.returning({ id: transactions.id });
+
+		if (!updated) {
+			return fail(404, { error: 'Transaction not found.' });
+		}
 
 		return { success: true };
 	},

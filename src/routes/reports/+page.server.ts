@@ -12,7 +12,6 @@ interface CategoryTotal {
 
 interface TrendPoint {
 	key: string;
-	label: string;
 	income: number;
 	expense: number;
 }
@@ -26,15 +25,9 @@ const getCurrentMonth = () => {
 
 const getCurrentYear = () => String(new Date().getFullYear());
 
-const isValidMonth = (value: string) =>
-	/^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+const isValidMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 
 const isValidYear = (value: string) => /^\d{4}$/.test(value);
-
-const monthLabel = (monthKey: string) =>
-	new Intl.DateTimeFormat('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(
-		new Date(`${monthKey}-01T00:00:00Z`)
-	);
 
 const getTrendStart = (period: ReportPeriod, month: string) => {
 	if (period === 'year') return `${month.slice(0, 4)}-01`;
@@ -112,7 +105,6 @@ export const load: ServerLoad = async ({ locals, url }) => {
 		const totals = summarize(items);
 		return {
 			key,
-			label: monthLabel(key),
 			income: totals.income,
 			expense: totals.expense
 		};

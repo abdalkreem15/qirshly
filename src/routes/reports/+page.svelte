@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Transaction } from '#lib/server/db/schema.js';
+	import { getLocalization } from '#lib/i18n.js';
 
 	interface CategoryTotal {
 		category: string;
@@ -8,7 +9,6 @@
 
 	interface TrendPoint {
 		key: string;
-		label: string;
 		income: number;
 		expense: number;
 	}
@@ -29,12 +29,7 @@
 	}
 
 	let { data }: { data: ReportData } = $props();
-
-	const currency = new Intl.NumberFormat('en-US', {
-		style: 'currency',
-		currency: 'USD',
-		maximumFractionDigits: 2
-	});
+	const { t, locale, formatCurrency } = getLocalization();
 
 	let maxTrend = $derived(
 		Math.max(1, ...data.trend.flatMap((point) => [point.income, point.expense]))
@@ -43,13 +38,18 @@
 
 	let reportTitle = $derived(
 		data.period === 'month'
-			? new Intl.DateTimeFormat('en-US', {
+			? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
 					month: 'long',
 					year: 'numeric',
 					timeZone: 'UTC'
 				}).format(new Date(`${data.month}-01T00:00:00Z`))
 			: data.year
 	);
+	const formatTrendLabel = (key: string) =>
+		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
+			month: 'short',
+			timeZone: 'UTC'
+		}).format(new Date(`${key}-01T00:00:00Z`));
 </script>
 
 <div class="space-y-6">
@@ -59,7 +59,7 @@
 				class="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase"
 			>
 				<span class="h-px w-5 bg-indigo-400"></span>
-				Financial reports
+				{t('Financial reports')}
 			</p>
 			<h1 class="text-3xl font-bold tracking-tight text-white sm:text-[40px] sm:leading-tight">
 				{reportTitle}
@@ -73,7 +73,7 @@
 					? 'bg-indigo-600 text-white'
 					: 'text-slate-400 hover:text-white'}"
 			>
-				Monthly
+				{t('Monthly')}
 			</a>
 			<a
 				href="/reports?period=year&year={data.year}"
@@ -81,7 +81,7 @@
 					? 'bg-indigo-600 text-white'
 					: 'text-slate-400 hover:text-white'}"
 			>
-				Yearly
+				{t('Yearly')}
 			</a>
 		</div>
 	</header>
@@ -90,7 +90,7 @@
 		<input type="hidden" name="period" value={data.period} />
 		{#if data.period === 'month'}
 			<label class="space-y-1.5 text-xs font-medium text-slate-400">
-				<span>Report month</span>
+				<span>{t('Report month')}</span>
 				<input
 					type="month"
 					name="month"
@@ -100,7 +100,7 @@
 			</label>
 		{:else}
 			<label class="space-y-1.5 text-xs font-medium text-slate-400">
-				<span>Report year</span>
+				<span>{t('Report year')}</span>
 				<input
 					type="number"
 					name="year"
@@ -115,27 +115,31 @@
 			type="submit"
 			class="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
 		>
-			View report
+			{t('View report')}
 		</button>
 	</form>
 
 	<section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
 		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
-			<p class="text-xs font-medium text-slate-400">Total income</p>
-			<p class="mt-2 text-2xl font-bold text-emerald-400">{currency.format(data.summary.income)}</p>
+			<p class="text-xs font-medium text-slate-400">{t('Total income')}</p>
+			<p class="mt-2 text-2xl font-bold text-emerald-400">
+				{formatCurrency(data.summary.income)}
+			</p>
 		</div>
 		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
-			<p class="text-xs font-medium text-slate-400">Total expenses</p>
-			<p class="mt-2 text-2xl font-bold text-rose-400">{currency.format(data.summary.expense)}</p>
+			<p class="text-xs font-medium text-slate-400">{t('Total expenses')}</p>
+			<p class="mt-2 text-2xl font-bold text-rose-400">
+				{formatCurrency(data.summary.expense)}
+			</p>
 		</div>
 		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
-			<p class="text-xs font-medium text-slate-400">Net balance</p>
+			<p class="text-xs font-medium text-slate-400">{t('Net balance')}</p>
 			<p
 				class="mt-2 text-2xl font-bold {data.summary.net >= 0
 					? 'text-indigo-300'
 					: 'text-rose-400'}"
 			>
-				{currency.format(data.summary.net)}
+				{formatCurrency(data.summary.net)}
 			</p>
 		</div>
 	</section>
@@ -143,13 +147,13 @@
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
 		<section class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-span-3">
 			<div class="mb-5 flex items-center justify-between">
-				<h2 class="text-lg font-semibold text-slate-100">Cash flow trend</h2>
+				<h2 class="text-lg font-semibold text-slate-100">{t('Cash flow trend')}</h2>
 				<div class="flex items-center gap-3 text-xs text-slate-400">
 					<span class="flex items-center gap-1.5">
-						<i class="h-2 w-2 rounded-full bg-emerald-400"></i>Income
+						<i class="h-2 w-2 rounded-full bg-emerald-400"></i>{t('Income')}
 					</span>
 					<span class="flex items-center gap-1.5">
-						<i class="h-2 w-2 rounded-full bg-rose-400"></i>Expenses
+						<i class="h-2 w-2 rounded-full bg-rose-400"></i>{t('Expenses')}
 					</span>
 				</div>
 			</div>
@@ -158,7 +162,7 @@
 				{#if hasTrendData}
 					<div
 						role="img"
-						aria-label="Monthly income and expense comparison"
+						aria-label={t('Monthly income and expense comparison')}
 						class="flex h-64 min-w-max items-end gap-2 pb-2"
 					>
 						{#each data.trend as point (point.key)}
@@ -167,39 +171,43 @@
 									<div
 										class="w-4 rounded-t-sm bg-emerald-400/80"
 										style="height: {(point.income / maxTrend) * 100}%"
-										title="{point.label} income: {currency.format(point.income)}"
+										title="{formatTrendLabel(point.key)} {t('Income')}: {formatCurrency(
+											point.income
+										)}"
 									></div>
 									<div
 										class="w-4 rounded-t-sm bg-rose-400/80"
 										style="height: {(point.expense / maxTrend) * 100}%"
-										title="{point.label} expenses: {currency.format(point.expense)}"
+										title="{formatTrendLabel(point.key)} {t('Expenses')}: {formatCurrency(
+											point.expense
+										)}"
 									></div>
 								</div>
-								<span class="text-[10px] text-slate-500">{point.label}</span>
+								<span class="text-[10px] text-slate-500">{formatTrendLabel(point.key)}</span>
 							</div>
 						{/each}
 					</div>
 				{:else}
 					<p class="flex h-64 items-center justify-center text-sm text-slate-500">
-						No cash flow to chart for this period.
+						{t('No cash flow to chart for this period.')}
 					</p>
 				{/if}
 			</div>
 		</section>
 
 		<section class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-span-2">
-			<h2 class="mb-5 text-lg font-semibold text-slate-100">Expenses by category</h2>
+			<h2 class="mb-5 text-lg font-semibold text-slate-100">{t('Expenses by category')}</h2>
 			{#if data.categories.length === 0}
 				<p class="flex h-52 items-center justify-center text-sm text-slate-500">
-					No expenses in this report.
+					{t('No expenses in this report.')}
 				</p>
 			{:else}
 				<div class="space-y-4">
 					{#each data.categories as item (item.category)}
 						<div>
 							<div class="mb-1.5 flex items-center justify-between text-sm">
-								<span class="text-slate-300">{item.category}</span>
-								<span class="font-medium text-slate-200">{currency.format(item.amount)}</span>
+								<span class="text-slate-300">{t(item.category)}</span>
+								<span class="font-medium text-slate-200">{formatCurrency(item.amount)}</span>
 							</div>
 							<div class="h-2 overflow-hidden rounded-full bg-slate-800">
 								<div
@@ -216,15 +224,16 @@
 
 	<section class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
 		<div class="mb-2 flex items-center justify-between">
-			<h2 class="text-lg font-semibold text-slate-100">Report transactions</h2>
+			<h2 class="text-lg font-semibold text-slate-100">{t('Report transactions')}</h2>
 			<span class="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
-				{data.transactions.length} transactions
+				{data.transactions.length}
+				{t('transactions')}
 			</span>
 		</div>
 
 		{#if data.transactions.length === 0}
 			<p class="flex min-h-40 items-center justify-center text-sm text-slate-500">
-				No transactions found for this period.
+				{t('No transactions found for this period.')}
 			</p>
 		{:else}
 			<div class="divide-y divide-slate-800">
@@ -232,12 +241,12 @@
 					<div class="flex items-center justify-between gap-4 py-3.5">
 						<div>
 							<p class="font-medium text-slate-100">{tx.title}</p>
-							<p class="text-xs text-slate-400">{tx.category} • {tx.date}</p>
+							<p class="text-xs text-slate-400">{t(tx.category)} • {tx.date}</p>
 						</div>
 						<span
 							class="font-semibold {tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}"
 						>
-							{tx.type === 'income' ? '+' : '-'}{currency.format(tx.amount)}
+							{tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
 						</span>
 					</div>
 				{/each}

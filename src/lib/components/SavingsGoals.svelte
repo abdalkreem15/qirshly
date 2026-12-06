@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { getLocalization } from '#lib/i18n.js';
 	import type { SavingsGoal } from '#lib/server/db/schema.js';
+
+	const { t, formatCurrency } = getLocalization();
 
 	interface Props {
 		goals: SavingsGoal[];
@@ -15,7 +18,7 @@
 </script>
 
 <div class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
-	<h2 class="text-lg font-semibold text-slate-100">Savings Goals</h2>
+	<h2 class="text-lg font-semibold text-slate-100">{t('Savings Goals')}</h2>
 
 	<form
 		method="POST"
@@ -37,7 +40,7 @@
 			name="name"
 			bind:value={name}
 			required
-			placeholder="Goal name"
+			placeholder={t('Goal name')}
 			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
 		/>
 		<input
@@ -47,7 +50,7 @@
 			step="0.01"
 			min="0.01"
 			required
-			placeholder="Target"
+			placeholder={t('Target')}
 			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
 		/>
 		<input
@@ -56,19 +59,21 @@
 			bind:value={savedAmount}
 			step="0.01"
 			min="0"
-			placeholder="Initial saved"
+			placeholder={t('Initial saved')}
 			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
 		/>
 		<button
 			type="submit"
 			class="cursor-pointer rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500"
 		>
-			Add Goal
+			{t('Add Goal')}
 		</button>
 	</form>
 
 	{#if goals.length === 0}
-		<p class="text-sm text-slate-400">No savings goals yet. Create one above to track progress.</p>
+		<p class="text-sm text-slate-400">
+			{t('No savings goals yet. Create one above to track progress.')}
+		</p>
 	{:else}
 		<div class="space-y-3">
 			{#each goals as goal (goal.id)}
@@ -77,7 +82,7 @@
 					<div class="flex items-center justify-between text-sm">
 						<span class="font-medium text-slate-100">{goal.name}</span>
 						<span class="text-slate-400">
-							${goal.savedAmount.toFixed(2)} / ${goal.targetAmount.toFixed(2)} ({pct}%)
+							{formatCurrency(goal.savedAmount)} / {formatCurrency(goal.targetAmount)} ({pct}%)
 						</span>
 					</div>
 
@@ -109,14 +114,14 @@
 							step="0.01"
 							min="0.01"
 							required
-							placeholder="+ Add amount"
+							placeholder={t('+ Add amount')}
 							class="w-36 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
 						/>
 						<button
 							type="submit"
 							class="cursor-pointer rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
 						>
-							Contribute
+							{t('Contribute')}
 						</button>
 					</form>
 				</div>

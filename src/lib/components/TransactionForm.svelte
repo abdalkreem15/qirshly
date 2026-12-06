@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { getLocalization } from '#lib/i18n.js';
 
+	const { t } = getLocalization();
 	const today = new Date().toISOString().split('T')[0];
 
 	let title = $state('');
@@ -29,23 +31,23 @@
 	}}
 	class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5"
 >
-	<h2 class="text-lg font-semibold text-slate-100">Add Transaction</h2>
+	<h2 class="text-lg font-semibold text-slate-100">{t('Add Transaction')}</h2>
 
 	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 		<label class="block text-sm text-slate-300">
-			Title
+			{t('Title')}
 			<input
 				type="text"
 				name="title"
 				bind:value={title}
 				required
-				placeholder="e.g. Groceries or Freelance"
+				placeholder={t('e.g. Groceries or Freelance')}
 				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 			/>
 		</label>
 
 		<label class="block text-sm text-slate-300">
-			Amount
+			{t('Amount')}
 			<input
 				type="number"
 				name="amount"
@@ -59,31 +61,31 @@
 		</label>
 
 		<label class="block text-sm text-slate-300">
-			Type
+			{t('Type')}
 			<select
 				name="type"
 				bind:value={type}
 				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 			>
-				<option value="expense">Expense</option>
-				<option value="income">Income</option>
+				<option value="expense">{t('Expense')}</option>
+				<option value="income">{t('Income')}</option>
 			</select>
 		</label>
 
 		<label class="block text-sm text-slate-300">
-			Category
+			{t('Category')}
 			<input
 				type="text"
 				name="category"
 				bind:value={category}
-				placeholder="Food, Bills, Study..."
+				placeholder={t('Food, Bills, Study...')}
 				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 			/>
 		</label>
 	</div>
 
 	<label class="block text-sm text-slate-300">
-		Date
+		{t('Date')}
 		<input
 			type="date"
 			name="date"
@@ -98,6 +100,6 @@
 		disabled={submitting}
 		class="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
 	>
-		{submitting ? 'Saving...' : 'Save Transaction'}
+		{submitting ? t('Saving...') : t('Save Transaction')}
 	</button>
 </form>

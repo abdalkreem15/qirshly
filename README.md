@@ -37,6 +37,11 @@
 - Configure a monthly payday (1–31).
 - Manage personal financial preferences.
 
+### 🌐 Localization & Currency
+
+- Switch between English and Arabic, with right-to-left layout for Arabic.
+- Display financial amounts in Egyptian pounds (EGP).
+
 ## 🛠️ Tech Stack
 
 | Technology                                                | Purpose                                          |
@@ -159,7 +164,7 @@ http://localhost:5173
 | `npm run preview` | Previews the production build locally. |
 | `npm run check`   | Runs Svelte and TypeScript checks.     |
 
-*Make sure these scripts are defined in your `package.json`.*
+_Make sure these scripts are defined in your `package.json`._
 
 ## 🔒 Security & Data Privacy
 
@@ -176,7 +181,7 @@ qirshly is designed with user data privacy and isolation in mind:
 Potential features for future development:
 
 - [x] Monthly and yearly financial reports.
-- [ ] Transaction editing.
+- [x] Transaction editing.
 - [ ] Custom transaction categories.
 - [ ] Budget limits and spending alerts.
 - [ ] Export financial data to CSV.

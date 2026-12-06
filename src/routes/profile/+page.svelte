@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { getLocalization } from '#lib/i18n.js';
 
 	interface ActionFormResult {
 		error?: string;
@@ -19,6 +20,7 @@
 	}
 
 	let { data, form }: { data: { user: User }; form: ActionFormResult | null } = $props();
+	const { t } = getLocalization();
 
 	let name = $state('');
 	let email = $state('');
@@ -43,14 +45,16 @@
 <div class="mx-auto max-w-2xl">
 	<div class="mb-6 flex items-center justify-between">
 		<div>
-			<p class="mb-1 text-xs font-semibold tracking-[0.18em] text-indigo-400 uppercase">Account</p>
-			<h1 class="text-3xl font-bold tracking-tight text-white">Profile settings</h1>
+			<p class="mb-1 text-xs font-semibold tracking-[0.18em] text-indigo-400 uppercase">
+				{t('Account')}
+			</p>
+			<h1 class="text-3xl font-bold tracking-tight text-white">{t('Profile settings')}</h1>
 		</div>
 		<a
 			href={resolve('/')}
 			class="rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white"
 		>
-			← Dashboard
+			{t('← Dashboard')}
 		</a>
 	</div>
 
@@ -59,7 +63,7 @@
 			role="alert"
 			class="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
 		>
-			{form.error}
+			{t(form.error)}
 		</div>
 	{/if}
 
@@ -68,7 +72,7 @@
 			role="status"
 			class="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
 		>
-			Profile updated successfully.
+			{t('Profile updated successfully.')}
 		</div>
 	{/if}
 
@@ -90,7 +94,7 @@
 		class="space-y-5 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6"
 	>
 		<div>
-			<label for="profile-name" class="mb-1 block text-sm text-slate-300">Name</label>
+			<label for="profile-name" class="mb-1 block text-sm text-slate-300">{t('Name')}</label>
 			<input
 				id="profile-name"
 				type="text"
@@ -102,7 +106,7 @@
 		</div>
 
 		<div>
-			<label for="profile-email" class="mb-1 block text-sm text-slate-300">Email</label>
+			<label for="profile-email" class="mb-1 block text-sm text-slate-300">{t('Email')}</label>
 			<input
 				id="profile-email"
 				type="email"
@@ -116,7 +120,7 @@
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<div>
 				<label for="profile-base-income" class="mb-1 block text-sm text-slate-300">
-					Base income
+					{t('Base income')}
 				</label>
 				<input
 					id="profile-base-income"
@@ -132,7 +136,7 @@
 
 			<div>
 				<label for="profile-income-day" class="mb-1 block text-sm text-slate-300">
-					Monthly income day (1–31)
+					{t('Monthly income day (1–31)')}
 				</label>
 				<input
 					id="profile-income-day"
@@ -151,7 +155,7 @@
 			type="submit"
 			class="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
 		>
-			Save changes
+			{t('Save changes')}
 		</button>
 	</form>
 </div>
