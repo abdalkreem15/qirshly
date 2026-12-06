@@ -13,7 +13,14 @@ export const load: ServerLoad = ({ locals }: { locals: App.Locals }) => {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/sign-in');
 	}
-	return { user: locals.user };
+	return {
+		user: {
+			name: locals.user.name,
+			email: locals.user.email,
+			baseIncome: locals.user.baseIncome,
+			monthlyIncomeDay: locals.user.monthlyIncomeDay
+		}
+	};
 };
 
 export const actions = {
