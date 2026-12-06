@@ -2,6 +2,12 @@ import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/ki
 import { db } from '#lib/server/db/index.js';
 import { users } from '#lib/server/db/schema.js';
 import { eq } from 'drizzle-orm';
+import {
+	MAX_EMAIL_LENGTH,
+	MAX_FINANCIAL_AMOUNT,
+	MAX_NAME_LENGTH,
+	readFormData
+} from '#lib/server/input-validation.js';
 
 const getFormString = (data: FormData, key: string): string => {
 	const value = data.get(key);
@@ -30,22 +36,23 @@ export const actions = {
 			throw redirect(303, '/sign-in');
 		}
 
-		const data = await request.formData();
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const name = getFormString(data, 'name').trim();
 		const email = getFormString(data, 'email').trim();
 		const baseIncome = Number(data.get('baseIncome'));
 		const monthlyIncomeDay = Number(data.get('monthlyIncomeDay'));
 
-		if (!name) {
+		if (name.length < 2 || name.length > MAX_NAME_LENGTH) {
 			return fail(400, {
-				error: 'Name is required.',
+				error: `Name must be between 2 and ${MAX_NAME_LENGTH} characters.`,
 				name,
 				email,
 				baseIncome,
 				monthlyIncomeDay: locals.user.monthlyIncomeDay
 			});
 		}
-		if (!email || !email.includes('@')) {
+		if (!email || email.length > MAX_EMAIL_LENGTH || !email.includes('@')) {
 			return fail(400, {
 				error: 'Please provide a valid email address.',
 				name,
@@ -54,7 +61,7 @@ export const actions = {
 				monthlyIncomeDay: locals.user.monthlyIncomeDay
 			});
 		}
-		if (Number.isNaN(baseIncome) || baseIncome < 0) {
+		if (!Number.isFinite(baseIncome) || baseIncome < 0 || baseIncome > MAX_FINANCIAL_AMOUNT) {
 			return fail(400, {
 				error: 'Base income must be a positive number.',
 				name,

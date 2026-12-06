@@ -47,6 +47,7 @@
 				name="title"
 				bind:value={title}
 				required
+				maxlength="120"
 				placeholder={t('e.g. Groceries or Freelance')}
 				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 			/>
@@ -60,6 +61,7 @@
 				bind:value={amount}
 				step="0.01"
 				min="0.01"
+				max="1000000000"
 				required
 				placeholder="0.00"
 				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"

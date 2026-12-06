@@ -4,6 +4,14 @@ import { users } from '#lib/server/db/schema.js';
 import { hashPassword, createSessionCookie } from '#lib/server/db/auth.js';
 import { eq } from 'drizzle-orm';
 import { checkAuthRateLimit } from '#lib/server/auth-rate-limit.js';
+import {
+	MAX_EMAIL_LENGTH,
+	MAX_FINANCIAL_AMOUNT,
+	MAX_NAME_LENGTH,
+	MAX_PASSWORD_LENGTH,
+	MIN_PASSWORD_LENGTH,
+	readFormData
+} from '#lib/server/input-validation.js';
 
 const getFormString = (data: FormData, key: string): string => {
 	const value = data.get(key);
@@ -21,7 +29,8 @@ export const load: ServerLoad = ({ locals }: { locals: App.Locals }) => {
 export const actions = {
 	signup: async (event: RequestEvent) => {
 		const { request, cookies } = event;
-		const data = await request.formData();
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const name = getFormString(data, 'name').trim();
 		const email = getFormString(data, 'email').trim();
 		const password = getFormString(data, 'password');
@@ -29,16 +38,29 @@ export const actions = {
 		const baseIncome = Number(baseIncomeValue);
 		const monthlyIncomeDay = Number(data.get('monthlyIncomeDay'));
 
-		if (!name || name.length < 2) {
-			return fail(400, { error: 'Name must be at least 2 characters.', name, email });
+		if (name.length < 2 || name.length > MAX_NAME_LENGTH) {
+			return fail(400, {
+				error: `Name must be between 2 and ${MAX_NAME_LENGTH} characters.`,
+				name,
+				email
+			});
 		}
-		if (!email || !email.includes('@')) {
+		if (!email || email.length > MAX_EMAIL_LENGTH || !email.includes('@')) {
 			return fail(400, { error: 'Please provide a valid email address.', name, email });
 		}
-		if (!password || password.length < 6) {
-			return fail(400, { error: 'Password must be at least 6 characters.', name, email });
+		if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+			return fail(400, {
+				error: `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`,
+				name,
+				email
+			});
 		}
-		if (!baseIncomeValue.trim() || !Number.isFinite(baseIncome) || baseIncome < 0) {
+		if (
+			!baseIncomeValue.trim() ||
+			!Number.isFinite(baseIncome) ||
+			baseIncome < 0 ||
+			baseIncome > MAX_FINANCIAL_AMOUNT
+		) {
 			return fail(400, {
 				error: 'Base income must be a non-negative number.',
 				name,

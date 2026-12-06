@@ -101,6 +101,8 @@
 				name="name"
 				bind:value={name}
 				required
+				minlength="2"
+				maxlength="32"
 				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 			/>
 		</div>
@@ -113,6 +115,7 @@
 				name="email"
 				bind:value={email}
 				required
+				maxlength="254"
 				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 			/>
 		</div>
@@ -129,6 +132,7 @@
 					bind:value={baseIncome}
 					step="0.01"
 					min="0"
+					max="1000000000"
 					required
 					class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 				/>

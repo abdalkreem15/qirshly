@@ -161,6 +161,7 @@
 											name="title"
 											bind:value={editingTitle}
 											required
+											maxlength="120"
 											class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
 										/>
 									</label>
@@ -172,6 +173,7 @@
 											bind:value={editingAmount}
 											min="0.01"
 											step="0.01"
+											max="1000000000"
 											required
 											class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
 										/>

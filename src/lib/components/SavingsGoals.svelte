@@ -40,6 +40,7 @@
 			name="name"
 			bind:value={name}
 			required
+			maxlength="100"
 			placeholder={t('Goal name')}
 			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
 		/>
@@ -49,6 +50,7 @@
 			bind:value={targetAmount}
 			step="0.01"
 			min="0.01"
+			max="1000000000"
 			required
 			placeholder={t('Target')}
 			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
@@ -59,6 +61,7 @@
 			bind:value={savedAmount}
 			step="0.01"
 			min="0"
+			max={targetAmount}
 			placeholder={t('Initial saved')}
 			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
 		/>
@@ -113,6 +116,7 @@
 							bind:value={topUpAmounts[goal.id]}
 							step="0.01"
 							min="0.01"
+							max={goal.targetAmount - goal.savedAmount}
 							required
 							placeholder={t('+ Add amount')}
 							class="w-36 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"

@@ -3,7 +3,17 @@ import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { users } from '#lib/server/db/schema.js';
 import { verifyPassword, createSessionCookie } from '#lib/server/db/auth.js';
-import { checkAuthRateLimit } from '#lib/server/auth-rate-limit.js';
+import {
+	checkAuthRateLimit,
+	checkSignInAccountRateLimit,
+	clearSignInAccountFailures,
+	recordFailedSignIn
+} from '#lib/server/auth-rate-limit.js';
+import {
+	MAX_NAME_LENGTH,
+	MAX_PASSWORD_LENGTH,
+	readFormData
+} from '#lib/server/input-validation.js';
 
 const getFormString = (data: FormData, key: string): string => {
 	const value = data.get(key);
@@ -21,13 +31,19 @@ export const load: ServerLoad = ({ locals }: { locals: App.Locals }) => {
 export const actions = {
 	signin: async (event: RequestEvent) => {
 		const { request, cookies } = event;
-		const data = await request.formData();
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const name = getFormString(data, 'name').trim();
 		const password = getFormString(data, 'password');
 
-		if (!name || !password) {
+		if (
+			!name ||
+			name.length > MAX_NAME_LENGTH ||
+			!password ||
+			password.length > MAX_PASSWORD_LENGTH
+		) {
 			return fail(400, {
-				error: 'Please provide both name and password.',
+				error: 'Please provide valid name and password values.',
 				name
 			});
 		}
@@ -35,6 +51,15 @@ export const actions = {
 		const rateLimit = await checkAuthRateLimit('sign-in', event.getClientAddress());
 		if (!rateLimit.allowed) {
 			event.setHeaders({ 'Retry-After': String(rateLimit.retryAfterSeconds) });
+			return fail(429, {
+				error: 'Too many authentication attempts. Please try again later.',
+				name
+			});
+		}
+
+		const accountRateLimit = await checkSignInAccountRateLimit(name);
+		if (!accountRateLimit.allowed) {
+			event.setHeaders({ 'Retry-After': String(accountRateLimit.retryAfterSeconds) });
 			return fail(429, {
 				error: 'Too many authentication attempts. Please try again later.',
 				name
@@ -50,12 +75,14 @@ export const actions = {
 			.where(eq(users.name, name));
 
 		if (!user || !verifyPassword(password, user.passwordHash)) {
+			await recordFailedSignIn(name);
 			return fail(401, {
 				error: 'Invalid name or password.',
 				name
 			});
 		}
 
+		await clearSignInAccountFailures(name);
 		createSessionCookie(cookies, user.id);
 
 		// eslint-disable-next-line @typescript-eslint/only-throw-error

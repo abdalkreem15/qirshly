@@ -2,6 +2,13 @@ import { db } from '#lib/server/db/index.js';
 import { transactions, savingsGoals, type TransactionType } from '#lib/server/db/schema.js';
 import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
 import { and, desc, eq, sql } from 'drizzle-orm';
+import {
+	MAX_CATEGORY_LENGTH,
+	MAX_FINANCIAL_AMOUNT,
+	MAX_GOAL_NAME_LENGTH,
+	MAX_TRANSACTION_TITLE_LENGTH,
+	readFormData
+} from '#lib/server/input-validation.js';
 
 const getFormString = (data: FormData, key: string): string => {
 	const value = data.get(key);
@@ -57,7 +64,8 @@ export const actions = {
 			return fail(401, { error: 'Please sign in to add transactions.' });
 		}
 
-		const data = await request.formData();
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const title = getFormString(data, 'title').trim();
 		const amount = Number(data.get('amount'));
 		const rawType = getFormString(data, 'type');
@@ -69,7 +77,17 @@ export const actions = {
 		const type: TransactionType | undefined =
 			rawType === 'income' || rawType === 'expense' ? rawType : undefined;
 
-		if (!title || Number.isNaN(amount) || amount <= 0 || !type || !category) {
+		if (
+			!title ||
+			title.length > MAX_TRANSACTION_TITLE_LENGTH ||
+			!Number.isFinite(amount) ||
+			amount <= 0 ||
+			amount > MAX_FINANCIAL_AMOUNT ||
+			!type ||
+			!category ||
+			category.length > MAX_CATEGORY_LENGTH ||
+			!isValidDate(date)
+		) {
 			return fail(400, { error: 'Please provide valid transaction details.' });
 		}
 
@@ -90,7 +108,8 @@ export const actions = {
 			return fail(401, { error: 'Please sign in to update transactions.' });
 		}
 
-		const data = await request.formData();
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const id = Number(data.get('id'));
 		const title = getFormString(data, 'title').trim();
 		const amount = Number(data.get('amount'));
@@ -107,10 +126,13 @@ export const actions = {
 		}
 		if (
 			!title ||
+			title.length > MAX_TRANSACTION_TITLE_LENGTH ||
 			!Number.isFinite(amount) ||
 			amount <= 0 ||
+			amount > MAX_FINANCIAL_AMOUNT ||
 			!type ||
 			!category ||
+			category.length > MAX_CATEGORY_LENGTH ||
 			!isValidDate(date)
 		) {
 			return fail(400, { error: 'Please provide valid transaction details.' });
@@ -134,7 +156,8 @@ export const actions = {
 			return fail(401, { error: 'Please sign in to delete transactions.' });
 		}
 
-		const data = await request.formData();
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const id = Number(data.get('id'));
 
 		if (!Number.isInteger(id) || id <= 0) {
@@ -152,17 +175,21 @@ export const actions = {
 			return fail(401, { error: 'Please sign in to add savings goals.' });
 		}
 
-		const data = await request.formData();
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const name = getFormString(data, 'name').trim();
 		const targetAmount = Number(data.get('targetAmount'));
 		const savedAmount = Number(data.get('savedAmount') || 0);
 
 		if (
 			!name ||
-			Number.isNaN(targetAmount) ||
+			name.length > MAX_GOAL_NAME_LENGTH ||
+			!Number.isFinite(targetAmount) ||
 			targetAmount <= 0 ||
-			Number.isNaN(savedAmount) ||
-			savedAmount < 0
+			targetAmount > MAX_FINANCIAL_AMOUNT ||
+			!Number.isFinite(savedAmount) ||
+			savedAmount < 0 ||
+			savedAmount > targetAmount
 		) {
 			return fail(400, { error: 'Please provide valid savings goal details.' });
 		}
@@ -182,20 +209,40 @@ export const actions = {
 			return fail(401, { error: 'Please sign in to contribute to savings goals.' });
 		}
 
-		const data = await request.formData();
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const id = Number(data.get('id'));
 		const addAmount = Number(data.get('addAmount'));
 
-		if (!Number.isInteger(id) || id <= 0 || Number.isNaN(addAmount) || addAmount <= 0) {
+		if (
+			!Number.isInteger(id) ||
+			id <= 0 ||
+			!Number.isFinite(addAmount) ||
+			addAmount <= 0 ||
+			addAmount > MAX_FINANCIAL_AMOUNT
+		) {
 			return fail(400, { error: 'Invalid contribution amount.' });
 		}
 
-		await db
+		const [updated] = await db
 			.update(savingsGoals)
 			.set({
 				savedAmount: sql`${savingsGoals.savedAmount} + ${addAmount}`
 			})
-			.where(and(eq(savingsGoals.id, id), eq(savingsGoals.userId, locals.user.id)));
+			.where(
+				and(
+					eq(savingsGoals.id, id),
+					eq(savingsGoals.userId, locals.user.id),
+					sql`${savingsGoals.savedAmount} + ${addAmount} <= ${savingsGoals.targetAmount}`
+				)
+			)
+			.returning({ id: savingsGoals.id });
+
+		if (!updated) {
+			return fail(400, {
+				error: 'Contribution exceeds the remaining target or the goal was not found.'
+			});
+		}
 
 		return { success: true };
 	}

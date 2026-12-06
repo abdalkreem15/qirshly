@@ -46,6 +46,8 @@
 					name="name"
 					bind:value={name}
 					required
+					minlength="2"
+					maxlength="32"
 					placeholder={t('Your name')}
 					class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 				/>
@@ -59,6 +61,7 @@
 					name="email"
 					bind:value={email}
 					required
+					maxlength="254"
 					placeholder={t('you@example.com')}
 					class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 				/>
@@ -74,7 +77,8 @@
 					name="password"
 					bind:value={password}
 					required
-					minlength="6"
+					minlength="12"
+					maxlength="1024"
 					placeholder="••••••••"
 					class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none"
 				/>
@@ -92,6 +96,7 @@
 						bind:value={baseIncome}
 						required
 						min="0"
+						max="1000000000"
 						step="0.01"
 						class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none"
 					/>

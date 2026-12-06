@@ -142,6 +142,7 @@ AUTH_SECRET="paste-a-generated-secret-here"
 ```
 
 **Important:** Never commit your `.env` file or expose database credentials and session secrets in your repository.
+If an earlier deployment ever used a built-in or otherwise exposed session secret, replace it immediately; doing so invalidates existing sessions.
 
 ### 4. Set Up the Database
 
@@ -195,8 +196,10 @@ qirshly is designed with user data privacy and isolation in mind:
 - Authentication sessions are protected using HMAC signatures.
 - The server requires a strong `AUTH_SECRET` and does not use a built-in fallback.
 - Session cookies use the `HttpOnly` attribute.
-- Sign-in and sign-up each allow up to 10 valid-form attempts per client IP per 15-minute window, with shared counters stored in PostgreSQL.
+- Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window; failed sign-in attempts are also limited to 10 per account per 15-minute window. Shared counters are stored in PostgreSQL.
 - Rate limiting relies on the production adapter providing a trustworthy client IP address.
+- Form submissions are limited to 64 KiB. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 12–1024 characters.
+- Savings goals cannot start above their target, and contributions cannot exceed the remaining target.
 - Financial records are scoped to their respective authenticated users.
 - Database operations are performed server-side.
 

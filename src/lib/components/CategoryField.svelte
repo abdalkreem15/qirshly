@@ -45,6 +45,7 @@
 				name="newCategory"
 				bind:value={newCategory}
 				required
+				maxlength="50"
 				placeholder={t('Category name')}
 				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 			/>
