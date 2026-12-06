@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { Transaction } from '#lib/server/db/schema.js';
 	import { getLocalization } from '#lib/i18n.js';
 
@@ -15,7 +16,6 @@
 
 	interface ReportData {
 		period: 'month' | 'year';
-		reportKey: string;
 		month: string;
 		year: string;
 		summary: {
@@ -29,27 +29,46 @@
 	}
 
 	let { data }: { data: ReportData } = $props();
-	const { t, locale, formatCurrency } = getLocalization();
+	const localization = getLocalization();
+	const { t, formatCurrency } = localization;
+	let locale = $derived(localization.locale);
 
 	let maxTrend = $derived(
 		Math.max(1, ...data.trend.flatMap((point) => [point.income, point.expense]))
 	);
 	let hasTrendData = $derived(data.trend.some((point) => point.income > 0 || point.expense > 0));
 
-	let reportTitle = $derived(
-		data.period === 'month'
-			? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
-					month: 'long',
-					year: 'numeric',
-					timeZone: 'UTC'
-				}).format(new Date(`${data.month}-01T00:00:00Z`))
-			: data.year
+	let monthFormatter = $derived(
+		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
+			month: 'long',
+			year: 'numeric',
+			timeZone: 'UTC'
+		})
 	);
-	const formatTrendLabel = (key: string) =>
+	let trendFormatter = $derived(
 		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
 			month: 'short',
 			timeZone: 'UTC'
-		}).format(new Date(`${key}-01T00:00:00Z`));
+		})
+	);
+	let transactionDateFormatter = $derived(
+		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
+			dateStyle: 'medium',
+			timeZone: 'UTC'
+		})
+	);
+	let yearFormatter = $derived(
+		new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { useGrouping: false })
+	);
+
+	let reportTitle = $derived(
+		data.period === 'month'
+			? monthFormatter.format(new Date(`${data.month}-01T00:00:00Z`))
+			: yearFormatter.format(Number(data.year))
+	);
+	const formatTrendLabel = (key: string) => trendFormatter.format(new Date(`${key}-01T00:00:00Z`));
+	const formatTransactionDate = (date: string) =>
+		transactionDateFormatter.format(new Date(`${date}T00:00:00Z`));
 </script>
 
 <div class="space-y-6">
@@ -68,7 +87,7 @@
 
 		<div class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1">
 			<a
-				href="/reports?period=month&month={data.month}"
+				href={resolve(`/reports?period=month&month=${data.month}`)}
 				class="rounded-lg px-3 py-2 text-sm transition {data.period === 'month'
 					? 'bg-indigo-600 text-white'
 					: 'text-slate-400 hover:text-white'}"
@@ -76,7 +95,7 @@
 				{t('Monthly')}
 			</a>
 			<a
-				href="/reports?period=year&year={data.year}"
+				href={resolve(`/reports?period=year&year=${data.year}`)}
 				class="rounded-lg px-3 py-2 text-sm transition {data.period === 'year'
 					? 'bg-indigo-600 text-white'
 					: 'text-slate-400 hover:text-white'}"
@@ -86,7 +105,7 @@
 		</div>
 	</header>
 
-	<form class="flex flex-wrap items-end gap-3" method="GET" action="/reports">
+	<form class="flex flex-wrap items-end gap-3" method="GET" action={resolve('/reports')}>
 		<input type="hidden" name="period" value={data.period} />
 		{#if data.period === 'month'}
 			<label class="space-y-1.5 text-xs font-medium text-slate-400">
@@ -241,7 +260,9 @@
 					<div class="flex items-center justify-between gap-4 py-3.5">
 						<div>
 							<p class="font-medium text-slate-100">{tx.title}</p>
-							<p class="text-xs text-slate-400">{t(tx.category)} • {tx.date}</p>
+							<p class="text-xs text-slate-400">
+								{t(tx.category)} • {formatTransactionDate(tx.date)}
+							</p>
 						</div>
 						<span
 							class="font-semibold {tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}"

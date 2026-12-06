@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import CategoryField from '#lib/components/CategoryField.svelte';
 	import { getLocalization } from '#lib/i18n.js';
 
+	let { categories }: { categories: string[] } = $props();
 	const { t } = getLocalization();
 	const today = new Date().toISOString().split('T')[0];
 
@@ -9,6 +11,8 @@
 	let amount = $state('');
 	let type = $state<'expense' | 'income'>('expense');
 	let category = $state('General');
+	let creatingCategory = $state(false);
+	let newCategory = $state('');
 	let date = $state(today);
 	let submitting = $state(false);
 </script>
@@ -24,6 +28,8 @@
 				title = '';
 				amount = '';
 				category = 'General';
+				creatingCategory = false;
+				newCategory = '';
 				date = today;
 			}
 			await update();
@@ -72,16 +78,7 @@
 			</select>
 		</label>
 
-		<label class="block text-sm text-slate-300">
-			{t('Category')}
-			<input
-				type="text"
-				name="category"
-				bind:value={category}
-				placeholder={t('Food, Bills, Study...')}
-				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
-			/>
-		</label>
+		<CategoryField {categories} bind:category bind:creatingCategory bind:newCategory />
 	</div>
 
 	<label class="block text-sm text-slate-300">

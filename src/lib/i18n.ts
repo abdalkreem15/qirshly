@@ -54,6 +54,8 @@ const arabicTranslations: Record<string, string> = {
 	Expense: 'مصروف',
 	Category: 'الفئة',
 	'Food, Bills, Study...': 'طعام، فواتير، دراسة...',
+	'Add new category': 'إضافة فئة جديدة',
+	'Category name': 'اسم الفئة',
 	Date: 'التاريخ',
 	'Saving...': 'جارٍ الحفظ...',
 	'Save Transaction': 'حفظ المعاملة',

@@ -61,13 +61,15 @@ export const actions = {
 		const title = getFormString(data, 'title').trim();
 		const amount = Number(data.get('amount'));
 		const rawType = getFormString(data, 'type');
-		const category = getFormString(data, 'category').trim() || 'General';
+		const category = data.has('newCategory')
+			? getFormString(data, 'newCategory').trim()
+			: getFormString(data, 'category').trim() || 'General';
 		const date = getFormString(data, 'date') || new Date().toISOString().split('T')[0];
 
 		const type: TransactionType | undefined =
 			rawType === 'income' || rawType === 'expense' ? rawType : undefined;
 
-		if (!title || Number.isNaN(amount) || amount <= 0 || !type) {
+		if (!title || Number.isNaN(amount) || amount <= 0 || !type || !category) {
 			return fail(400, { error: 'Please provide valid transaction details.' });
 		}
 
@@ -93,7 +95,9 @@ export const actions = {
 		const title = getFormString(data, 'title').trim();
 		const amount = Number(data.get('amount'));
 		const rawType = getFormString(data, 'type');
-		const category = getFormString(data, 'category').trim() || 'General';
+		const category = data.has('newCategory')
+			? getFormString(data, 'newCategory').trim()
+			: getFormString(data, 'category').trim() || 'General';
 		const date = getFormString(data, 'date');
 		const type: TransactionType | undefined =
 			rawType === 'income' || rawType === 'expense' ? rawType : undefined;
@@ -101,7 +105,14 @@ export const actions = {
 		if (!Number.isInteger(id) || id <= 0) {
 			return fail(400, { error: 'Invalid transaction ID.' });
 		}
-		if (!title || !Number.isFinite(amount) || amount <= 0 || !type || !isValidDate(date)) {
+		if (
+			!title ||
+			!Number.isFinite(amount) ||
+			amount <= 0 ||
+			!type ||
+			!category ||
+			!isValidDate(date)
+		) {
 			return fail(400, { error: 'Please provide valid transaction details.' });
 		}
 

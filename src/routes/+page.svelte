@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import CategoryField from '#lib/components/CategoryField.svelte';
 	import SummaryCards from '#lib/components/SummaryCards.svelte';
 	import TransactionForm from '#lib/components/TransactionForm.svelte';
 	import BudgetCharts from '#lib/components/BudgetCharts.svelte';
@@ -27,6 +28,11 @@
 	let totalSaved = $derived(
 		(data.goals ?? []).reduce((sum: number, goal: SavingsGoal) => sum + goal.savedAmount, 0)
 	);
+	let categories = $derived(
+		Array.from(
+			new Set(['General', ...data.transactions.map((transaction) => transaction.category)])
+		).sort((a, b) => a.localeCompare(b))
+	);
 
 	let todayLabel = $derived(
 		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
@@ -40,6 +46,8 @@
 	let editingAmount = $state('');
 	let editingType = $state<'expense' | 'income'>('expense');
 	let editingCategory = $state('');
+	let editingCreatingCategory = $state(false);
+	let editingNewCategory = $state('');
 	let editingDate = $state('');
 
 	function startEditing(transaction: Transaction) {
@@ -48,6 +56,8 @@
 		editingAmount = String(transaction.amount);
 		editingType = transaction.type;
 		editingCategory = transaction.category;
+		editingCreatingCategory = false;
+		editingNewCategory = '';
 		editingDate = transaction.date;
 	}
 </script>
@@ -96,7 +106,7 @@
 
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 		<div class="space-y-6 lg:col-span-1">
-			<TransactionForm />
+			<TransactionForm {categories} />
 			<SavingsGoals goals={data.goals} />
 		</div>
 
@@ -177,15 +187,12 @@
 											<option value="income">{t('Income')}</option>
 										</select>
 									</label>
-									<label class="block text-sm text-slate-300">
-										{t('Category')}
-										<input
-											type="text"
-											name="category"
-											bind:value={editingCategory}
-											class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-										/>
-									</label>
+									<CategoryField
+										{categories}
+										bind:category={editingCategory}
+										bind:creatingCategory={editingCreatingCategory}
+										bind:newCategory={editingNewCategory}
+									/>
 									<label class="block text-sm text-slate-300 sm:col-span-2">
 										{t('Date')}
 										<input

@@ -14,15 +14,17 @@
 ### 💰 Income & Expense Tracking
 
 - Record and categorize income and expenses.
+- Reuse categories from your transactions or add a new custom category inline.
+- Edit and delete existing transactions.
 - View total income, expenses, and net balance.
 - Review transaction history.
-- Delete existing transactions.
 
 ### 📊 Budget Visualization
 
 - Interactive charts powered by Chart.js.
 - Visual breakdown of expenses by category.
 - Compare income and expenses to understand spending patterns.
+- View monthly and yearly reports with cash-flow trends and expense summaries.
 
 ### 🎯 Savings Goals
 
@@ -40,7 +42,7 @@
 ### 🌐 Localization & Currency
 
 - Switch between English and Arabic, with right-to-left layout for Arabic.
-- Display financial amounts in Egyptian pounds (EGP).
+- Localize dates and display financial amounts in Egyptian pounds (EGP).
 
 ## 🛠️ Tech Stack
 
@@ -65,9 +67,11 @@ src/
 ├── lib/
 │   ├── components/
 │   │   ├── BudgetCharts.svelte
+│   │   ├── CategoryField.svelte
 │   │   ├── SavingsGoals.svelte
 │   │   ├── SummaryCards.svelte
 │   │   └── TransactionForm.svelte
+│   ├── i18n.ts
 │   │
 │   └── server/
 │       └── db/
@@ -76,9 +80,12 @@ src/
 │           └── schema.ts
 │
 └── routes/
+    ├── +layout.svelte
+    ├── +layout.server.ts
     ├── +page.server.ts
     ├── +page.svelte
     ├── profile/
+    ├── reports/
     ├── sign-in/
     ├── sign-up/
     └── sign-out/
@@ -86,14 +93,17 @@ src/
 
 ### Key Files
 
-| File              | Description                                                             |
-| ----------------- | ----------------------------------------------------------------------- |
-| `hooks.server.ts` | Validates sessions and attaches authenticated users to `locals`.        |
-| `db/auth.ts`      | Handles password hashing and session cookie signing and verification.   |
-| `db/index.ts`     | Initializes the Neon PostgreSQL connection and Drizzle client.          |
-| `db/schema.ts`    | Defines the database schema for users, transactions, and savings goals. |
-| `+page.server.ts` | Loads dashboard data and handles transaction and savings goal actions.  |
-| `+page.svelte`    | Renders the main financial dashboard.                                   |
+| File                   | Description                                                             |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `hooks.server.ts`      | Validates sessions and attaches authenticated users to `locals`.        |
+| `db/auth.ts`           | Handles password hashing and session cookie signing and verification.   |
+| `db/index.ts`          | Initializes the Neon PostgreSQL connection and Drizzle client.          |
+| `db/schema.ts`         | Defines the database schema for users, transactions, and savings goals. |
+| `+page.server.ts`      | Loads dashboard data and handles transaction and savings goal actions.  |
+| `+page.svelte`         | Renders the main financial dashboard.                                   |
+| `reports/`             | Loads and renders monthly and yearly financial reports.                 |
+| `CategoryField.svelte` | Provides reusable and custom transaction category choices.              |
+| `i18n.ts`              | Provides English/Arabic translations and currency formatting.           |
 
 ## 🚀 Getting Started
 
@@ -112,8 +122,8 @@ Make sure you have the following installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd qirshly
+git clone https://github.com/abdalkreem15/Bling.git
+cd Bling
 ```
 
 ### 2. Install Dependencies
@@ -124,23 +134,28 @@ npm install
 
 ### 3. Configure Environment Variables
 
-Create a `.env` file in the project root and configure the required environment variables.
+Copy `.env.example` to `.env` in the project root and set your database URL and a strong session-signing secret.
 
 ```env
-DATABASE_URL=your_database_connection_string
+DATABASE_URL="postgresql://username:password@host/database"
+AUTH_SECRET="replace-with-a-long-random-secret"
 ```
-
-Add any other environment variables required by your authentication implementation.
 
 **Important:** Never commit your `.env` file or expose database credentials and session secrets in your repository.
 
 ### 4. Set Up the Database
 
-Generate and apply database migrations using Drizzle Kit:
+Apply the current schema to your database:
 
 ```bash
-npx drizzle-kit generate
-npx drizzle-kit migrate
+npm run db:push
+```
+
+For a migration-based workflow, generate and apply migrations instead:
+
+```bash
+npm run db:generate
+npm run db:migrate
 ```
 
 ### 5. Start the Development Server
@@ -157,14 +172,20 @@ http://localhost:5173
 
 ## 📜 Available Scripts
 
-| Command           | Description                            |
-| ----------------- | -------------------------------------- |
-| `npm run dev`     | Starts the development server.         |
-| `npm run build`   | Builds the application for production. |
-| `npm run preview` | Previews the production build locally. |
-| `npm run check`   | Runs Svelte and TypeScript checks.     |
-
-_Make sure these scripts are defined in your `package.json`._
+| Command               | Description                                      |
+| --------------------- | ------------------------------------------------ |
+| `npm run dev`         | Starts the development server.                   |
+| `npm run build`       | Builds the application for production.           |
+| `npm run preview`     | Previews the production build locally.           |
+| `npm run prepare`     | Syncs SvelteKit-generated types and files.       |
+| `npm run check`       | Runs Svelte and TypeScript checks.               |
+| `npm run check:watch` | Runs Svelte and TypeScript checks in watch mode. |
+| `npm run lint`        | Checks formatting and lint rules.                |
+| `npm run format`      | Formats project files.                           |
+| `npm run db:push`     | Applies the schema directly to the database.     |
+| `npm run db:generate` | Generates database migration files.              |
+| `npm run db:migrate`  | Applies generated database migrations.           |
+| `npm run db:studio`   | Opens Drizzle Studio.                            |
 
 ## 🔒 Security & Data Privacy
 
@@ -180,9 +201,6 @@ qirshly is designed with user data privacy and isolation in mind:
 
 Potential features for future development:
 
-- [x] Monthly and yearly financial reports.
-- [x] Transaction editing.
-- [ ] Custom transaction categories.
 - [ ] Budget limits and spending alerts.
 - [ ] Export financial data to CSV.
 - [ ] Improved recurring transaction management.
