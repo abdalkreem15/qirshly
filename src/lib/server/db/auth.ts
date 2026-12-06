@@ -2,9 +2,9 @@ import crypto from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
 import { AUTH_SECRET } from '$app/env/private';
 
-import { eq } from 'drizzle-orm';
+import { and, eq, gt, lte } from 'drizzle-orm';
 import { db } from './index.js';
-import { users } from './schema.js';
+import { sessions, users } from './schema.js';
 
 export const SESSION_COOKIE_NAME = 'qirshly_session';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -36,23 +36,20 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 	return crypto.timingSafeEqual(originalBuf, derivedBuf);
 }
 
-interface SessionPayload {
-	userId: number;
-	exp: number;
+function hashSessionToken(token: string): string {
+	return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-function signValue(encodedPayload: string): string {
-	return crypto.createHmac('sha256', authSecret).update(encodedPayload).digest('base64url');
-}
+export async function createSessionCookie(cookies: Cookies, userId: number): Promise<void> {
+	const token = crypto.randomBytes(32).toString('base64url');
+	const expiresAt = new Date(Date.now() + MAX_AGE_SECONDS * 1000);
 
-export function createSessionCookie(cookies: Cookies, userId: number): void {
-	const payload: SessionPayload = {
+	await db.delete(sessions).where(lte(sessions.expiresAt, new Date()));
+	await db.insert(sessions).values({
+		tokenHash: hashSessionToken(token),
 		userId,
-		exp: Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS
-	};
-	const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
-	const signature = signValue(encoded);
-	const token = `${encoded}.${signature}`;
+		expiresAt
+	});
 
 	cookies.set(SESSION_COOKIE_NAME, token, {
 		path: '/',
@@ -63,40 +60,27 @@ export function createSessionCookie(cookies: Cookies, userId: number): void {
 	});
 }
 
-export function clearSessionCookie(cookies: Cookies): void {
+export async function clearSessionCookie(cookies: Cookies): Promise<void> {
+	const token = cookies.get(SESSION_COOKIE_NAME);
+	if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) {
+		await db.delete(sessions).where(eq(sessions.tokenHash, hashSessionToken(token)));
+	}
+
 	cookies.delete(SESSION_COOKIE_NAME, { path: '/' });
 }
 
-export function getSessionUserId(cookies: Cookies): number | null {
+export async function getSessionUserId(cookies: Cookies): Promise<number | null> {
 	const token = cookies.get(SESSION_COOKIE_NAME);
-	if (!token) return null;
+	if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
 
-	const dotIndex = token.indexOf('.');
-	if (dotIndex === -1) return null;
+	const [session] = await db
+		.select({ userId: sessions.userId })
+		.from(sessions)
+		.where(
+			and(eq(sessions.tokenHash, hashSessionToken(token)), gt(sessions.expiresAt, new Date()))
+		);
 
-	const encoded = token.slice(0, dotIndex);
-	const signature = token.slice(dotIndex + 1);
-	const expectedSig = signValue(encoded);
-
-	const sigBuf = Buffer.from(signature);
-	const expectedBuf = Buffer.from(expectedSig);
-	if (sigBuf.length !== expectedBuf.length) return null;
-	if (!crypto.timingSafeEqual(sigBuf, expectedBuf)) return null;
-
-	try {
-		const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SessionPayload;
-
-		if (
-			typeof parsed.userId !== 'number' ||
-			typeof parsed.exp !== 'number' ||
-			parsed.exp < Math.floor(Date.now() / 1000)
-		) {
-			return null;
-		}
-		return parsed.userId;
-	} catch {
-		return null;
-	}
+	return session?.userId ?? null;
 }
 
 export async function getUserById(id: number) {

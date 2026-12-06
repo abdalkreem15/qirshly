@@ -107,7 +107,7 @@ export const actions = {
 			})
 			.returning();
 
-		createSessionCookie(cookies, user.id);
+		await createSessionCookie(cookies, user.id);
 
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/');

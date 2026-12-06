@@ -44,6 +44,22 @@ export const authRateLimits = pgTable(
 	(table) => [index('auth_rate_limits_window_started_at_idx').on(table.windowStartedAt)]
 );
 
+export const sessions = pgTable(
+	'sessions',
+	{
+		tokenHash: text('token_hash').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+	},
+	(table) => [
+		index('sessions_user_id_idx').on(table.userId),
+		index('sessions_expires_at_idx').on(table.expiresAt)
+	]
+);
+
 export type User = typeof users.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type SavingsGoal = typeof savingsGoals.$inferSelect;

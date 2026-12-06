@@ -193,10 +193,11 @@ http://localhost:5173
 qirshly is designed with user data privacy and isolation in mind:
 
 - Passwords are hashed using `scrypt` rather than stored in plain text.
-- Authentication sessions are protected using HMAC signatures.
+- Authentication sessions use random opaque tokens stored as hashes in PostgreSQL, allowing immediate revocation on sign-out.
 - The server requires a strong `AUTH_SECRET` and does not use a built-in fallback.
 - Session cookies use the `HttpOnly` attribute.
 - Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window; failed sign-in attempts are also limited to 10 per account per 15-minute window. Shared counters are stored in PostgreSQL.
+- Apply the schema with `npm run db:push` before deploying session storage changes; existing stateless session cookies will require users to sign in again.
 - Rate limiting relies on the production adapter providing a trustworthy client IP address.
 - Form submissions are limited to 64 KiB. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 12–1024 characters.
 - Savings goals cannot start above their target, and contributions cannot exceed the remaining target.

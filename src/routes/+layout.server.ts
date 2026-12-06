@@ -1,18 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
-import { getSessionUserId, getUserById } from '#lib/server/db/auth.js';
 
-export const load: LayoutServerLoad = async ({ cookies, url }) => {
-	const userId = getSessionUserId(cookies);
-	let user = null;
-
-	if (userId) {
-		user = await getUserById(userId);
-		if (!user) {
-			cookies.delete('qirshly_session', { path: '/' });
-		}
-	}
-
+export const load: LayoutServerLoad = ({ locals, url }) => {
+	const user = locals.user;
 	const isAuthRoute = url.pathname === '/sign-in' || url.pathname === '/sign-up';
 
 	if (!user && !isAuthRoute) {

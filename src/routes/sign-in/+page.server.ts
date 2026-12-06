@@ -83,7 +83,7 @@ export const actions = {
 		}
 
 		await clearSignInAccountFailures(name);
-		createSessionCookie(cookies, user.id);
+		await createSessionCookie(cookies, user.id);
 
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/');
