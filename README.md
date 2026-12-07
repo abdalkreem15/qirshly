@@ -135,8 +135,8 @@ Make sure you have the following installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/abdalkreem15/Bling.git
-cd Bling
+git clone https://github.com/abdalkreem15/qirshly.git
+cd qirshly
 ```
 
 ### 2. Install Dependencies
