@@ -250,4 +250,4 @@ Potential features for future development:
 
 ## 📄 License
 
-This project is open-source.
+This project is licensed under the GNU General Public License v3.0 only. See [LICENSE](./LICENSE) for the full terms.
