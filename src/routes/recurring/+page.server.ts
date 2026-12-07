@@ -158,7 +158,7 @@ export const actions = {
 			.where(
 				and(eq(recurringTransactions.id, id), eq(recurringTransactions.userId, locals.user.id))
 			);
-		const today = new Date().toISOString().slice(0, 10);
+		const today = getLocalDateString();
 		if (
 			!rule ||
 			!rule.isActive ||
