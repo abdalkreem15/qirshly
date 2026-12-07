@@ -4,12 +4,14 @@ import {
 	text,
 	real,
 	integer,
+	boolean,
 	timestamp,
 	index,
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
 
 export type TransactionType = 'income' | 'expense';
+export type RecurrenceFrequency = 'weekly' | 'monthly' | 'yearly';
 
 export const users = pgTable('users', {
 	id: uuid('id').defaultRandom().primaryKey(),
@@ -56,6 +58,30 @@ export const budgets = pgTable(
 	(table) => [uniqueIndex('budgets_user_category_idx').on(table.userId, table.category)]
 );
 
+export const recurringTransactions = pgTable(
+	'recurring_transactions',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		title: text('title').notNull(),
+		amount: real('amount').notNull(),
+		type: text('type').$type<TransactionType>().notNull(),
+		category: text('category').notNull().default('General'),
+		frequency: text('frequency').$type<RecurrenceFrequency>().notNull(),
+		startDate: text('start_date').notNull(),
+		nextDate: text('next_date').notNull(),
+		occurrencesMade: integer('occurrences_made').notNull().default(0),
+		endDate: text('end_date'),
+		isActive: boolean('is_active').notNull().default(true),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+	},
+	(table) => [
+		index('recurring_transactions_user_due_idx').on(table.userId, table.isActive, table.nextDate)
+	]
+);
+
 export const authRateLimits = pgTable(
 	'auth_rate_limits',
 	{
@@ -86,3 +112,4 @@ export type User = typeof users.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type SavingsGoal = typeof savingsGoals.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
+export type RecurringTransaction = typeof recurringTransactions.$inferSelect;

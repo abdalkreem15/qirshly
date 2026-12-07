@@ -13,6 +13,7 @@ import {
 	MAX_FINANCIAL_AMOUNT,
 	MAX_GOAL_NAME_LENGTH,
 	MAX_TRANSACTION_TITLE_LENGTH,
+	isValidDate,
 	isValidUuid,
 	readFormData
 } from '#lib/server/input-validation.js';
@@ -21,11 +22,6 @@ const getFormString = (data: FormData, key: string): string => {
 	const value = data.get(key);
 	return typeof value === 'string' ? value : '';
 };
-
-const isValidDate = (value: string) =>
-	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
-	!Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
-	new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 
 export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 	if (!locals.user) {

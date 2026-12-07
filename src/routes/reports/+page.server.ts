@@ -3,7 +3,8 @@ import { desc, eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { transactions, type Transaction } from '#lib/server/db/schema.js';
 
-type ReportPeriod = 'month' | 'year';
+type ReportPeriod = 'week' | 'month' | 'year';
+type CalendarReportPeriod = Exclude<ReportPeriod, 'week'>;
 
 interface CategoryTotal {
 	category: string;
@@ -29,7 +30,55 @@ const isValidMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 
 const isValidYear = (value: string) => /^\d{4}$/.test(value);
 
-const getTrendStart = (period: ReportPeriod, month: string) => {
+const makeUTCDate = (year: number, month: number, day: number) => {
+	const date = new Date(0);
+	date.setUTCFullYear(year, month, day);
+	date.setUTCHours(0, 0, 0, 0);
+	return date;
+};
+
+const getMonday = (date: Date) => {
+	const monday = makeUTCDate(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+	monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+	return monday;
+};
+
+const getISOWeekKey = (date: Date) => {
+	const monday = getMonday(date);
+	const thursday = new Date(monday);
+	thursday.setUTCDate(thursday.getUTCDate() + 3);
+	const weekYear = thursday.getUTCFullYear();
+	const firstMonday = getMonday(makeUTCDate(weekYear, 0, 4));
+	const weekNumber = Math.floor((monday.getTime() - firstMonday.getTime()) / 604_800_000) + 1;
+	return `${weekYear}-W${pad(weekNumber)}`;
+};
+
+const getISOWeekStart = (value: string) => {
+	const match = /^(\d{4})-W(\d{2})$/.exec(value);
+	if (!match) return null;
+
+	const year = Number(match[1]);
+	const weekNumber = Number(match[2]);
+	if (weekNumber < 1 || weekNumber > 53) return null;
+
+	const firstMonday = getMonday(makeUTCDate(year, 0, 4));
+	const start = new Date(firstMonday);
+	start.setUTCDate(start.getUTCDate() + (weekNumber - 1) * 7);
+	return getISOWeekKey(start) === value ? start : null;
+};
+
+const getCurrentWeek = () => getISOWeekKey(new Date());
+
+const formatDateKey = (date: Date) => date.toISOString().slice(0, 10);
+
+const buildDayKeys = (start: Date) =>
+	Array.from({ length: 7 }, (_, index) => {
+		const date = new Date(start);
+		date.setUTCDate(date.getUTCDate() + index);
+		return formatDateKey(date);
+	});
+
+const getTrendStart = (period: CalendarReportPeriod, month: string) => {
 	if (period === 'year') return `${month.slice(0, 4)}-01`;
 
 	const [year, monthNumber] = month.split('-').map(Number);
@@ -64,12 +113,23 @@ export const load: ServerLoad = async ({ locals, url }) => {
 	}
 
 	const rawPeriod = url.searchParams.get('period');
-	const period: ReportPeriod = rawPeriod === 'year' ? 'year' : 'month';
+	const period: ReportPeriod = rawPeriod === 'year' || rawPeriod === 'week' ? rawPeriod : 'month';
 	const requestedMonth = url.searchParams.get('month') ?? getCurrentMonth();
 	const requestedYear = url.searchParams.get('year') ?? getCurrentYear();
+	const requestedWeek = url.searchParams.get('week') ?? getCurrentWeek();
 	const month = isValidMonth(requestedMonth) ? requestedMonth : getCurrentMonth();
 	const year = isValidYear(requestedYear) ? requestedYear : getCurrentYear();
-	const reportKey = period === 'month' ? month : year;
+	const requestedWeekStart = getISOWeekStart(requestedWeek);
+	const week = requestedWeekStart ? requestedWeek : getCurrentWeek();
+	const weekStart = requestedWeekStart ?? getISOWeekStart(week)!;
+	const weekEndDate = new Date(weekStart);
+	weekEndDate.setUTCDate(weekEndDate.getUTCDate() + 6);
+	const nextWeekStart = new Date(weekStart);
+	nextWeekStart.setUTCDate(nextWeekStart.getUTCDate() + 7);
+	const weekStartKey = formatDateKey(weekStart);
+	const weekEndKey = formatDateKey(weekEndDate);
+	const nextWeekStartKey = formatDateKey(nextWeekStart);
+	const reportKey = period === 'month' ? month : period === 'year' ? year : week;
 
 	const allTransactions = await db
 		.select()
@@ -78,9 +138,11 @@ export const load: ServerLoad = async ({ locals, url }) => {
 		.orderBy(desc(transactions.date), desc(transactions.id));
 
 	const filteredTransactions =
-		period === 'month'
-			? allTransactions.filter((item) => item.date.startsWith(`${month}-`))
-			: allTransactions.filter((item) => item.date.startsWith(`${year}-`));
+		period === 'week'
+			? allTransactions.filter((item) => item.date >= weekStartKey && item.date < nextWeekStartKey)
+			: period === 'month'
+				? allTransactions.filter((item) => item.date.startsWith(`${month}-`))
+				: allTransactions.filter((item) => item.date.startsWith(`${year}-`));
 
 	const summary = summarize(filteredTransactions);
 
@@ -99,22 +161,30 @@ export const load: ServerLoad = async ({ locals, url }) => {
 		.sort((a, b) => b.amount - a.amount)
 		.slice(0, 8);
 
-	const trendStart = getTrendStart(period, reportKey);
-	const trend: TrendPoint[] = buildMonthKeys(trendStart).map((key) => {
-		const items = allTransactions.filter((item) => item.date.startsWith(`${key}-`));
-		const totals = summarize(items);
-		return {
-			key,
-			income: totals.income,
-			expense: totals.expense
-		};
-	});
+	const trend: TrendPoint[] =
+		period === 'week'
+			? buildDayKeys(weekStart).map((key) => {
+					const totals = summarize(filteredTransactions.filter((item) => item.date === key));
+					return { key, income: totals.income, expense: totals.expense };
+				})
+			: buildMonthKeys(getTrendStart(period, reportKey)).map((key) => {
+					const items = allTransactions.filter((item) => item.date.startsWith(`${key}-`));
+					const totals = summarize(items);
+					return {
+						key,
+						income: totals.income,
+						expense: totals.expense
+					};
+				});
 
 	return {
 		period,
 		reportKey,
 		month,
 		year,
+		week,
+		weekStart: weekStartKey,
+		weekEnd: weekEndKey,
 		summary,
 		categories,
 		trend,

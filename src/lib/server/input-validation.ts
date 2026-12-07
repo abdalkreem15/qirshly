@@ -12,6 +12,11 @@ export const MAX_FINANCIAL_AMOUNT = 1_000_000_000;
 export const isValidUuid = (value: string): boolean =>
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
+export const isValidDate = (value: string): boolean =>
+	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+	!Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
+	new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
 export async function readFormData(request: Request): Promise<FormData | null> {
 	const contentLength = Number(request.headers.get('content-length'));
 	if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BODY_BYTES) return null;

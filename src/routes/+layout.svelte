@@ -173,6 +173,24 @@
 							</span>
 							{t('Reports')}
 						</a>
+						<a
+							href={resolve('/recurring')}
+							aria-current={pathname.startsWith('/recurring') ? 'page' : undefined}
+							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
+								'/recurring'
+							)
+								? 'nav-active font-medium text-white'
+								: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
+						>
+							<span
+								class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/recurring')
+									? 'bg-indigo-500/15 text-indigo-300'
+									: 'border border-slate-700/70 text-slate-500'}"
+							>
+								↻
+							</span>
+							{t('Recurring')}
+						</a>
 					</nav>
 				</div>
 
@@ -258,6 +276,25 @@
 							▥
 						</span>
 						{t('Reports')}
+					</a>
+					<a
+						href={resolve('/recurring')}
+						aria-current={pathname.startsWith('/recurring') ? 'page' : undefined}
+						onclick={() => (mobileMenuOpen = false)}
+						class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
+							'/recurring'
+						)
+							? 'nav-active font-medium text-white'
+							: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
+					>
+						<span
+							class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/recurring')
+								? 'bg-indigo-500/15 text-indigo-300'
+								: 'border border-slate-700/70 text-slate-500'}"
+						>
+							↻
+						</span>
+						{t('Recurring')}
 					</a>
 				</nav>
 				<p class="px-3 text-sm text-slate-400">{user.name}</p>

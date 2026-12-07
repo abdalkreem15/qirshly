@@ -15,9 +15,12 @@
 	}
 
 	interface ReportData {
-		period: 'month' | 'year';
+		period: 'week' | 'month' | 'year';
 		month: string;
 		year: string;
+		week: string;
+		weekStart: string;
+		weekEnd: string;
 		summary: {
 			income: number;
 			expense: number;
@@ -51,6 +54,21 @@
 			timeZone: 'UTC'
 		})
 	);
+	let dailyTrendFormatter = $derived(
+		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
+			weekday: 'short',
+			day: 'numeric',
+			timeZone: 'UTC'
+		})
+	);
+	let weekDateFormatter = $derived(
+		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
+			month: 'short',
+			day: 'numeric',
+			year: 'numeric',
+			timeZone: 'UTC'
+		})
+	);
 	let transactionDateFormatter = $derived(
 		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
 			dateStyle: 'medium',
@@ -62,11 +80,18 @@
 	);
 
 	let reportTitle = $derived(
-		data.period === 'month'
-			? monthFormatter.format(new Date(`${data.month}-01T00:00:00Z`))
-			: yearFormatter.format(Number(data.year))
+		data.period === 'week'
+			? `${weekDateFormatter.format(new Date(`${data.weekStart}T00:00:00Z`))} – ${weekDateFormatter.format(
+					new Date(`${data.weekEnd}T00:00:00Z`)
+				)}`
+			: data.period === 'month'
+				? monthFormatter.format(new Date(`${data.month}-01T00:00:00Z`))
+				: yearFormatter.format(Number(data.year))
 	);
-	const formatTrendLabel = (key: string) => trendFormatter.format(new Date(`${key}-01T00:00:00Z`));
+	const formatTrendLabel = (key: string) =>
+		data.period === 'week'
+			? dailyTrendFormatter.format(new Date(`${key}T00:00:00Z`))
+			: trendFormatter.format(new Date(`${key}-01T00:00:00Z`));
 	const formatTransactionDate = (date: string) =>
 		transactionDateFormatter.format(new Date(`${date}T00:00:00Z`));
 </script>
@@ -85,29 +110,55 @@
 			</h1>
 		</div>
 
-		<div class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1">
+		<div class="flex flex-wrap items-center gap-2">
+			<div class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1">
+				<a
+					href={resolve(`/reports?period=week&week=${data.week}`)}
+					class="rounded-lg px-3 py-2 text-sm transition {data.period === 'week'
+						? 'bg-indigo-600 text-white'
+						: 'text-slate-400 hover:text-white'}"
+				>
+					{t('Weekly')}
+				</a>
+				<a
+					href={resolve(`/reports?period=month&month=${data.month}`)}
+					class="rounded-lg px-3 py-2 text-sm transition {data.period === 'month'
+						? 'bg-indigo-600 text-white'
+						: 'text-slate-400 hover:text-white'}"
+				>
+					{t('Monthly')}
+				</a>
+				<a
+					href={resolve(`/reports?period=year&year=${data.year}`)}
+					class="rounded-lg px-3 py-2 text-sm transition {data.period === 'year'
+						? 'bg-indigo-600 text-white'
+						: 'text-slate-400 hover:text-white'}"
+				>
+					{t('Yearly')}
+				</a>
+			</div>
 			<a
-				href={resolve(`/reports?period=month&month=${data.month}`)}
-				class="rounded-lg px-3 py-2 text-sm transition {data.period === 'month'
-					? 'bg-indigo-600 text-white'
-					: 'text-slate-400 hover:text-white'}"
+				href={resolve('/reports/export.csv')}
+				class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
 			>
-				{t('Monthly')}
-			</a>
-			<a
-				href={resolve(`/reports?period=year&year=${data.year}`)}
-				class="rounded-lg px-3 py-2 text-sm transition {data.period === 'year'
-					? 'bg-indigo-600 text-white'
-					: 'text-slate-400 hover:text-white'}"
-			>
-				{t('Yearly')}
+				{t('Export all transactions')}
 			</a>
 		</div>
 	</header>
 
 	<form class="flex flex-wrap items-end gap-3" method="GET" action={resolve('/reports')}>
 		<input type="hidden" name="period" value={data.period} />
-		{#if data.period === 'month'}
+		{#if data.period === 'week'}
+			<label class="space-y-1.5 text-xs font-medium text-slate-400">
+				<span>{t('Report week')}</span>
+				<input
+					type="week"
+					name="week"
+					value={data.week}
+					class="block min-w-44 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
+				/>
+			</label>
+		{:else if data.period === 'month'}
 			<label class="space-y-1.5 text-xs font-medium text-slate-400">
 				<span>{t('Report month')}</span>
 				<input
@@ -181,7 +232,11 @@
 				{#if hasTrendData}
 					<div
 						role="img"
-						aria-label={t('Monthly income and expense comparison')}
+						aria-label={t(
+							data.period === 'week'
+								? 'Weekly income and expense comparison'
+								: 'Monthly income and expense comparison'
+						)}
 						class="flex h-64 min-w-max items-end gap-2 pb-2"
 					>
 						{#each data.trend as point (point.key)}

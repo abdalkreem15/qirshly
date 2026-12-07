@@ -24,7 +24,7 @@
 - Interactive charts powered by Chart.js.
 - Visual breakdown of expenses by category.
 - Compare income and expenses to understand spending patterns.
-- View monthly and yearly reports with cash-flow trends and expense summaries.
+- View weekly, monthly, and yearly reports with cash-flow trends and expense summaries.
 
 ### 🎯 Savings Goals
 
@@ -37,6 +37,13 @@
 - Set monthly spending limits for individual categories.
 - Track current-month spending against each limit.
 - See in-app alerts when spending reaches 80% of a limit or reaches/exceeds the limit.
+
+### 🔁 Recurring Transactions & Reports
+
+- Schedule weekly, monthly, or yearly transactions with optional end dates.
+- Review due occurrences and confirm each one before it is added to transaction history.
+- Pause, resume, or delete recurring schedules; monthly dates stay anchored to the original day when possible.
+- Export all of your transaction history to UTF-8 CSV from Reports.
 
 ### ⚙️ Profile & Payday Settings
 
@@ -168,6 +175,14 @@ Export `DATABASE_URL` in your shell before running that command.
 
 The migration replaces numeric IDs for users, transactions, savings goals, and budgets with random UUIDs while preserving their records and relationships. Session tokens and rate-limit keys are already opaque strings.
 
+For an existing UUID-based database, apply the recurring-transactions schema migration before deploying:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0002_recurring_transactions.sql
+```
+
+Back up the database before applying migrations. Do not rerun the UUID migration on a database that has already been upgraded.
+
 For a migration-based workflow, generate and apply migrations instead:
 
 ```bash
@@ -226,8 +241,12 @@ qirshly is designed with user data privacy and isolation in mind:
 Potential features for future development:
 
 - [x] Budget limits and spending alerts.
-- [ ] Export financial data to CSV.
-- [ ] Improved recurring transaction management.
+- [x] Export financial data to CSV.
+- [x] Improved recurring transaction management.
+- [ ] Import bank transactions from CSV with duplicate detection.
+- [ ] Forecast upcoming cash flow from recurring income and bills.
+- [ ] Search and filter transaction history.
+- [ ] Attach receipt images to transactions.
 
 ## 📄 License
 
