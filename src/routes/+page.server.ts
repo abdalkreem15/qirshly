@@ -13,6 +13,7 @@ import {
 	MAX_FINANCIAL_AMOUNT,
 	MAX_GOAL_NAME_LENGTH,
 	MAX_TRANSACTION_TITLE_LENGTH,
+	getLocalDateString,
 	isValidDate,
 	isValidUuid,
 	readFormData
@@ -31,12 +32,8 @@ export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; ur
 
 	const userId = locals.user.id;
 
-	const requestedMonth = url.searchParams.get('month') ?? new Date()
-		.toISOString()
-		.slice(0, 7);
-	const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : new Date()
-		.toISOString()
-		.slice(0, 7);
+	const requestedMonth = url.searchParams.get('month') ?? getLocalDateString().slice(0, 7);
+	const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : getLocalDateString().slice(0, 7);
 	const [year, monthNumber] = month.split('-').map(Number);
 	const monthStart = `${month}-01`;
 	const nextMonthStart = new Date(Date.UTC(year, monthNumber, 1))
@@ -128,7 +125,7 @@ export const actions = {
 		const category = data.has('newCategory')
 			? getFormString(data, 'newCategory').trim()
 			: getFormString(data, 'category').trim() || 'General';
-		const date = getFormString(data, 'date') || new Date().toISOString().split('T')[0];
+		const date = getFormString(data, 'date') || getLocalDateString();
 
 		const type: TransactionType | undefined =
 			rawType === 'income' || rawType === 'expense' ? rawType : undefined;

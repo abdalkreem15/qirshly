@@ -6,6 +6,7 @@ import {
 	type TransactionType
 } from '#lib/server/db/schema.js';
 import {
+	getLocalDateString,
 	isValidDate,
 	isValidUuid,
 	MAX_CATEGORY_LENGTH,
@@ -83,7 +84,7 @@ export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 				...rules.map((rule) => rule.category)
 			])
 		],
-		today: new Date().toISOString().slice(0, 10)
+		today: getLocalDateString()
 	};
 };
 

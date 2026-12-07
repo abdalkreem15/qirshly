@@ -12,6 +12,10 @@ export const MAX_FINANCIAL_AMOUNT = 1_000_000_000;
 export const isValidUuid = (value: string): boolean =>
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
+export const getLocalDateString = (date: Date = new Date()): string => {
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
 export const isValidDate = (value: string): boolean =>
 	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
 	!Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
