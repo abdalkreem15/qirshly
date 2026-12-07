@@ -6,7 +6,11 @@ export const MAX_PASSWORD_LENGTH = 1024;
 export const MAX_TRANSACTION_TITLE_LENGTH = 120;
 export const MAX_CATEGORY_LENGTH = 50;
 export const MAX_GOAL_NAME_LENGTH = 100;
+export const MAX_BUDGET_CATEGORY_LENGTH = MAX_CATEGORY_LENGTH;
 export const MAX_FINANCIAL_AMOUNT = 1_000_000_000;
+
+export const isValidUuid = (value: string): boolean =>
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
 export async function readFormData(request: Request): Promise<FormData | null> {
 	const contentLength = Number(request.headers.get('content-length'));

@@ -1,12 +1,19 @@
 import { db } from '#lib/server/db/index.js';
-import { transactions, savingsGoals, type TransactionType } from '#lib/server/db/schema.js';
-import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
-import { and, desc, eq, sql } from 'drizzle-orm';
 import {
+	transactions,
+	savingsGoals,
+	budgets,
+	type TransactionType
+} from '#lib/server/db/schema.js';
+import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
+import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
+import {
+	MAX_BUDGET_CATEGORY_LENGTH,
 	MAX_CATEGORY_LENGTH,
 	MAX_FINANCIAL_AMOUNT,
 	MAX_GOAL_NAME_LENGTH,
 	MAX_TRANSACTION_TITLE_LENGTH,
+	isValidUuid,
 	readFormData
 } from '#lib/server/input-validation.js';
 
@@ -48,13 +55,48 @@ export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 		.where(eq(savingsGoals.userId, userId))
 		.orderBy(desc(savingsGoals.id));
 
+	const now = new Date();
+	const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+		.toISOString()
+		.slice(0, 10);
+	const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
+		.toISOString()
+		.slice(0, 10);
+	const userBudgets = await db
+		.select()
+		.from(budgets)
+		.where(eq(budgets.userId, userId))
+		.orderBy(desc(budgets.id));
+	const monthlySpending = await db
+		.select({
+			category: transactions.category,
+			spent: sql<number>`COALESCE(SUM(${transactions.amount}), 0)`
+		})
+		.from(transactions)
+		.where(
+			and(
+				eq(transactions.userId, userId),
+				eq(transactions.type, 'expense'),
+				gte(transactions.date, monthStart),
+				lt(transactions.date, nextMonthStart)
+			)
+		)
+		.groupBy(transactions.category);
+	const spendingByCategory = new Map(
+		monthlySpending.map(({ category, spent }) => [category, Number(spent)])
+	);
+
 	return {
 		transactions: allTransactions,
 		summary: {
 			totalIncome: Number(summary?.totalIncome ?? 0),
 			totalExpense: Number(summary?.totalExpense ?? 0)
 		},
-		goals
+		goals,
+		budgets: userBudgets.map((budget) => ({
+			...budget,
+			spent: spendingByCategory.get(budget.category) ?? 0
+		}))
 	};
 };
 
@@ -110,7 +152,7 @@ export const actions = {
 
 		const data = await readFormData(request);
 		if (!data) return fail(413, { error: 'Request body is too large.' });
-		const id = Number(data.get('id'));
+		const id = getFormString(data, 'id');
 		const title = getFormString(data, 'title').trim();
 		const amount = Number(data.get('amount'));
 		const rawType = getFormString(data, 'type');
@@ -121,7 +163,7 @@ export const actions = {
 		const type: TransactionType | undefined =
 			rawType === 'income' || rawType === 'expense' ? rawType : undefined;
 
-		if (!Number.isInteger(id) || id <= 0) {
+		if (!isValidUuid(id)) {
 			return fail(400, { error: 'Invalid transaction ID.' });
 		}
 		if (
@@ -158,9 +200,9 @@ export const actions = {
 
 		const data = await readFormData(request);
 		if (!data) return fail(413, { error: 'Request body is too large.' });
-		const id = Number(data.get('id'));
+		const id = getFormString(data, 'id');
 
-		if (!Number.isInteger(id) || id <= 0) {
+		if (!isValidUuid(id)) {
 			return fail(400, { error: 'Invalid transaction ID.' });
 		}
 
@@ -211,16 +253,13 @@ export const actions = {
 
 		const data = await readFormData(request);
 		if (!data) return fail(413, { error: 'Request body is too large.' });
-		const id = Number(data.get('id'));
+		const id = getFormString(data, 'id');
 		const addAmount = Number(data.get('addAmount'));
 
-		if (
-			!Number.isInteger(id) ||
-			id <= 0 ||
-			!Number.isFinite(addAmount) ||
-			addAmount <= 0 ||
-			addAmount > MAX_FINANCIAL_AMOUNT
-		) {
+		if (!isValidUuid(id)) {
+			return fail(400, { error: 'Invalid savings goal ID.' });
+		}
+		if (!Number.isFinite(addAmount) || addAmount <= 0 || addAmount > MAX_FINANCIAL_AMOUNT) {
 			return fail(400, { error: 'Invalid contribution amount.' });
 		}
 
@@ -244,6 +283,56 @@ export const actions = {
 			});
 		}
 
+		return { success: true };
+	},
+
+	saveBudget: async ({ request, locals }: RequestEvent) => {
+		if (!locals.user) {
+			return fail(401, { error: 'Please sign in to manage budgets.' });
+		}
+
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
+		const category = (
+			data.has('newCategory') ? getFormString(data, 'newCategory') : getFormString(data, 'category')
+		).trim();
+		const monthlyLimit = Number(data.get('monthlyLimit'));
+
+		if (
+			!category ||
+			category.length > MAX_BUDGET_CATEGORY_LENGTH ||
+			!Number.isFinite(monthlyLimit) ||
+			monthlyLimit <= 0 ||
+			monthlyLimit > MAX_FINANCIAL_AMOUNT
+		) {
+			return fail(400, { error: 'Please provide a valid budget category and monthly limit.' });
+		}
+
+		await db
+			.insert(budgets)
+			.values({ userId: locals.user.id, category, monthlyLimit })
+			.onConflictDoUpdate({
+				target: [budgets.userId, budgets.category],
+				set: { monthlyLimit }
+			});
+
+		return { success: true };
+	},
+
+	deleteBudget: async ({ request, locals }: RequestEvent) => {
+		if (!locals.user) {
+			return fail(401, { error: 'Please sign in to manage budgets.' });
+		}
+
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
+		const id = getFormString(data, 'id');
+
+		if (!isValidUuid(id)) {
+			return fail(400, { error: 'Invalid budget ID.' });
+		}
+
+		await db.delete(budgets).where(and(eq(budgets.id, id), eq(budgets.userId, locals.user.id)));
 		return { success: true };
 	}
 };

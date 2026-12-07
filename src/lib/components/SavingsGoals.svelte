@@ -14,7 +14,7 @@
 	let name = $state('');
 	let targetAmount = $state('');
 	let savedAmount = $state('0');
-	let topUpAmounts = $state<Record<number, string>>({});
+	let topUpAmounts = $state<Record<string, string>>({});
 </script>
 
 <div class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">

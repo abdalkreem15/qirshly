@@ -1,9 +1,18 @@
-import { pgTable, serial, text, real, integer, timestamp, index } from 'drizzle-orm/pg-core';
+import {
+	pgTable,
+	uuid,
+	text,
+	real,
+	integer,
+	timestamp,
+	index,
+	uniqueIndex
+} from 'drizzle-orm/pg-core';
 
 export type TransactionType = 'income' | 'expense';
 
 export const users = pgTable('users', {
-	id: serial('id').primaryKey(),
+	id: uuid('id').defaultRandom().primaryKey(),
 	name: text('name').notNull().unique(),
 	email: text('email').notNull().unique(),
 	passwordHash: text('password_hash').notNull(),
@@ -13,8 +22,8 @@ export const users = pgTable('users', {
 });
 
 export const transactions = pgTable('transactions', {
-	id: serial('id').primaryKey(),
-	userId: integer('user_id')
+	id: uuid('id').defaultRandom().primaryKey(),
+	userId: uuid('user_id')
 		.notNull()
 		.references(() => users.id, { onDelete: 'cascade' }),
 	title: text('title').notNull(),
@@ -25,14 +34,27 @@ export const transactions = pgTable('transactions', {
 });
 
 export const savingsGoals = pgTable('savings_goals', {
-	id: serial('id').primaryKey(),
-	userId: integer('user_id')
+	id: uuid('id').defaultRandom().primaryKey(),
+	userId: uuid('user_id')
 		.notNull()
 		.references(() => users.id, { onDelete: 'cascade' }),
 	name: text('name').notNull(),
 	targetAmount: real('target_amount').notNull(),
 	savedAmount: real('saved_amount').notNull().default(0)
 });
+
+export const budgets = pgTable(
+	'budgets',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		category: text('category').notNull(),
+		monthlyLimit: real('monthly_limit').notNull()
+	},
+	(table) => [uniqueIndex('budgets_user_category_idx').on(table.userId, table.category)]
+);
 
 export const authRateLimits = pgTable(
 	'auth_rate_limits',
@@ -48,7 +70,7 @@ export const sessions = pgTable(
 	'sessions',
 	{
 		tokenHash: text('token_hash').primaryKey(),
-		userId: integer('user_id')
+		userId: uuid('user_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'cascade' }),
 		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -63,3 +85,4 @@ export const sessions = pgTable(
 export type User = typeof users.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type SavingsGoal = typeof savingsGoals.$inferSelect;
+export type Budget = typeof budgets.$inferSelect;

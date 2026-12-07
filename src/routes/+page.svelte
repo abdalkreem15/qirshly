@@ -5,6 +5,7 @@
 	import TransactionForm from '#lib/components/TransactionForm.svelte';
 	import BudgetCharts from '#lib/components/BudgetCharts.svelte';
 	import SavingsGoals from '#lib/components/SavingsGoals.svelte';
+	import BudgetLimits from '#lib/components/BudgetLimits.svelte';
 	import { getLocalization } from '#lib/i18n.js';
 	import type { SavingsGoal, Transaction } from '#lib/server/db/schema.js';
 
@@ -15,6 +16,12 @@
 			totalExpense: number;
 		};
 		goals: SavingsGoal[];
+		budgets: {
+			id: string;
+			category: string;
+			monthlyLimit: number;
+			spent: number;
+		}[];
 	}
 
 	interface ActionFormResult {
@@ -30,7 +37,11 @@
 	);
 	let categories = $derived(
 		Array.from(
-			new Set(['General', ...data.transactions.map((transaction) => transaction.category)])
+			new Set([
+				'General',
+				...data.transactions.map((transaction) => transaction.category),
+				...data.budgets.map((budget) => budget.category)
+			])
 		).sort((a, b) => a.localeCompare(b))
 	);
 
@@ -41,7 +52,7 @@
 			day: 'numeric'
 		}).format(new Date())
 	);
-	let editingTransactionId = $state<number | null>(null);
+	let editingTransactionId = $state<string | null>(null);
 	let editingTitle = $state('');
 	let editingAmount = $state('');
 	let editingType = $state<'expense' | 'income'>('expense');
@@ -107,6 +118,7 @@
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 		<div class="space-y-6 lg:col-span-1">
 			<TransactionForm {categories} />
+			<BudgetLimits budgets={data.budgets} {categories} />
 			<SavingsGoals goals={data.goals} />
 		</div>
 

@@ -32,6 +32,12 @@
 - Make incremental contributions toward savings goals.
 - Track saved amounts and completion progress.
 
+### 📅 Budgets & Spending Alerts
+
+- Set monthly spending limits for individual categories.
+- Track current-month spending against each limit.
+- See in-app alerts when spending reaches 80% of a limit or reaches/exceeds the limit.
+
 ### ⚙️ Profile & Payday Settings
 
 - Update display name and email address.
@@ -93,17 +99,17 @@ src/
 
 ### Key Files
 
-| File                   | Description                                                             |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `hooks.server.ts`      | Validates sessions and attaches authenticated users to `locals`.        |
-| `db/auth.ts`           | Handles password hashing and session cookie signing and verification.   |
-| `db/index.ts`          | Initializes the Neon PostgreSQL connection and Drizzle client.          |
-| `db/schema.ts`         | Defines the database schema for users, transactions, and savings goals. |
-| `+page.server.ts`      | Loads dashboard data and handles transaction and savings goal actions.  |
-| `+page.svelte`         | Renders the main financial dashboard.                                   |
-| `reports/`             | Loads and renders monthly and yearly financial reports.                 |
-| `CategoryField.svelte` | Provides reusable and custom transaction category choices.              |
-| `i18n.ts`              | Provides English/Arabic translations and currency formatting.           |
+| File                   | Description                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `hooks.server.ts`      | Validates sessions and attaches authenticated users to `locals`.                 |
+| `db/auth.ts`           | Handles password hashing and session cookie signing and verification.            |
+| `db/index.ts`          | Initializes the Neon PostgreSQL connection and Drizzle client.                   |
+| `db/schema.ts`         | Defines the database schema for users, transactions, budgets, and savings goals. |
+| `+page.server.ts`      | Loads dashboard data and handles transaction, budget, and savings goal actions.  |
+| `+page.svelte`         | Renders the main financial dashboard.                                            |
+| `reports/`             | Loads and renders monthly and yearly financial reports.                          |
+| `CategoryField.svelte` | Provides reusable and custom transaction category choices.                       |
+| `i18n.ts`              | Provides English/Arabic translations and currency formatting.                    |
 
 ## 🚀 Getting Started
 
@@ -146,11 +152,21 @@ If an earlier deployment ever used a built-in or otherwise exposed session secre
 
 ### 4. Set Up the Database
 
-Apply the current schema to your database:
+For a new database, apply the current schema:
 
 ```bash
 npm run db:push
 ```
+
+For an existing database upgraded from integer IDs, back it up and run the data-preserving UUID migration before deploying this version:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0001_random_uuid_ids.sql
+```
+
+Export `DATABASE_URL` in your shell before running that command.
+
+The migration replaces numeric IDs for users, transactions, savings goals, and budgets with random UUIDs while preserving their records and relationships. Session tokens and rate-limit keys are already opaque strings.
 
 For a migration-based workflow, generate and apply migrations instead:
 
@@ -193,7 +209,7 @@ http://localhost:5173
 qirshly is designed with user data privacy and isolation in mind:
 
 - Passwords are hashed using `scrypt` rather than stored in plain text.
-- Authentication sessions use random opaque tokens stored as hashes in PostgreSQL, allowing immediate revocation on sign-out.
+- Authentication sessions use random opaque tokens stored as hashes in PostgreSQL. Tokens rotate silently on the first request after five days and expire seven days after creation or rotation; signing out immediately revokes the current session.
 - The server requires a strong `AUTH_SECRET` and does not use a built-in fallback.
 - Session cookies use the `HttpOnly` attribute.
 - Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window; failed sign-in attempts are also limited to 10 per account per 15-minute window. Shared counters are stored in PostgreSQL.
@@ -202,13 +218,14 @@ qirshly is designed with user data privacy and isolation in mind:
 - Form submissions are limited to 64 KiB. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 12–1024 characters.
 - Savings goals cannot start above their target, and contributions cannot exceed the remaining target.
 - Financial records are scoped to their respective authenticated users.
+- Entity IDs use random UUIDs instead of sequential numbers; authorization still relies on server-side user scoping.
 - Database operations are performed server-side.
 
 ## 🗺️ Future Improvements
 
 Potential features for future development:
 
-- [ ] Budget limits and spending alerts.
+- [x] Budget limits and spending alerts.
 - [ ] Export financial data to CSV.
 - [ ] Improved recurring transaction management.
 
