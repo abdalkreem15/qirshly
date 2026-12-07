@@ -10,6 +10,7 @@
 	import type { SavingsGoal, Transaction } from '#lib/server/db/schema.js';
 
 	interface PageData {
+		month: string;
 		transactions: Transaction[];
 		summary: {
 			totalIncome: number;
@@ -93,6 +94,25 @@
 			{todayLabel}
 		</p>
 	</header>
+
+	<form class="flex items-end gap-3" method="GET" action="/">
+		<input type="hidden" name="month" value={data.month} />
+		<label class="space-y-1 text-xs font-medium text-slate-400">
+			<span>{t('Report month')}</span>
+			<input
+				type="month"
+				name="month"
+				value={data.month}
+				class="block rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
+			/>
+		</label>
+		<button
+			type="submit"
+			class="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+		>
+			{t('View report')}
+		</button>
+	</form>
 
 	{#if form?.error}
 		<div

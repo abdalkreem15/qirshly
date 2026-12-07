@@ -23,7 +23,7 @@ const getFormString = (data: FormData, key: string): string => {
 	return typeof value === 'string' ? value : '';
 };
 
-export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
+export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; url: URL }) => {
 	if (!locals.user) {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/sign-in');
@@ -31,10 +31,28 @@ export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 
 	const userId = locals.user.id;
 
+	const requestedMonth = url.searchParams.get('month') ?? new Date()
+		.toISOString()
+		.slice(0, 7);
+	const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : new Date()
+		.toISOString()
+		.slice(0, 7);
+	const [year, monthNumber] = month.split('-').map(Number);
+	const monthStart = `${month}-01`;
+	const nextMonthStart = new Date(Date.UTC(year, monthNumber, 1))
+		.toISOString()
+		.slice(0, 10);
+
 	const allTransactions = await db
 		.select()
 		.from(transactions)
-		.where(eq(transactions.userId, userId))
+		.where(
+			and(
+				eq(transactions.userId, userId),
+				gte(transactions.date, monthStart),
+				lt(transactions.date, nextMonthStart)
+			)
+		)
 		.orderBy(desc(transactions.date), desc(transactions.id));
 
 	const [summary] = await db
@@ -43,7 +61,13 @@ export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 			totalExpense: sql<number>`COALESCE(SUM(CASE WHEN ${transactions.type} = 'expense' THEN ${transactions.amount} ELSE 0 END), 0)`
 		})
 		.from(transactions)
-		.where(eq(transactions.userId, userId));
+		.where(
+			and(
+				eq(transactions.userId, userId),
+				gte(transactions.date, monthStart),
+				lt(transactions.date, nextMonthStart)
+			)
+		);
 
 	const goals = await db
 		.select()
@@ -51,13 +75,6 @@ export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 		.where(eq(savingsGoals.userId, userId))
 		.orderBy(desc(savingsGoals.id));
 
-	const now = new Date();
-	const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
-		.toISOString()
-		.slice(0, 10);
-	const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
-		.toISOString()
-		.slice(0, 10);
 	const userBudgets = await db
 		.select()
 		.from(budgets)
@@ -83,6 +100,7 @@ export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 	);
 
 	return {
+		month,
 		transactions: allTransactions,
 		summary: {
 			totalIncome: Number(summary?.totalIncome ?? 0),
