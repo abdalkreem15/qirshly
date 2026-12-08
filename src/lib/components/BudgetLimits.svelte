@@ -36,7 +36,7 @@
 	}
 </script>
 
-<section class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+<section id="budgets" class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
 	<div>
 		<h2 class="text-lg font-semibold text-slate-100">{t('Monthly Budgets')}</h2>
 		<p class="mt-1 text-xs text-slate-400">

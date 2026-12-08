@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import CategoryField from '#lib/components/CategoryField.svelte';
 	import SummaryCards from '#lib/components/SummaryCards.svelte';
 	import TransactionForm from '#lib/components/TransactionForm.svelte';
@@ -31,11 +32,15 @@
 	}
 
 	let { data, form }: { data: PageData; form: ActionFormResult | null } = $props();
+
 	const { t, locale, formatCurrency } = getLocalization();
 
-	let totalSaved = $derived(
-		(data.goals ?? []).reduce((sum: number, goal: SavingsGoal) => sum + goal.savedAmount, 0)
+	let netBalance = $derived(data.summary.totalIncome - data.summary.totalExpense);
+
+	let remainingBudget = $derived(
+		(data.budgets ?? []).reduce((sum, budget) => sum + budget.monthlyLimit - budget.spent, 0)
 	);
+
 	let categories = $derived(
 		Array.from(
 			new Set([
@@ -53,6 +58,8 @@
 			day: 'numeric'
 		}).format(new Date())
 	);
+
+	// Transaction editing state
 	let editingTransactionId = $state<string | null>(null);
 	let editingTitle = $state('');
 	let editingAmount = $state('');
@@ -62,7 +69,12 @@
 	let editingNewCategory = $state('');
 	let editingDate = $state('');
 
+	let modalElement = $state<HTMLDivElement | undefined>(undefined);
+	let previousFocus: HTMLElement | null = null;
+
 	function startEditing(transaction: Transaction) {
+		previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
 		editingTransactionId = transaction.id;
 		editingTitle = transaction.title;
 		editingAmount = String(transaction.amount);
@@ -72,9 +84,72 @@
 		editingNewCategory = '';
 		editingDate = transaction.date;
 	}
+
+	function closeEditModal() {
+		editingTransactionId = null;
+
+		requestAnimationFrame(() => {
+			previousFocus?.focus();
+			previousFocus = null;
+		});
+	}
+
+	$effect(() => {
+		if (!editingTransactionId) return;
+
+		modalElement?.querySelector<HTMLElement>('input, select, button')?.focus();
+
+		function onKey(event: KeyboardEvent) {
+			if (event.key === 'Escape') {
+				closeEditModal();
+			}
+
+			if (event.key === 'Tab' && modalElement) {
+				const focusable = Array.from(
+					modalElement.querySelectorAll<HTMLElement>(
+						'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+					)
+				);
+
+				if (focusable.length === 0) return;
+
+				const first = focusable[0];
+				const last = focusable[focusable.length - 1];
+
+				if (event.shiftKey && document.activeElement === first) {
+					event.preventDefault();
+					last.focus();
+				} else if (!event.shiftKey && document.activeElement === last) {
+					event.preventDefault();
+					first.focus();
+				}
+			}
+		}
+
+		window.addEventListener('keydown', onKey);
+
+		return () => {
+			window.removeEventListener('keydown', onKey);
+		};
+	});
+
+	// Quick actions
+	let quickAddType = $state<'expense' | 'income' | null>(null);
+	let showAddForm = $state(false);
+
+	function openAddTransaction(type: 'expense' | 'income') {
+		quickAddType = type;
+		showAddForm = true;
+	}
+
+	function closeAddTransaction() {
+		showAddForm = false;
+		quickAddType = null;
+	}
 </script>
 
 <div class="space-y-6">
+	<!-- Header -->
 	<header class="flex items-end justify-between gap-4">
 		<div>
 			<p
@@ -83,11 +158,16 @@
 				<span class="h-px w-5 bg-indigo-400"></span>
 				{t('Overview')}
 			</p>
+
 			<h1 class="text-3xl font-bold tracking-tight text-white sm:text-[40px] sm:leading-tight">
 				{t('Good to see you')}
 			</h1>
-			<p class="mt-2 text-sm text-slate-400">{t('Here’s where your money stands today.')}</p>
+
+			<p class="mt-2 text-sm text-slate-400">
+				{t('Here’s where your money stands today.')}
+			</p>
 		</div>
+
 		<p
 			class="hidden rounded-full border border-slate-800/80 bg-slate-900/60 px-4 py-2 text-xs text-slate-400 sm:block"
 		>
@@ -95,10 +175,11 @@
 		</p>
 	</header>
 
+	<!-- Month selector -->
 	<form class="flex items-end gap-3" method="GET" action="/">
-		<input type="hidden" name="month" value={data.month} />
 		<label class="space-y-1 text-xs font-medium text-slate-400">
 			<span>{t('Report month')}</span>
+
 			<input
 				type="month"
 				name="month"
@@ -106,6 +187,7 @@
 				class="block rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
 			/>
 		</label>
+
 		<button
 			type="submit"
 			class="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
@@ -114,6 +196,7 @@
 		</button>
 	</form>
 
+	<!-- Error alert -->
 	{#if form?.error}
 		<div
 			role="alert"
@@ -123,35 +206,127 @@
 		</div>
 	{/if}
 
+	<!-- Financial overview -->
 	<SummaryCards
 		totalIncome={data.summary.totalIncome}
 		totalExpense={data.summary.totalExpense}
-		{totalSaved}
+		{netBalance}
+		{remainingBudget}
 	/>
 
-	<BudgetCharts
-		transactions={data.transactions}
-		totalIncome={data.summary.totalIncome}
-		totalExpense={data.summary.totalExpense}
-	/>
-
-	<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-		<div class="space-y-6 lg:col-span-1">
-			<TransactionForm {categories} />
-			<BudgetLimits budgets={data.budgets} {categories} />
-			<SavingsGoals goals={data.goals} />
+	
+	<!-- Quick Actions -->
+	<section class="space-y-4 rounded-xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6">
+		<div class="mb-3 flex items-center justify-between">
+			<h2 class="text-lg font-semibold text-slate-100">
+				{t('Quick Actions')}
+			</h2>
 		</div>
 
+		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+			<!-- Add Expense -->
+			<button
+				type="button"
+				class="group relative flex min-w-0 cursor-pointer flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-rose-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(244,63,94,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+				onclick={() => openAddTransaction('expense')}
+			>
+				<span
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-500/10 text-2xl text-rose-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+				>
+					−
+				</span>
+				{t('Add Expense')}
+			</button>
+
+			<!-- Add Income -->
+			<button
+				type="button"
+				class="group relative flex min-w-0 cursor-pointer flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(16,185,129,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+				onclick={() => openAddTransaction('income')}
+			>
+				<span
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-2xl text-emerald-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+				>
+					+
+				</span>
+				{t('Add Income')}
+			</button>
+
+			<!-- View Transactions -->
+			<a
+				href={resolve('/reports#transactions')}
+				class="group relative flex min-w-0 flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+			>
+				<span
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl text-indigo-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+				>
+					↗
+				</span>
+				{t('View Transactions')}
+			</a>
+
+			<!-- Manage Budgets -->
+			<a
+				href="#budgets"
+				class="group relative flex min-w-0 flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+			>
+				<span
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+				>
+					📋
+				</span>
+				{t('Manage Budgets')}
+			</a>
+
+			<!-- View Reports -->
+			<a
+				href={resolve('/reports')}
+				class="group relative flex min-w-0 flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+			>
+				<span
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+				>
+					📊
+				</span>
+				{t('View Reports')}
+			</a>
+		</div>
+
+		{#if showAddForm && quickAddType}
+			<div class="mt-4">
+				<TransactionForm {categories} defaultType={quickAddType} />
+
+				<button
+					type="button"
+					class="mt-3 cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white"
+					onclick={closeAddTransaction}
+				>
+					{t('Close')}
+				</button>
+			</div>
+		{/if}
+	</section>
+
+
+	<!-- Main dashboard grid -->
+	<div class="grid grid-cols-1 gap-6 lg:grid-cols-4">
+		<!-- Recent Transactions -->
 		<section
-			class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-span-2"
+			id="transactions"
+			class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-span-3 lg:row-start-1"
 		>
 			<div class="mb-2 flex items-center justify-between">
-				<h2 class="text-lg font-semibold text-slate-100">{t('Recent transactions')}</h2>
+				<h2 class="text-lg font-semibold text-slate-100">
+					{t('Recent transactions')}
+				</h2>
+
 				{#if data.transactions.length > 0}
-					<span class="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
-						{data.transactions.length}
-						{t('total')}
-					</span>
+					<a
+						href={resolve('/reports#transactions')}
+						class="cursor-pointer rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-400 transition hover:bg-slate-800 hover:text-white"
+					>
+						{t('View all transactions')}
+					</a>
 				{/if}
 			</div>
 
@@ -164,7 +339,11 @@
 					>
 						+
 					</div>
-					<p class="text-sm font-medium text-slate-300">{t('No transactions yet')}</p>
+
+					<p class="text-sm font-medium text-slate-300">
+						{t('No transactions yet')}
+					</p>
+
 					<p class="mt-1 text-xs text-slate-500">
 						{t('Add your first transaction to start tracking.')}
 					</p>
@@ -172,140 +351,217 @@
 			{:else}
 				<div class="divide-y divide-slate-800">
 					{#each data.transactions as tx (tx.id)}
-						{#if editingTransactionId === tx.id}
-							<form
-								method="POST"
-								action="?/updateTransaction"
-								use:enhance={() => {
-									return async ({ result, update }) => {
-										if (result.type === 'success') editingTransactionId = null;
-										await update();
-									};
-								}}
-								class="space-y-3 py-4"
-							>
-								<input type="hidden" name="id" value={tx.id} />
-								<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-									<label class="block text-sm text-slate-300">
-										{t('Title')}
-										<input
-											type="text"
-											name="title"
-											bind:value={editingTitle}
-											required
-											maxlength="120"
-											class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-										/>
-									</label>
-									<label class="block text-sm text-slate-300">
-										{t('Amount')}
-										<input
-											type="number"
-											name="amount"
-											bind:value={editingAmount}
-											min="0.01"
-											step="0.01"
-											max="1000000000"
-											required
-											class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-										/>
-									</label>
-									<label class="block text-sm text-slate-300">
-										{t('Type')}
-										<select
-											name="type"
-											bind:value={editingType}
-											class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-										>
-											<option value="expense">{t('Expense')}</option>
-											<option value="income">{t('Income')}</option>
-										</select>
-									</label>
-									<CategoryField
-										{categories}
-										bind:category={editingCategory}
-										bind:creatingCategory={editingCreatingCategory}
-										bind:newCategory={editingNewCategory}
-									/>
-									<label class="block text-sm text-slate-300 sm:col-span-2">
-										{t('Date')}
-										<input
-											type="date"
-											name="date"
-											bind:value={editingDate}
-											required
-											class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-										/>
-									</label>
-								</div>
-								<div class="flex justify-end gap-2">
-									<button
-										type="button"
-										class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
-										onclick={() => (editingTransactionId = null)}
-									>
-										{t('Cancel')}
-									</button>
-									<button
-										type="submit"
-										class="cursor-pointer rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-									>
-										{t('Update Transaction')}
-									</button>
-								</div>
-							</form>
-						{:else}
-							<div class="group flex items-center justify-between gap-4 py-3.5">
-								<div class="flex min-w-0 items-center gap-3">
-									<span
-										class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {tx.type ===
-										'income'
-											? 'bg-emerald-500/10 text-emerald-400'
-											: 'bg-rose-500/10 text-rose-400'}"
-									>
-										{tx.type === 'income' ? '+' : '-'}
-									</span>
-									<div class="min-w-0">
-										<p class="truncate font-medium text-slate-100">{tx.title}</p>
-										<p class="text-xs text-slate-400">
-											{t(tx.category)} • {tx.date}
-										</p>
-									</div>
-								</div>
+						<div class="group flex items-center justify-between gap-4 py-3.5">
+							<div class="flex min-w-0 items-center gap-3">
+								<span
+									class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {tx.type ===
+									'income'
+										? 'bg-emerald-500/10 text-emerald-400'
+										: 'bg-rose-500/10 text-rose-400'}"
+								>
+									{tx.type === 'income' ? '+' : '-'}
+								</span>
 
-								<div class="flex items-center gap-3">
-									<span
-										class="font-semibold {tx.type === 'income'
-											? 'text-emerald-400'
-											: 'text-rose-400'}"
-									>
-										{tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
-									</span>
-									<button
-										type="button"
-										aria-label="{t('Edit')} {tx.title}"
-										class="cursor-pointer rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-indigo-500/10 hover:text-indigo-300"
-										onclick={() => startEditing(tx)}
-									>
-										{t('Edit')}
-									</button>
+								<div class="min-w-0">
+									<p class="truncate font-medium text-slate-100">
+										{tx.title}
+									</p>
 
-									<form method="POST" action="?/deleteTransaction" use:enhance>
-										<input type="hidden" name="id" value={tx.id} />
-										<button
-											type="submit"
-											aria-label="{t('Delete')} {tx.title}"
-											class="cursor-pointer rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
-										>
-											{t('Delete')}
-										</button>
-									</form>
+									<p class="text-xs text-slate-400">
+										{t(tx.category)} • {tx.date}
+									</p>
 								</div>
 							</div>
-						{/if}
+
+							<div class="flex shrink-0 items-center gap-3">
+								<span
+									class="font-semibold {tx.type === 'income'
+										? 'text-emerald-400'
+										: 'text-rose-400'}"
+								>
+									{tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
+								</span>
+
+								<button
+									type="button"
+									aria-label={`${t('Edit')} ${tx.title}`}
+									class="cursor-pointer rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-indigo-500/10 hover:text-indigo-300"
+									onclick={() => startEditing(tx)}
+								>
+									{t('Edit')}
+								</button>
+
+								<form method="POST" action="?/deleteTransaction" use:enhance>
+									<input type="hidden" name="id" value={tx.id} />
+
+									<button
+										type="submit"
+										aria-label={`${t('Delete')} ${tx.title}`}
+										class="cursor-pointer rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+									>
+										{t('Delete')}
+									</button>
+								</form>
+							</div>
+						</div>
 					{/each}
 				</div>
 			{/if}
 		</section>
+
+		<!-- Budgets and Savings -->
+		<div id="budgets" class="space-y-6 lg:col-span-1 lg:row-start-1">
+			<BudgetLimits budgets={data.budgets} {categories} />
+			<SavingsGoals goals={data.goals} />
+		</div>
+
+		<!-- Spending Overview -->
+		<div class="lg:col-span-4 lg:row-start-2">
+			<BudgetCharts
+				transactions={data.transactions}
+				totalIncome={data.summary.totalIncome}
+				totalExpense={data.summary.totalExpense}
+			/>
+		</div>
 	</div>
+
+	<!-- Edit Transaction Modal -->
+	{#if editingTransactionId}
+		<div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+			<button
+				type="button"
+				class="absolute inset-0 cursor-default bg-black/60 backdrop-blur-sm"
+				aria-label={t('Close')}
+				onclick={closeEditModal}
+			></button>
+			<div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+			<div
+				bind:this={modalElement}
+				tabindex="-1"
+				class="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-6 shadow-2xl"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="edit-transaction-title"
+			>
+				<div class="mb-4 flex items-center justify-between">
+					<h2 id="edit-transaction-title" class="text-lg font-semibold text-slate-100">
+						{t('Edit Transaction')}
+					</h2>
+
+					<button
+						type="button"
+						class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+						aria-label={t('Close')}
+						onclick={closeEditModal}
+					>
+						<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+							<path
+								d="M6 6 12 12M12 6 6 12"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+							/>
+						</svg>
+					</button>
+				</div>
+
+				<form
+					method="POST"
+					action="?/updateTransaction"
+					use:enhance={() => {
+						return async ({ result, update }) => {
+							if (result.type === 'success') {
+								closeEditModal();
+							}
+
+							await update();
+						};
+					}}
+					class="space-y-3"
+				>
+					<input type="hidden" name="id" value={editingTransactionId} />
+
+					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+						<label class="block text-sm text-slate-300">
+							{t('Title')}
+
+							<input
+								type="text"
+								name="title"
+								bind:value={editingTitle}
+								required
+								maxlength="120"
+								class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+							/>
+						</label>
+
+						<label class="block text-sm text-slate-300">
+							{t('Amount')}
+
+							<input
+								type="number"
+								name="amount"
+								bind:value={editingAmount}
+								min="0.01"
+								step="0.01"
+								max="1000000000"
+								required
+								class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+							/>
+						</label>
+
+						<label class="block text-sm text-slate-300">
+							{t('Type')}
+
+							<select
+								name="type"
+								bind:value={editingType}
+								class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+							>
+								<option value="expense">{t('Expense')}</option>
+								<option value="income">{t('Income')}</option>
+							</select>
+						</label>
+
+						<CategoryField
+							{categories}
+							bind:category={editingCategory}
+							bind:creatingCategory={editingCreatingCategory}
+							bind:newCategory={editingNewCategory}
+						/>
+
+						<label class="block text-sm text-slate-300 sm:col-span-2">
+							{t('Date')}
+
+							<input
+								type="date"
+								name="date"
+								bind:value={editingDate}
+								required
+								class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+							/>
+						</label>
+					</div>
+
+					<div class="flex justify-end gap-2">
+						<button
+							type="button"
+							class="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+							onclick={closeEditModal}
+						>
+							{t('Cancel')}
+						</button>
+
+						<button
+							type="submit"
+							class="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+						>
+							{t('Update Transaction')}
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	{/if}
 </div>

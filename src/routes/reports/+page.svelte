@@ -296,7 +296,10 @@
 		</section>
 	</div>
 
-	<section class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+	<section
+		id="transactions"
+		class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5"
+	>
 		<div class="mb-2 flex items-center justify-between">
 			<h2 class="text-lg font-semibold text-slate-100">{t('Report transactions')}</h2>
 			<span class="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">

@@ -3,13 +3,16 @@
 	import CategoryField from '#lib/components/CategoryField.svelte';
 	import { getLocalization } from '#lib/i18n.js';
 
-	let { categories }: { categories: string[] } = $props();
+	let {
+		categories,
+		defaultType
+	}: { categories: string[]; defaultType?: 'expense' | 'income' | null } = $props();
 	const { t } = getLocalization();
 	const today = new Date().toISOString().split('T')[0];
 
 	let title = $state('');
 	let amount = $state('');
-	let type = $state<'expense' | 'income'>('expense');
+	let type = $derived(defaultType ?? 'expense');
 	let category = $state('General');
 	let creatingCategory = $state(false);
 	let newCategory = $state('');
