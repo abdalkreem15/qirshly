@@ -21,8 +21,7 @@ body {
 .app-shell {
 	background:
 		radial-gradient(circle at 76% 0%, rgba(99, 102, 241, 0.09), transparent 28rem),
-		radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.035), transparent 24rem),
-		#020617;
+		radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.035), transparent 24rem), #020617;
 }
 
 .brand-mark {

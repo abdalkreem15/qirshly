@@ -1,13 +1,13 @@
 # 💸 qirshly — Personal Finance Tracker
 
-**qirshly** is a personal finance and budget tracking web application built with SvelteKit, TypeScript, and PostgreSQL. It helps users take control of their finances by tracking income and expenses, visualizing spending habits, managing savings goals, and configuring monthly income and payday settings.
+**qirshly** is a personal finance and budget tracking web application built with SvelteKit, TypeScript, and PostgreSQL. It helps users take control of their finances by tracking income and expenses, visualizing spending habits, managing savings goals, and configuring monthly income and payday settings. The interface is responsive from small phones through desktop screens.
 
 ## ✨ Features
 
 ### 🔐 Authentication & Security
 
 - User registration and sign-in with secure password hashing using `scrypt`.
-- HMAC-signed, `HttpOnly` session cookies.
+- Database-backed opaque session cookies with `HttpOnly`, rotation, and expiry protection.
 - Server-side session validation.
 - Strict per-user data isolation to ensure users can only access their own financial data.
 
@@ -37,6 +37,7 @@
 - Set monthly spending limits for individual categories.
 - Track current-month spending against each limit.
 - See in-app alerts when spending reaches 80% of a limit or reaches/exceeds the limit.
+- Review each budget as a card with spent/limit totals, progress percentage, and on-track, approaching, reached, or over-budget status colors.
 
 ### 🔁 Recurring Transactions & Reports
 
@@ -51,6 +52,11 @@
 - Set a recurring monthly base income.
 - Configure a monthly payday (1–31).
 - Manage personal financial preferences.
+
+### 📱 Responsive Design
+
+- Mobile-first layout with stacked headers, full-width controls, compact quick actions, and overflow-safe transaction rows.
+- Budget, savings, report, recurring, and profile pages remain readable without horizontal scrolling on small screens.
 
 ### 🌐 Localization & Currency
 
@@ -110,7 +116,7 @@ src/
 | File                   | Description                                                                      |
 | ---------------------- | -------------------------------------------------------------------------------- |
 | `hooks.server.ts`      | Validates sessions and attaches authenticated users to `locals`.                 |
-| `db/auth.ts`           | Handles password hashing and session cookie signing and verification.            |
+| `db/auth.ts`           | Handles password hashing, session creation, validation, and rotation.            |
 | `db/index.ts`          | Initializes the Neon PostgreSQL connection and Drizzle client.                   |
 | `db/schema.ts`         | Defines the database schema for users, transactions, budgets, and savings goals. |
 | `+page.server.ts`      | Loads dashboard data and handles transaction, budget, and savings goal actions.  |

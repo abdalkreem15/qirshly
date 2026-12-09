@@ -33,12 +33,12 @@ export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; ur
 	const userId = locals.user.id;
 
 	const requestedMonth = url.searchParams.get('month') ?? getLocalDateString().slice(0, 7);
-	const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : getLocalDateString().slice(0, 7);
+	const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)
+		? requestedMonth
+		: getLocalDateString().slice(0, 7);
 	const [year, monthNumber] = month.split('-').map(Number);
 	const monthStart = `${month}-01`;
-	const nextMonthStart = new Date(Date.UTC(year, monthNumber, 1))
-		.toISOString()
-		.slice(0, 10);
+	const nextMonthStart = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
 
 	const allTransactions = await db
 		.select()

@@ -110,11 +110,14 @@
 			</h1>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2">
-			<div class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1">
+		<div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+			<div
+				class="flex w-full items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1 sm:w-auto"
+			>
 				<a
 					href={resolve(`/reports?period=week&week=${data.week}`)}
-					class="rounded-lg px-3 py-2 text-sm transition {data.period === 'week'
+					class="flex-1 rounded-lg px-3 py-2 text-center text-sm transition sm:flex-none {data.period ===
+					'week'
 						? 'bg-indigo-600 text-white'
 						: 'text-slate-400 hover:text-white'}"
 				>
@@ -122,7 +125,8 @@
 				</a>
 				<a
 					href={resolve(`/reports?period=month&month=${data.month}`)}
-					class="rounded-lg px-3 py-2 text-sm transition {data.period === 'month'
+					class="flex-1 rounded-lg px-3 py-2 text-center text-sm transition sm:flex-none {data.period ===
+					'month'
 						? 'bg-indigo-600 text-white'
 						: 'text-slate-400 hover:text-white'}"
 				>
@@ -130,7 +134,8 @@
 				</a>
 				<a
 					href={resolve(`/reports?period=year&year=${data.year}`)}
-					class="rounded-lg px-3 py-2 text-sm transition {data.period === 'year'
+					class="flex-1 rounded-lg px-3 py-2 text-center text-sm transition sm:flex-none {data.period ===
+					'year'
 						? 'bg-indigo-600 text-white'
 						: 'text-slate-400 hover:text-white'}"
 				>
@@ -139,37 +144,41 @@
 			</div>
 			<a
 				href={resolve('/reports/export.csv')}
-				class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
+				class="w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-center text-sm font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white sm:w-auto"
 			>
 				{t('Export all transactions')}
 			</a>
 		</div>
 	</header>
 
-	<form class="flex flex-wrap items-end gap-3" method="GET" action={resolve('/reports')}>
+	<form
+		class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
+		method="GET"
+		action={resolve('/reports')}
+	>
 		<input type="hidden" name="period" value={data.period} />
 		{#if data.period === 'week'}
-			<label class="space-y-1.5 text-xs font-medium text-slate-400">
+			<label class="w-full space-y-1.5 text-xs font-medium text-slate-400 sm:w-auto">
 				<span>{t('Report week')}</span>
 				<input
 					type="week"
 					name="week"
 					value={data.week}
-					class="block min-w-44 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
+					class="block w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500 sm:w-auto sm:min-w-44"
 				/>
 			</label>
 		{:else if data.period === 'month'}
-			<label class="space-y-1.5 text-xs font-medium text-slate-400">
+			<label class="w-full space-y-1.5 text-xs font-medium text-slate-400 sm:w-auto">
 				<span>{t('Report month')}</span>
 				<input
 					type="month"
 					name="month"
 					value={data.month}
-					class="block min-w-44 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
+					class="block w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500 sm:w-auto sm:min-w-44"
 				/>
 			</label>
 		{:else}
-			<label class="space-y-1.5 text-xs font-medium text-slate-400">
+			<label class="w-full space-y-1.5 text-xs font-medium text-slate-400 sm:w-auto">
 				<span>{t('Report year')}</span>
 				<input
 					type="number"
@@ -177,35 +186,35 @@
 					min="2000"
 					max="2100"
 					value={data.year}
-					class="block w-32 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
+					class="block w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500 sm:w-32"
 				/>
 			</label>
 		{/if}
 		<button
 			type="submit"
-			class="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+			class="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 sm:w-auto"
 		>
 			{t('View report')}
 		</button>
 	</form>
 
-	<section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+	<section class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-5">
 			<p class="text-xs font-medium text-slate-400">{t('Total income')}</p>
-			<p class="mt-2 text-2xl font-bold text-emerald-400">
+			<p class="mt-2 text-xl font-bold break-words text-emerald-400 tabular-nums sm:text-2xl">
 				{formatCurrency(data.summary.income)}
 			</p>
 		</div>
-		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-5">
 			<p class="text-xs font-medium text-slate-400">{t('Total expenses')}</p>
-			<p class="mt-2 text-2xl font-bold text-rose-400">
+			<p class="mt-2 text-xl font-bold break-words text-rose-400 tabular-nums sm:text-2xl">
 				{formatCurrency(data.summary.expense)}
 			</p>
 		</div>
-		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+		<div class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-5">
 			<p class="text-xs font-medium text-slate-400">{t('Net balance')}</p>
 			<p
-				class="mt-2 text-2xl font-bold {data.summary.net >= 0
+				class="mt-2 text-xl font-bold break-words tabular-nums sm:text-2xl {data.summary.net >= 0
 					? 'text-indigo-300'
 					: 'text-rose-400'}"
 			>
@@ -216,7 +225,7 @@
 
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
 		<section class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-span-3">
-			<div class="mb-5 flex items-center justify-between">
+			<div class="mb-5 flex flex-wrap items-center justify-between gap-2">
 				<h2 class="text-lg font-semibold text-slate-100">{t('Cash flow trend')}</h2>
 				<div class="flex items-center gap-3 text-xs text-slate-400">
 					<span class="flex items-center gap-1.5">
@@ -279,9 +288,11 @@
 				<div class="space-y-4">
 					{#each data.categories as item (item.category)}
 						<div>
-							<div class="mb-1.5 flex items-center justify-between text-sm">
-								<span class="text-slate-300">{t(item.category)}</span>
-								<span class="font-medium text-slate-200">{formatCurrency(item.amount)}</span>
+							<div class="mb-1.5 flex items-center justify-between gap-3 text-sm">
+								<span class="min-w-0 truncate text-slate-300">{t(item.category)}</span>
+								<span class="shrink-0 font-medium text-slate-200 tabular-nums">
+									{formatCurrency(item.amount)}
+								</span>
 							</div>
 							<div class="h-2 overflow-hidden rounded-full bg-slate-800">
 								<div
@@ -315,15 +326,17 @@
 		{:else}
 			<div class="divide-y divide-slate-800">
 				{#each data.transactions as tx (tx.id)}
-					<div class="flex items-center justify-between gap-4 py-3.5">
-						<div>
-							<p class="font-medium text-slate-100">{tx.title}</p>
-							<p class="text-xs text-slate-400">
+					<div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-4">
+						<div class="min-w-0">
+							<p class="truncate font-medium text-slate-100">{tx.title}</p>
+							<p class="truncate text-xs text-slate-400">
 								{t(tx.category)} • {formatTransactionDate(tx.date)}
 							</p>
 						</div>
 						<span
-							class="font-semibold {tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}"
+							class="shrink-0 font-semibold whitespace-nowrap tabular-nums {tx.type === 'income'
+								? 'text-emerald-400'
+								: 'text-rose-400'}"
 						>
 							{tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
 						</span>

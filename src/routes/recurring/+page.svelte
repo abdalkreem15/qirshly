@@ -159,7 +159,7 @@
 			<div class="sm:col-span-2">
 				<button
 					type="submit"
-					class="cursor-pointer rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500"
+					class="w-full cursor-pointer rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 sm:w-auto"
 				>
 					{t('Create schedule')}
 				</button>
@@ -208,12 +208,12 @@
 												: t('Paused')}
 								</span>
 							</div>
-							<p class="mt-1 text-sm text-slate-400">
+							<p class="mt-1 text-sm break-words text-slate-400">
 								{t(rule.type === 'income' ? 'Income' : 'Expense')} · {t(rule.category)} · {formatFrequency(
 									rule.frequency
 								)}
 							</p>
-							<p class="mt-1 text-sm font-medium text-slate-200">
+							<p class="mt-1 text-sm font-medium break-words text-slate-200 tabular-nums">
 								{formatCurrency(rule.amount)} · {t('Next occurrence')}: {formatDate(rule.nextDate)}
 							</p>
 						</div>

@@ -13,12 +13,12 @@ export interface Localization {
 const arabicTranslations: Record<string, string> = {
 	'Financial reports': 'التقارير المالية',
 	'Export all transactions': 'تصدير كل المعاملات',
-'Quick Actions': 'الإجراءات السريعة',
-'Add Expense': 'إضافة مصروف',
-'Add Income': 'إضافة دخول',
-'View Transactions': 'عرض المعاملات',
-'Manage Budgets': 'إدارة الميزانيات',
-'View Reports': 'عرض التقارير',
+	'Quick Actions': 'الإجراءات السريعة',
+	'Add Expense': 'إضافة مصروف',
+	'Add Income': 'إضافة دخول',
+	'View Transactions': 'عرض المعاملات',
+	'Manage Budgets': 'إدارة الميزانيات',
+	'View Reports': 'عرض التقارير',
 	Recurring: 'المعاملات المتكررة',
 	'Recurring transactions': 'المعاملات المتكررة',
 	'Due recurring transactions are only added after you confirm each occurrence.':

@@ -17,7 +17,7 @@
 	let topUpAmounts = $state<Record<string, string>>({});
 </script>
 
-<div class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5">
+<div class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-5">
 	<h2 class="text-lg font-semibold text-slate-100">{t('Savings Goals')}</h2>
 
 	<form
@@ -33,7 +33,7 @@
 				await update();
 			};
 		}}
-		class="grid grid-cols-1 gap-2 sm:grid-cols-4"
+		class="grid grid-cols-1 gap-2 sm:grid-cols-2"
 	>
 		<input
 			type="text"
@@ -82,9 +82,9 @@
 			{#each goals as goal (goal.id)}
 				{@const pct = Math.min(100, Math.round((goal.savedAmount / goal.targetAmount) * 100))}
 				<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3.5">
-					<div class="flex items-center justify-between text-sm">
-						<span class="font-medium text-slate-100">{goal.name}</span>
-						<span class="text-slate-400">
+					<div class="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">
+						<span class="font-medium break-words text-slate-100">{goal.name}</span>
+						<span class="text-xs text-slate-400 sm:text-sm">
 							{formatCurrency(goal.savedAmount)} / {formatCurrency(goal.targetAmount)} ({pct}%)
 						</span>
 					</div>
@@ -107,7 +107,7 @@
 								await update();
 							};
 						}}
-						class="mt-3 flex gap-2"
+						class="mt-3 flex flex-col gap-2 sm:flex-row"
 					>
 						<input type="hidden" name="id" value={goal.id} />
 						<input
@@ -119,11 +119,11 @@
 							max={goal.targetAmount - goal.savedAmount}
 							required
 							placeholder={t('+ Add amount')}
-							class="w-36 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+							class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none sm:w-36"
 						/>
 						<button
 							type="submit"
-							class="cursor-pointer rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+							class="w-full cursor-pointer rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 sm:w-auto"
 						>
 							{t('Contribute')}
 						</button>

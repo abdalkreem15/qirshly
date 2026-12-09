@@ -148,9 +148,9 @@
 	}
 </script>
 
-<div class="space-y-6">
+<div class="space-y-5 sm:space-y-6">
 	<!-- Header -->
-	<header class="flex items-end justify-between gap-4">
+	<header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 		<div>
 			<p
 				class="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase"
@@ -169,28 +169,28 @@
 		</div>
 
 		<p
-			class="hidden rounded-full border border-slate-800/80 bg-slate-900/60 px-4 py-2 text-xs text-slate-400 sm:block"
+			class="inline-flex w-fit rounded-full border border-slate-800/80 bg-slate-900/60 px-4 py-2 text-xs text-slate-400"
 		>
 			{todayLabel}
 		</p>
 	</header>
 
 	<!-- Month selector -->
-	<form class="flex items-end gap-3" method="GET" action="/">
-		<label class="space-y-1 text-xs font-medium text-slate-400">
+	<form class="flex flex-col gap-3 sm:flex-row sm:items-end" method="GET" action="/">
+		<label class="w-full space-y-1 text-xs font-medium text-slate-400 sm:w-auto">
 			<span>{t('Report month')}</span>
 
 			<input
 				type="month"
 				name="month"
 				value={data.month}
-				class="block rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
+				class="block w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500 sm:w-auto"
 			/>
 		</label>
 
 		<button
 			type="submit"
-			class="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+			class="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 sm:w-auto"
 		>
 			{t('View report')}
 		</button>
@@ -214,7 +214,6 @@
 		{remainingBudget}
 	/>
 
-	
 	<!-- Quick Actions -->
 	<section class="space-y-4 rounded-xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6">
 		<div class="mb-3 flex items-center justify-between">
@@ -223,11 +222,11 @@
 			</h2>
 		</div>
 
-		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+		<div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3">
 			<!-- Add Expense -->
 			<button
 				type="button"
-				class="group relative flex min-w-0 cursor-pointer flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-rose-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(244,63,94,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-rose-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(244,63,94,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 				onclick={() => openAddTransaction('expense')}
 			>
 				<span
@@ -241,7 +240,7 @@
 			<!-- Add Income -->
 			<button
 				type="button"
-				class="group relative flex min-w-0 cursor-pointer flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(16,185,129,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(16,185,129,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 				onclick={() => openAddTransaction('income')}
 			>
 				<span
@@ -255,7 +254,7 @@
 			<!-- View Transactions -->
 			<a
 				href={resolve('/reports#transactions')}
-				class="group relative flex min-w-0 flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 			>
 				<span
 					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl text-indigo-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
@@ -268,7 +267,7 @@
 			<!-- Manage Budgets -->
 			<a
 				href="#budgets"
-				class="group relative flex min-w-0 flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 			>
 				<span
 					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
@@ -281,7 +280,7 @@
 			<!-- View Reports -->
 			<a
 				href={resolve('/reports')}
-				class="group relative flex min-w-0 flex-col items-center gap-2.5 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-center text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-indigo-400 focus-visible:outline-offset-[3px] motion-reduce:transition-none motion-reduce:hover:transform-none"
+				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 			>
 				<span
 					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
@@ -307,13 +306,12 @@
 		{/if}
 	</section>
 
-
 	<!-- Main dashboard grid -->
-	<div class="grid grid-cols-1 gap-6 lg:grid-cols-4">
+	<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(18rem,1fr)]">
 		<!-- Recent Transactions -->
 		<section
 			id="transactions"
-			class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-span-3 lg:row-start-1"
+			class="min-w-0 overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-start-1 lg:row-start-1"
 		>
 			<div class="mb-2 flex items-center justify-between">
 				<h2 class="text-lg font-semibold text-slate-100">
@@ -351,8 +349,10 @@
 			{:else}
 				<div class="divide-y divide-slate-800">
 					{#each data.transactions as tx (tx.id)}
-						<div class="group flex items-center justify-between gap-4 py-3.5">
-							<div class="flex min-w-0 items-center gap-3">
+						<div
+							class="group flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+						>
+							<div class="flex min-w-0 flex-1 items-center gap-3">
 								<span
 									class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {tx.type ===
 									'income'
@@ -367,41 +367,45 @@
 										{tx.title}
 									</p>
 
-									<p class="text-xs text-slate-400">
+									<p class="truncate text-xs text-slate-400">
 										{t(tx.category)} • {tx.date}
 									</p>
 								</div>
 							</div>
 
-							<div class="flex shrink-0 items-center gap-3">
+							<div
+								class="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-3"
+							>
 								<span
-									class="font-semibold {tx.type === 'income'
+									class="shrink-0 font-semibold {tx.type === 'income'
 										? 'text-emerald-400'
 										: 'text-rose-400'}"
 								>
 									{tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
 								</span>
 
-								<button
-									type="button"
-									aria-label={`${t('Edit')} ${tx.title}`}
-									class="cursor-pointer rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-indigo-500/10 hover:text-indigo-300"
-									onclick={() => startEditing(tx)}
-								>
-									{t('Edit')}
-								</button>
-
-								<form method="POST" action="?/deleteTransaction" use:enhance>
-									<input type="hidden" name="id" value={tx.id} />
-
+								<div class="flex shrink-0 items-center gap-1">
 									<button
-										type="submit"
-										aria-label={`${t('Delete')} ${tx.title}`}
-										class="cursor-pointer rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+										type="button"
+										aria-label={`${t('Edit')} ${tx.title}`}
+										class="cursor-pointer rounded-md px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-indigo-500/10 hover:text-indigo-300"
+										onclick={() => startEditing(tx)}
 									>
-										{t('Delete')}
+										{t('Edit')}
 									</button>
-								</form>
+
+									<form method="POST" action="?/deleteTransaction" use:enhance>
+										<input type="hidden" name="id" value={tx.id} />
+
+										<button
+											type="submit"
+											aria-label={`${t('Delete')} ${tx.title}`}
+											class="cursor-pointer rounded-md px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+										>
+											{t('Delete')}
+										</button>
+									</form>
+								</div>
 							</div>
 						</div>
 					{/each}
@@ -410,13 +414,13 @@
 		</section>
 
 		<!-- Budgets and Savings -->
-		<div id="budgets" class="space-y-6 lg:col-span-1 lg:row-start-1">
+		<div id="budgets" class="min-w-0 space-y-6 lg:col-start-2 lg:row-start-1">
 			<BudgetLimits budgets={data.budgets} {categories} />
 			<SavingsGoals goals={data.goals} />
 		</div>
 
 		<!-- Spending Overview -->
-		<div class="lg:col-span-4 lg:row-start-2">
+		<div class="min-w-0 lg:col-span-2 lg:row-start-2">
 			<BudgetCharts
 				transactions={data.transactions}
 				totalIncome={data.summary.totalIncome}
@@ -439,7 +443,7 @@
 			<div
 				bind:this={modalElement}
 				tabindex="-1"
-				class="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-6 shadow-2xl"
+				class="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-5 shadow-2xl sm:p-6"
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby="edit-transaction-title"
