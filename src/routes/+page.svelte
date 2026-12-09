@@ -223,7 +223,7 @@
 			</h2>
 		</div>
 
-		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			<!-- Add Expense -->
 			<button
 				type="button"

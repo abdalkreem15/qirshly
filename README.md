@@ -80,6 +80,7 @@ src/
 ├── lib/
 │   ├── components/
 │   │   ├── BudgetCharts.svelte
+│   │   ├── BudgetLimits.svelte
 │   │   ├── CategoryField.svelte
 │   │   ├── SavingsGoals.svelte
 │   │   ├── SummaryCards.svelte

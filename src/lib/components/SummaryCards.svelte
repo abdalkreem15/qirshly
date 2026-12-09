@@ -1,4 +1,3 @@
-
 <script lang="ts">
 	import { getLocalization } from '#lib/i18n.js';
 
@@ -130,6 +129,7 @@
 		height: 180px;
 		top: -100px;
 		right: -80px;
+		left: auto;
 		border-radius: 50%;
 		filter: blur(55px);
 		opacity: 0.12;
@@ -139,9 +139,18 @@
 			transform 700ms ease;
 	}
 
+	:global(:dir(rtl)) .glow {
+		left: -80px;
+		right: auto;
+	}
+
 	.glow-card:hover .glow {
 		opacity: 0.38;
 		transform: scale(1.4) translate(-10px, 10px);
+	}
+
+	:global(:dir(rtl)) .glow-card:hover .glow {
+		transform: scale(1.4) translate(10px, 10px);
 	}
 
 	.glow-sky {
