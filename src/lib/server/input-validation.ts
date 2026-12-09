@@ -1,7 +1,7 @@
 export const MAX_REQUEST_BODY_BYTES = 64 * 1024;
 export const MAX_NAME_LENGTH = 32;
 export const MAX_EMAIL_LENGTH = 254;
-export const MIN_PASSWORD_LENGTH = 12;
+export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 1024;
 export const MAX_TRANSACTION_TITLE_LENGTH = 120;
 export const MAX_CATEGORY_LENGTH = 50;

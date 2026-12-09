@@ -4,10 +4,12 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { fade, fly } from 'svelte/transition';
-	import { onMount, setContext } from 'svelte';
+	import { onMount, setContext, untrack } from 'svelte';
 	import {
 		formatCurrency as formatMoney,
+		isLocale,
 		I18N_CONTEXT,
+		LOCALE_COOKIE_NAME,
 		type Locale,
 		translate
 	} from '#lib/i18n.js';
@@ -17,7 +19,7 @@
 	let user = $derived(data.user);
 	let pathname = $derived(data.pathname);
 	let mobileMenuOpen = $state(false);
-	let locale = $state<Locale>('en');
+	let locale = $state<Locale>(untrack(() => data.locale));
 
 	const t = (text: string) => translate(locale, text);
 
@@ -29,9 +31,19 @@
 		formatCurrency: (amount: number) => formatMoney(amount, locale)
 	});
 
+	function persistLocale(next: Locale) {
+		localStorage.setItem('qirshly-locale', next);
+		const secure = location.protocol === 'https:' ? '; secure' : '';
+		document.cookie = `${LOCALE_COOKIE_NAME}=${next}; path=/; max-age=31536000; samesite=lax${secure}`;
+	}
+
 	onMount(() => {
+		// Migrate preferences saved before the locale cookie existed.
 		const savedLocale = localStorage.getItem('qirshly-locale');
-		if (savedLocale === 'ar' || savedLocale === 'en') locale = savedLocale;
+		if (isLocale(savedLocale) && savedLocale !== locale) {
+			locale = savedLocale;
+			persistLocale(savedLocale);
+		}
 	});
 
 	$effect(() => {
@@ -41,7 +53,7 @@
 
 	function toggleLocale() {
 		locale = locale === 'en' ? 'ar' : 'en';
-		localStorage.setItem('qirshly-locale', locale);
+		persistLocale(locale);
 	}
 </script>
 

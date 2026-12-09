@@ -34,7 +34,7 @@
 			</div>
 			<div class="relative">
 				<h2 class="max-w-xs text-4xl leading-tight font-bold tracking-tight text-white">
-					{t('Know where every dollar goes.')}
+					{t('Know where every qirsh goes.')}
 				</h2>
 				<p class="mt-4 max-w-sm text-sm leading-6 text-slate-400">
 					{t(

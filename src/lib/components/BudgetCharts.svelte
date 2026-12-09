@@ -55,7 +55,9 @@
 		if (!categoryCanvas) return;
 
 		const labels =
-			expensesByCategory.labels.length > 0 ? expensesByCategory.labels : [t('No expenses yet')];
+			expensesByCategory.labels.length > 0
+				? expensesByCategory.labels.map((label) => t(label))
+				: [t('No expenses yet')];
 		const data = expensesByCategory.values.length > 0 ? expensesByCategory.values : [1];
 
 		const chart = new Chart(categoryCanvas, {

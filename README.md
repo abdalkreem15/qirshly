@@ -30,7 +30,9 @@
 
 - Create personalized savings goals with target amounts.
 - Make incremental contributions toward savings goals.
-- Track saved amounts and completion progress.
+- Track saved amounts and completion progress, with a clear green state when a goal is reached.
+- Withdraw from saved money at any time when an emergency comes up (never more than the amount saved).
+- Remove a fully completed goal after confirming the action.
 
 ### 📅 Budgets & Spending Alerts
 
@@ -49,8 +51,7 @@
 ### ⚙️ Profile & Payday Settings
 
 - Update display name and email address.
-- Set a recurring monthly base income.
-- Configure a monthly payday (1–31).
+- Save a monthly base income and payday (1–31) as profile preferences; these values are not posted automatically as transactions.
 - Manage personal financial preferences.
 
 ### 📱 Responsive Design
@@ -61,6 +62,8 @@
 ### 🌐 Localization & Currency
 
 - Switch between English and Arabic, with right-to-left layout for Arabic.
+- Full Arabic coverage for navigation, forms, charts, dates, validation and error messages, CSV exports, and common categories.
+- Remember the chosen language in a cookie so the first server render uses the right language and direction; the preference is also mirrored to `localStorage`.
 - Localize dates and display financial amounts in Egyptian pounds (EGP).
 
 ## 🛠️ Tech Stack
@@ -81,9 +84,14 @@
 
 ```text
 src/
+├── app.d.ts
+├── app.html
+├── env.ts
 ├── hooks.server.ts
 │
 ├── lib/
+│   ├── assets/
+│   │   └── favicon.svg
 │   ├── components/
 │   │   ├── BudgetCharts.svelte
 │   │   ├── BudgetLimits.svelte
@@ -92,38 +100,59 @@ src/
 │   │   ├── SummaryCards.svelte
 │   │   └── TransactionForm.svelte
 │   ├── i18n.ts
-│   │
+│   ├── index.ts
 │   └── server/
+│       ├── auth-rate-limit.ts
+│       ├── input-validation.ts
 │       └── db/
 │           ├── auth.ts
 │           ├── index.ts
 │           └── schema.ts
 │
 └── routes/
-    ├── +layout.svelte
+    ├── +error.svelte
     ├── +layout.server.ts
+    ├── +layout.svelte
     ├── +page.server.ts
     ├── +page.svelte
+    ├── layout.css
     ├── profile/
+    │   ├── +page.server.ts
+    │   └── +page.svelte
+    ├── recurring/
+    │   ├── +page.server.ts
+    │   └── +page.svelte
     ├── reports/
+    │   ├── +page.server.ts
+    │   ├── +page.svelte
+    │   └── export.csv/
+    │       └── +server.ts
     ├── sign-in/
+    │   ├── +page.server.ts
+    │   └── +page.svelte
     ├── sign-up/
+    │   ├── +page.server.ts
+    │   └── +page.svelte
     └── sign-out/
+        └── +page.server.ts
 ```
 
 ### Key Files
 
-| File                   | Description                                                                      |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `hooks.server.ts`      | Validates sessions and attaches authenticated users to `locals`.                 |
-| `db/auth.ts`           | Handles password hashing, session creation, validation, and rotation.            |
-| `db/index.ts`          | Initializes the Neon PostgreSQL connection and Drizzle client.                   |
-| `db/schema.ts`         | Defines the database schema for users, transactions, budgets, and savings goals. |
-| `+page.server.ts`      | Loads dashboard data and handles transaction, budget, and savings goal actions.  |
-| `+page.svelte`         | Renders the main financial dashboard.                                            |
-| `reports/`             | Loads and renders monthly and yearly financial reports.                          |
-| `CategoryField.svelte` | Provides reusable and custom transaction category choices.                       |
-| `i18n.ts`              | Provides English/Arabic translations and currency formatting.                    |
+| File                                      | Description                                                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `src/hooks.server.ts`                     | Validates sessions, attaches authenticated users to `locals`, and applies the saved language/direction to server-rendered HTML. |
+| `src/lib/server/db/auth.ts`               | Handles password hashing, session creation, validation, and rotation.                                                           |
+| `src/lib/server/db/index.ts`              | Initializes the Neon PostgreSQL connection and Drizzle client.                                                                  |
+| `src/lib/server/db/schema.ts`             | Defines users, transactions, budgets, savings goals, recurring transactions, sessions, and auth rate limits.                    |
+| `src/lib/server/auth-rate-limit.ts`       | Provides database-backed per-IP and per-account authentication rate limits.                                                     |
+| `src/lib/server/input-validation.ts`      | Centralizes request-size limits, field length limits, and date/UUID validation.                                                 |
+| `src/routes/+page.server.ts`              | Loads dashboard data and handles transaction, budget, and savings goal actions.                                                 |
+| `src/routes/+page.svelte`                 | Renders the main financial dashboard.                                                                                           |
+| `src/routes/recurring/`                   | Creates and manages recurring schedules, due confirmations, pause/resume, and deletion.                                         |
+| `src/routes/reports/`                     | Loads and renders weekly, monthly, and yearly reports, plus UTF-8 CSV export.                                                   |
+| `src/lib/components/CategoryField.svelte` | Provides reusable and custom transaction category choices.                                                                      |
+| `src/lib/i18n.ts`                         | Provides English/Arabic translations, locale-cookie helpers, and EGP currency formatting.                                       |
 
 ## 🚀 Getting Started
 
@@ -233,12 +262,12 @@ qirshly is designed with user data privacy and isolation in mind:
 - Passwords are hashed using `scrypt` rather than stored in plain text.
 - Authentication sessions use random opaque tokens stored as hashes in PostgreSQL. Tokens rotate silently on the first request after five days and expire seven days after creation or rotation; signing out immediately revokes the current session.
 - The server requires a strong `AUTH_SECRET` and does not use a built-in fallback.
-- Session cookies use the `HttpOnly` attribute.
+- Session cookies use `HttpOnly`, `SameSite=Lax`, and `Secure` in production.
 - Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window; failed sign-in attempts are also limited to 10 per account per 15-minute window. Shared counters are stored in PostgreSQL.
 - Apply the schema with `npm run db:push` before deploying session storage changes; existing stateless session cookies will require users to sign in again.
 - Rate limiting relies on the production adapter providing a trustworthy client IP address.
-- Form submissions are limited to 64 KiB. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 12–1024 characters.
-- Savings goals cannot start above their target, and contributions cannot exceed the remaining target.
+- Form submissions are limited to 64 KiB. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 8–1024 characters.
+- Savings goals cannot start above their target, contributions cannot exceed the remaining target, and withdrawals cannot exceed the amount already saved. Only fully completed goals can be removed from the dashboard, and both withdrawing and removing require confirmation.
 - Financial records are scoped to their respective authenticated users.
 - Entity IDs use random UUIDs instead of sequential numbers; authorization still relies on server-side user scoping.
 - Database operations are performed server-side.

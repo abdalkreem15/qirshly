@@ -143,7 +143,7 @@
 				</a>
 			</div>
 			<a
-				href={resolve('/reports/export.csv')}
+				href={resolve(`/reports/export.csv?lang=${locale}`)}
 				class="w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-center text-sm font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white sm:w-auto"
 			>
 				{t('Export all transactions')}

@@ -4,6 +4,11 @@ export type Locale = 'en' | 'ar';
 
 export const I18N_CONTEXT = Symbol('i18n');
 
+export const LOCALE_COOKIE_NAME = 'qirshly_locale';
+
+export const isLocale = (value: string | null | undefined): value is Locale =>
+	value === 'ar' || value === 'en';
+
 export interface Localization {
 	readonly locale: Locale;
 	t: (text: string) => string;
@@ -77,14 +82,16 @@ const arabicTranslations: Record<string, string> = {
 	'Total Income': 'إجمالي الدخل',
 	'Total Expenses': 'إجمالي المصروفات',
 	'Net Balance': 'صافي الرصيد',
-	'Total Saved': 'إجمالي المدخرات',
+	'Remaining Monthly Budget': 'المتبقي من الميزانية الشهرية',
+	'View all transactions': 'عرض كل المعاملات',
+	'Edit Transaction': 'تعديل المعاملة',
+	Close: 'إغلاق',
 	'Add Transaction': 'إضافة معاملة',
 	Title: 'العنوان',
 	'e.g. Groceries or Freelance': 'مثال: مشتريات أو عمل حر',
 	Type: 'النوع',
 	Expense: 'مصروف',
 	Category: 'الفئة',
-	'Food, Bills, Study...': 'طعام، فواتير، دراسة...',
 	'Add new category': 'إضافة فئة جديدة',
 	'Category name': 'اسم الفئة',
 	Date: 'التاريخ',
@@ -112,6 +119,13 @@ const arabicTranslations: Record<string, string> = {
 		'لا توجد أهداف ادخار بعد. أنشئ هدفًا أعلاه لمتابعة تقدمك.',
 	'+ Add amount': '+ إضافة مبلغ',
 	Contribute: 'إضافة إلى المدخرات',
+	'Goal reached': 'تم بلوغ الهدف',
+	Withdraw: 'سحب',
+	'Withdrawal amount': 'مبلغ السحب',
+	'Remove goal': 'حذف الهدف',
+	'Are you sure you want to withdraw from this savings goal?':
+		'هل أنت متأكد من سحب مبلغ من هدف الادخار هذا؟',
+	'Are you sure you want to remove this savings goal?': 'هل أنت متأكد من حذف هدف الادخار هذا؟',
 	Account: 'الحساب',
 	'Profile settings': 'إعدادات الملف الشخصي',
 	'← Dashboard': '← لوحة التحكم',
@@ -122,7 +136,7 @@ const arabicTranslations: Record<string, string> = {
 	'Monthly income day (1–31)': 'يوم الدخل الشهري (1–31)',
 	'Save changes': 'حفظ التغييرات',
 	'Personal finance, simplified': 'إدارة مالية شخصية ببساطة',
-	'Know where every dollar goes.': 'اعرف أين يذهب كل جنيه.',
+	'Know where every qirsh goes.': 'اعرف أين يذهب كل قرش.',
 	'Track spending, build savings, and keep your monthly budget moving in the right direction.':
 		'تابع إنفاقك، ونمّ مدخراتك، وحافظ على ميزانيتك الشهرية في المسار الصحيح.',
 	'qirshly budget workspace': 'مساحة إدارة ميزانية قرشلي',
@@ -150,10 +164,44 @@ const arabicTranslations: Record<string, string> = {
 	'Account navigation': 'التنقل في الحساب',
 	'qirshly dashboard': 'لوحة تحكم قرشلي',
 	'qirshly home': 'الصفحة الرئيسية لقرشلي',
+	'Page not found': 'الصفحة غير موجودة',
+	'Something went wrong': 'حدث خطأ ما',
 	'No expenses yet': 'لا توجد مصروفات بعد',
 	General: 'عام',
+	Food: 'طعام',
+	Groceries: 'بقالة',
+	Bills: 'فواتير',
+	Study: 'دراسة',
+	Education: 'تعليم',
+	Rent: 'إيجار',
+	Salary: 'راتب',
+	Transport: 'مواصلات',
+	Transportation: 'نقل',
+	Shopping: 'تسوق',
+	Health: 'صحة',
+	Utilities: 'مرافق',
+	Entertainment: 'ترفيه',
+	Travel: 'سفر',
+	Insurance: 'تأمين',
+	Savings: 'مدخرات',
+	Debt: 'ديون',
+	Subscriptions: 'اشتراكات',
+	Gifts: 'هدايا',
+	Personal: 'شخصي',
+	Home: 'منزل',
+	Car: 'سيارة',
+	Phone: 'هاتف',
+	Internet: 'إنترنت',
+	Water: 'مياه',
+	Electricity: 'كهرباء',
+	Gas: 'غاز',
+	Other: 'أخرى',
 	'Please sign in to add transactions.': 'يرجى تسجيل الدخول لإضافة المعاملات.',
 	'Please provide valid transaction details.': 'يرجى إدخال بيانات معاملة صحيحة.',
+	'Request body is too large.': 'حجم البيانات المرسلة كبير جدًا.',
+	'Please provide valid name and password values.': 'يرجى إدخال اسم وكلمة مرور صحيحين.',
+	'Contribution exceeds the remaining target or the goal was not found.':
+		'مبلغ الإضافة يتجاوز المتبقي من الهدف أو أن الهدف غير موجود.',
 	'Please sign in to delete transactions.': 'يرجى تسجيل الدخول لحذف المعاملات.',
 	'Please sign in to update transactions.': 'يرجى تسجيل الدخول لتحديث المعاملات.',
 	'Invalid transaction ID.': 'معرّف المعاملة غير صالح.',
@@ -161,7 +209,12 @@ const arabicTranslations: Record<string, string> = {
 	'Please sign in to add savings goals.': 'يرجى تسجيل الدخول لإضافة أهداف ادخار.',
 	'Please provide valid savings goal details.': 'يرجى إدخال بيانات هدف ادخار صحيحة.',
 	'Please sign in to contribute to savings goals.': 'يرجى تسجيل الدخول للإضافة إلى أهداف الادخار.',
+	'Please sign in to withdraw from savings goals.': 'يرجى تسجيل الدخول للسحب من أهداف الادخار.',
+	'Please sign in to delete savings goals.': 'يرجى تسجيل الدخول لحذف أهداف الادخار.',
 	'Invalid contribution amount.': 'مبلغ الإضافة غير صالح.',
+	'Invalid withdrawal amount.': 'مبلغ السحب غير صالح.',
+	'Withdrawal exceeds the saved amount or the goal was not found.':
+		'مبلغ السحب يتجاوز المدخرات أو أن الهدف غير موجود.',
 	'Invalid savings goal ID.': 'معرّف هدف الادخار غير صالح.',
 	'Please sign in to manage budgets.': 'يرجى تسجيل الدخول لإدارة الميزانيات.',
 	'Please sign in to manage recurring transactions.':
@@ -177,18 +230,17 @@ const arabicTranslations: Record<string, string> = {
 	'Please provide a valid budget category and monthly limit.':
 		'يرجى إدخال فئة وحد شهري صالحين للميزانية.',
 	'Invalid budget ID.': 'معرّف الميزانية غير صالح.',
-	'Please provide both name and password.': 'يرجى إدخال الاسم وكلمة المرور.',
 	'Too many authentication attempts. Please try again later.':
 		'عدد محاولات المصادقة كبير جدًا. يرجى المحاولة لاحقًا.',
 	'Invalid name or password.': 'الاسم أو كلمة المرور غير صحيحة.',
-	'Name is required.': 'الاسم مطلوب.',
 	'Please provide a valid email address.': 'يرجى إدخال عنوان بريد إلكتروني صالح.',
 	'Base income must be a positive number.': 'يجب أن يكون الدخل الأساسي رقمًا موجبًا.',
 	'Base income must be a non-negative number.': 'يجب ألا يكون الدخل الأساسي رقمًا سالبًا.',
 	'Monthly income day must be between 1 and 31.': 'يجب أن يكون يوم الدخل الشهري بين 1 و31.',
 	'Email is already registered by another account.': 'هذا البريد الإلكتروني مسجل في حساب آخر.',
-	'Name must be at least 2 characters.': 'يجب ألا يقل الاسم عن حرفين.',
-	'Password must be at least 6 characters.': 'يجب ألا تقل كلمة المرور عن 6 أحرف.',
+	'Name must be between 2 and 32 characters.': 'يجب أن يتراوح الاسم بين حرفين و32 حرفًا.',
+	'Password must be between 8 and 1024 characters.':
+		'يجب أن تتراوح كلمة المرور بين 8 و1024 حرفًا.',
 	'Name is already taken.': 'هذا الاسم مستخدم بالفعل.',
 	'Email is already registered.': 'هذا البريد الإلكتروني مسجل بالفعل.'
 };

@@ -1,5 +1,6 @@
 import { db } from '#lib/server/db/index.js';
 import { transactions } from '#lib/server/db/schema.js';
+import { isLocale, translate } from '#lib/i18n.js';
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import { desc, eq } from 'drizzle-orm';
 
@@ -9,11 +10,14 @@ const csvCell = (value: string | number): string => {
 	return `"${text.replaceAll('"', '""')}"`;
 };
 
-export const GET: RequestHandler = async ({ locals }) => {
+export const GET: RequestHandler = async ({ locals, url }) => {
 	if (!locals.user) {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/sign-in');
 	}
+
+	const requestedLocale = url.searchParams.get('lang');
+	const locale = isLocale(requestedLocale) ? requestedLocale : 'en';
 
 	const rows = await db
 		.select({
@@ -28,9 +32,19 @@ export const GET: RequestHandler = async ({ locals }) => {
 		.orderBy(desc(transactions.date), desc(transactions.id));
 
 	const csv = [
-		['Date', 'Type', 'Title', 'Category', 'Amount'].map(csvCell).join(','),
+		['Date', 'Type', 'Title', 'Category', 'Amount']
+			.map((header) => csvCell(translate(locale, header)))
+			.join(','),
 		...rows.map((row) =>
-			[row.date, row.type, row.title, row.category, row.amount].map(csvCell).join(',')
+			[
+				row.date,
+				translate(locale, row.type === 'income' ? 'Income' : 'Expense'),
+				row.title,
+				row.category,
+				row.amount
+			]
+				.map(csvCell)
+				.join(',')
 		)
 	].join('\r\n');
 	const today = new Date().toISOString().slice(0, 10);

@@ -59,6 +59,16 @@
 		}).format(new Date())
 	);
 
+	let transactionDateFormatter = $derived(
+		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
+			dateStyle: 'medium',
+			timeZone: 'UTC'
+		})
+	);
+
+	const formatTransactionDate = (date: string) =>
+		transactionDateFormatter.format(new Date(`${date}T00:00:00Z`));
+
 	// Transaction editing state
 	let editingTransactionId = $state<string | null>(null);
 	let editingTitle = $state('');
@@ -368,7 +378,7 @@
 									</p>
 
 									<p class="truncate text-xs text-slate-400">
-										{t(tx.category)} • {tx.date}
+										{t(tx.category)} • {formatTransactionDate(tx.date)}
 									</p>
 								</div>
 							</div>

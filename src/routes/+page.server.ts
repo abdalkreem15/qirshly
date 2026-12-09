@@ -297,6 +297,69 @@ export const actions = {
 		return { success: true };
 	},
 
+	withdrawGoal: async ({ request, locals }: RequestEvent) => {
+		if (!locals.user) {
+			return fail(401, { error: 'Please sign in to withdraw from savings goals.' });
+		}
+
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
+		const id = getFormString(data, 'id');
+		const withdrawAmount = Number(data.get('withdrawAmount'));
+
+		if (!isValidUuid(id)) {
+			return fail(400, { error: 'Invalid savings goal ID.' });
+		}
+		if (
+			!Number.isFinite(withdrawAmount) ||
+			withdrawAmount <= 0 ||
+			withdrawAmount > MAX_FINANCIAL_AMOUNT
+		) {
+			return fail(400, { error: 'Invalid withdrawal amount.' });
+		}
+
+		const [updated] = await db
+			.update(savingsGoals)
+			.set({
+				savedAmount: sql`${savingsGoals.savedAmount} - ${withdrawAmount}`
+			})
+			.where(
+				and(
+					eq(savingsGoals.id, id),
+					eq(savingsGoals.userId, locals.user.id),
+					sql`${savingsGoals.savedAmount} >= ${withdrawAmount}`
+				)
+			)
+			.returning({ id: savingsGoals.id });
+
+		if (!updated) {
+			return fail(400, {
+				error: 'Withdrawal exceeds the saved amount or the goal was not found.'
+			});
+		}
+
+		return { success: true };
+	},
+
+	deleteGoal: async ({ request, locals }: RequestEvent) => {
+		if (!locals.user) {
+			return fail(401, { error: 'Please sign in to delete savings goals.' });
+		}
+
+		const data = await readFormData(request);
+		if (!data) return fail(413, { error: 'Request body is too large.' });
+		const id = getFormString(data, 'id');
+
+		if (!isValidUuid(id)) {
+			return fail(400, { error: 'Invalid savings goal ID.' });
+		}
+
+		await db
+			.delete(savingsGoals)
+			.where(and(eq(savingsGoals.id, id), eq(savingsGoals.userId, locals.user.id)));
+		return { success: true };
+	},
+
 	saveBudget: async ({ request, locals }: RequestEvent) => {
 		if (!locals.user) {
 			return fail(401, { error: 'Please sign in to manage budgets.' });
