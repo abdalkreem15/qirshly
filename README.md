@@ -145,7 +145,7 @@ src/
 | `src/lib/server/db/auth.ts`               | Handles password hashing, session creation, validation, and rotation.                                                           |
 | `src/lib/server/db/index.ts`              | Initializes the Neon PostgreSQL connection and Drizzle client.                                                                  |
 | `src/lib/server/db/schema.ts`             | Defines users, transactions, budgets, savings goals, recurring transactions, sessions, and auth rate limits.                    |
-| `src/lib/server/auth-rate-limit.ts`       | Provides database-backed per-IP and per-account authentication rate limits.                                                     |
+| `src/lib/server/auth-rate-limit.ts`       | Provides database-backed per-IP and per-IP/account authentication rate limits.                                                  |
 | `src/lib/server/input-validation.ts`      | Centralizes request-size limits, field length limits, and date/UUID validation.                                                 |
 | `src/routes/+page.server.ts`              | Loads dashboard data and handles transaction, budget, and savings goal actions.                                                 |
 | `src/routes/+page.svelte`                 | Renders the main financial dashboard.                                                                                           |
@@ -269,7 +269,7 @@ qirshly is designed with user data privacy and isolation in mind:
 - Authentication sessions use random opaque tokens stored as hashes in PostgreSQL. Tokens rotate silently on the first request after five days and expire seven days after creation or rotation; signing out immediately revokes the current session.
 - The server requires a strong `AUTH_SECRET` and does not use a built-in fallback.
 - Session cookies use `HttpOnly`, `SameSite=Lax`, and `Secure` in production.
-- Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window; failed sign-in attempts are also limited to 10 per account per 15-minute window. Shared counters are stored in PostgreSQL.
+- Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window. Failed sign-in attempts are additionally throttled per account **and** client IP, so a single source cannot lock a legitimate account out for everyone. Shared counters are stored in PostgreSQL.
 - Apply the schema with `npm run db:push` before deploying session storage changes; existing stateless session cookies will require users to sign in again.
 - Rate limiting relies on the production adapter providing a trustworthy client IP address.
 - Form submissions are limited to 64 KiB. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 12–1024 characters and include at least one letter and one number.
@@ -278,6 +278,7 @@ qirshly is designed with user data privacy and isolation in mind:
 - Per-user quotas cap transactions (10,000), savings goals (200), budgets (200), and recurring schedules (200). CSV export is capped at 50,000 rows.
 - Security-hardening migration `drizzle/0003_security_hardening.sql` stores money as `numeric(12,2)`, adds check constraints and report indexes, and lower-cases emails with a unique index.
 - A gitleaks pre-commit hook (`.pre-commit-config.yaml`) and CI workflow (`.github/workflows/security.yml`) scan for committed secrets. Enable **Secret scanning** and **Push protection** in the GitHub repository settings as well.
+- The same CI workflow runs a full `npm audit` on every push and weekly; dependency advisories are patched or pinned before release. Security reports are handled according to [`SECURITY.md`](./SECURITY.md).
 
 If a secret was ever committed, rotate it first: history rewriting is cleanup, not remediation. `scripts/rewrite-history.sh` prepares a local mirror with `git-filter-repo --replace-text`; it never pushes. Review the rewritten mirror before force-pushing, and only do so with explicit confirmation and a backup.
 

@@ -51,14 +51,17 @@ export async function clearAuthRateLimit(action: AuthAction, clientAddress: stri
 		.where(eq(authRateLimits.key, createAuthRateLimitKey(action, clientAddress)));
 }
 
-function getAccountRateLimitKey(accountName: string): string {
-	return createAuthRateLimitKey('sign-in-account', accountName);
+// Scope account throttling to the requesting address. A global per-account
+// counter would let anyone lock a known user out by submitting wrong passwords.
+// The per-IP limiter still caps guessing from any single source.
+function getAccountRateLimitKey(accountName: string, clientAddress: string): string {
+	return createAuthRateLimitKey('sign-in-account', `${accountName}:${clientAddress}`);
 }
 
-export async function reserveSignInAttempt(accountName: string) {
+export async function reserveSignInAttempt(accountName: string, clientAddress: string) {
 	const now = new Date();
 	const windowResetAt = new Date(now.getTime() - WINDOW_MS);
-	const key = getAccountRateLimitKey(accountName);
+	const key = getAccountRateLimitKey(accountName, clientAddress);
 
 	// Atomically increment the counter before verifying the password so concurrent
 	// requests cannot all read the pre-threshold value and bypass the cap.
@@ -88,8 +91,11 @@ export async function reserveSignInAttempt(accountName: string) {
 	};
 }
 
-export async function clearSignInAccountFailures(accountName: string): Promise<void> {
+export async function clearSignInAccountFailures(
+	accountName: string,
+	clientAddress: string
+): Promise<void> {
 	await db
 		.delete(authRateLimits)
-		.where(eq(authRateLimits.key, getAccountRateLimitKey(accountName)));
+		.where(eq(authRateLimits.key, getAccountRateLimitKey(accountName, clientAddress)));
 }

@@ -48,7 +48,8 @@ export const actions = {
 			});
 		}
 
-		const rateLimit = await checkAuthRateLimit('sign-in', event.getClientAddress());
+		const clientAddress = event.getClientAddress();
+		const rateLimit = await checkAuthRateLimit('sign-in', clientAddress);
 		if (!rateLimit.allowed) {
 			event.setHeaders({ 'Retry-After': String(rateLimit.retryAfterSeconds) });
 			return fail(429, {
@@ -57,7 +58,7 @@ export const actions = {
 			});
 		}
 
-		const accountRateLimit = await reserveSignInAttempt(name);
+		const accountRateLimit = await reserveSignInAttempt(name, clientAddress);
 		if (!accountRateLimit.allowed) {
 			event.setHeaders({ 'Retry-After': String(accountRateLimit.retryAfterSeconds) });
 			return fail(429, {
@@ -83,10 +84,10 @@ export const actions = {
 			});
 		}
 
-		await clearSignInAccountFailures(name);
+		await clearSignInAccountFailures(name, clientAddress);
 		// Do not let successful logins consume the shared-IP attempt budget, so
 		// users behind NAT/university/office IPs are not locked out together.
-		await clearAuthRateLimit('sign-in', event.getClientAddress());
+		await clearAuthRateLimit('sign-in', clientAddress);
 		await createSessionCookie(cookies, user.id);
 
 		// eslint-disable-next-line @typescript-eslint/only-throw-error

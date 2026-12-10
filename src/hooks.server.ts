@@ -25,6 +25,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.user = null;
 	}
 
+	// The Content-Security-Policy, including its per-response nonce, is emitted
+	// by SvelteKit from the `csp` option in vite.config.ts. The static headers
+	// below are applied to every response, including non-HTML endpoints.
 	const headers: Record<string, string> = {
 		'X-Content-Type-Options': 'nosniff',
 		'X-Frame-Options': 'DENY',
