@@ -240,7 +240,7 @@ const arabicTranslations: Record<string, string> = {
 	'Email is already registered by another account.': 'هذا البريد الإلكتروني مسجل في حساب آخر.',
 	'Name must be between 2 and 32 characters.': 'يجب أن يتراوح الاسم بين حرفين و32 حرفًا.',
 	'That name or email is already in use.': 'هذا الاسم أو البريد الإلكتروني مستخدم بالفعل.',
-	'Password must be at least 12 characters.': 'يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.',
+	'Password must be at least 8 characters.': 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
 	'Password must include at least one letter and one number.':
 		'يجب أن تحتوي كلمة المرور على حرف واحد ورقم واحد على الأقل.',
 	'Transaction limit reached. Delete some transactions first.':
