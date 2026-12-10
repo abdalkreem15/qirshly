@@ -26,6 +26,10 @@ export function hashPassword(password: string): string {
 	return `${salt}:${derived}`;
 }
 
+// Computed once at startup; used so unknown accounts still pay the scrypt cost,
+// removing the login timing difference between existing and non-existing users.
+export const DUMMY_PASSWORD_HASH = hashPassword(crypto.randomBytes(32).toString('base64'));
+
 export function verifyPassword(password: string, storedHash: string): boolean {
 	const parts = storedHash.split(':');
 	if (parts.length !== 2) return false;

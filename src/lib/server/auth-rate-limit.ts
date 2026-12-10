@@ -49,29 +49,13 @@ function getAccountRateLimitKey(accountName: string): string {
 	return createAuthRateLimitKey('sign-in-account', accountName);
 }
 
-export async function checkSignInAccountRateLimit(accountName: string) {
+export async function reserveSignInAttempt(accountName: string) {
 	const now = new Date();
 	const windowResetAt = new Date(now.getTime() - WINDOW_MS);
 	const key = getAccountRateLimitKey(accountName);
-	const [entry] = await db.select().from(authRateLimits).where(eq(authRateLimits.key, key));
 
-	if (!entry || entry.windowStartedAt <= windowResetAt) {
-		return { allowed: true, retryAfterSeconds: WINDOW_MS / 1000 };
-	}
-
-	return {
-		allowed: entry.attempts < MAX_ACCOUNT_FAILURES,
-		retryAfterSeconds: Math.max(
-			1,
-			Math.ceil((entry.windowStartedAt.getTime() + WINDOW_MS - now.getTime()) / 1000)
-		)
-	};
-}
-
-export async function recordFailedSignIn(accountName: string): Promise<void> {
-	const now = new Date();
-	const windowResetAt = new Date(now.getTime() - WINDOW_MS);
-	const key = getAccountRateLimitKey(accountName);
+	// Atomically increment the counter before verifying the password so concurrent
+	// requests cannot all read the pre-threshold value and bypass the cap.
 	const [entry] = await db
 		.insert(authRateLimits)
 		.values({ key, windowStartedAt: now, attempts: 1 })
@@ -82,9 +66,20 @@ export async function recordFailedSignIn(accountName: string): Promise<void> {
 				attempts: sql`CASE WHEN ${authRateLimits.windowStartedAt} <= ${windowResetAt} THEN 1 ELSE ${authRateLimits.attempts} + 1 END`
 			}
 		})
-		.returning({ attempts: authRateLimits.attempts });
+		.returning({
+			attempts: authRateLimits.attempts,
+			windowStartedAt: authRateLimits.windowStartedAt
+		});
 
 	if (!entry) throw new Error('Failed to update sign-in account rate limit.');
+
+	return {
+		allowed: entry.attempts <= MAX_ACCOUNT_FAILURES,
+		retryAfterSeconds: Math.max(
+			1,
+			Math.ceil((entry.windowStartedAt.getTime() + WINDOW_MS - now.getTime()) / 1000)
+		)
+	};
 }
 
 export async function clearSignInAccountFailures(accountName: string): Promise<void> {

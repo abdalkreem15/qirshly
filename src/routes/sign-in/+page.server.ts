@@ -2,12 +2,11 @@ import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/ki
 import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { users } from '#lib/server/db/schema.js';
-import { verifyPassword, createSessionCookie } from '#lib/server/db/auth.js';
+import { verifyPassword, createSessionCookie, DUMMY_PASSWORD_HASH } from '#lib/server/db/auth.js';
 import {
 	checkAuthRateLimit,
-	checkSignInAccountRateLimit,
-	clearSignInAccountFailures,
-	recordFailedSignIn
+	reserveSignInAttempt,
+	clearSignInAccountFailures
 } from '#lib/server/auth-rate-limit.js';
 import {
 	MAX_NAME_LENGTH,
@@ -57,7 +56,7 @@ export const actions = {
 			});
 		}
 
-		const accountRateLimit = await checkSignInAccountRateLimit(name);
+		const accountRateLimit = await reserveSignInAttempt(name);
 		if (!accountRateLimit.allowed) {
 			event.setHeaders({ 'Retry-After': String(accountRateLimit.retryAfterSeconds) });
 			return fail(429, {
@@ -74,8 +73,9 @@ export const actions = {
 			.from(users)
 			.where(eq(users.name, name));
 
-		if (!user || !verifyPassword(password, user.passwordHash)) {
-			await recordFailedSignIn(name);
+		const passwordValid = verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+
+		if (!user || !passwordValid) {
 			return fail(401, {
 				error: 'Invalid name or password.',
 				name
