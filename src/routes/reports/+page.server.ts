@@ -1,5 +1,5 @@
 import { redirect, type ServerLoad } from '@sveltejs/kit';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte, lt } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { transactions, type Transaction } from '#lib/server/db/schema.js';
 
@@ -22,6 +22,11 @@ const pad = (value: number) => String(value).padStart(2, '0');
 const getCurrentMonth = () => {
 	const now = new Date();
 	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+};
+
+const getNextMonthStart = (month: string) => {
+	const [year, monthNumber] = month.split('-').map(Number);
+	return new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
 };
 
 const getCurrentYear = () => String(new Date().getFullYear());
@@ -131,10 +136,31 @@ export const load: ServerLoad = async ({ locals, url }) => {
 	const nextWeekStartKey = formatDateKey(nextWeekStart);
 	const reportKey = period === 'month' ? month : period === 'year' ? year : week;
 
+	// Only fetch the date range needed for this report (the period plus its trend
+	// window) instead of every transaction the user has ever recorded.
+	let rangeStart: string;
+	let rangeEnd: string;
+	if (period === 'week') {
+		rangeStart = weekStartKey;
+		rangeEnd = nextWeekStartKey;
+	} else if (period === 'month') {
+		rangeStart = `${getTrendStart('month', month)}-01`;
+		rangeEnd = getNextMonthStart(month);
+	} else {
+		rangeStart = `${year}-01-01`;
+		rangeEnd = `${Number(year) + 1}-01-01`;
+	}
+
 	const allTransactions = await db
 		.select()
 		.from(transactions)
-		.where(eq(transactions.userId, locals.user.id))
+		.where(
+			and(
+				eq(transactions.userId, locals.user.id),
+				gte(transactions.date, rangeStart),
+				lt(transactions.date, rangeEnd)
+			)
+		)
 		.orderBy(desc(transactions.date), desc(transactions.id));
 
 	const filteredTransactions =
@@ -177,6 +203,15 @@ export const load: ServerLoad = async ({ locals, url }) => {
 					};
 				});
 
+	const PAGE_SIZE = 100;
+	const requestedPage = Number(url.searchParams.get('page') ?? '1');
+	const requestedPageNumber =
+		Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+	const totalTransactions = filteredTransactions.length;
+	const pageCount = Math.max(1, Math.ceil(totalTransactions / PAGE_SIZE));
+	const page = Math.min(requestedPageNumber, pageCount);
+	const pagedTransactions = filteredTransactions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
 	return {
 		period,
 		reportKey,
@@ -188,6 +223,9 @@ export const load: ServerLoad = async ({ locals, url }) => {
 		summary,
 		categories,
 		trend,
-		transactions: filteredTransactions
+		transactions: pagedTransactions,
+		page,
+		pageCount,
+		totalTransactions
 	};
 };

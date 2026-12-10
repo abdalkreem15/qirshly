@@ -1,49 +1,80 @@
+import { sql } from 'drizzle-orm';
 import {
 	pgTable,
 	uuid,
 	text,
-	real,
 	integer,
 	boolean,
 	timestamp,
 	index,
-	uniqueIndex
+	uniqueIndex,
+	numeric,
+	check
 } from 'drizzle-orm/pg-core';
 
 export type TransactionType = 'income' | 'expense';
 export type RecurrenceFrequency = 'weekly' | 'monthly' | 'yearly';
 
-export const users = pgTable('users', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	name: text('name').notNull().unique(),
-	email: text('email').notNull().unique(),
-	passwordHash: text('password_hash').notNull(),
-	baseIncome: real('base_income').notNull().default(0),
-	monthlyIncomeDay: integer('monthly_income_day').notNull().default(1),
-	createdAt: timestamp('created_at').defaultNow().notNull()
-});
+const money = (name: string) => numeric(name, { precision: 12, scale: 2, mode: 'number' });
 
-export const transactions = pgTable('transactions', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	userId: uuid('user_id')
-		.notNull()
-		.references(() => users.id, { onDelete: 'cascade' }),
-	title: text('title').notNull(),
-	amount: real('amount').notNull(),
-	type: text('type').$type<TransactionType>().notNull(),
-	category: text('category').notNull().default('General'),
-	date: text('date').notNull()
-});
+export const users = pgTable(
+	'users',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		name: text('name').notNull().unique(),
+		email: text('email').notNull().unique(),
+		passwordHash: text('password_hash').notNull(),
+		baseIncome: money('base_income').notNull().default(0),
+		monthlyIncomeDay: integer('monthly_income_day').notNull().default(1),
+		createdAt: timestamp('created_at').defaultNow().notNull()
+	},
+	(table) => [
+		check('users_base_income_nonnegative', sql`${table.baseIncome} >= 0`),
+		check('users_monthly_income_day_range', sql`${table.monthlyIncomeDay} BETWEEN 1 AND 31`)
+	]
+);
 
-export const savingsGoals = pgTable('savings_goals', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	userId: uuid('user_id')
-		.notNull()
-		.references(() => users.id, { onDelete: 'cascade' }),
-	name: text('name').notNull(),
-	targetAmount: real('target_amount').notNull(),
-	savedAmount: real('saved_amount').notNull().default(0)
-});
+export const transactions = pgTable(
+	'transactions',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		title: text('title').notNull(),
+		amount: money('amount').notNull(),
+		type: text('type').$type<TransactionType>().notNull(),
+		category: text('category').notNull().default('General'),
+		date: text('date').notNull()
+	},
+	(table) => [
+		index('transactions_user_date_idx').on(table.userId, table.date),
+		check(
+			'transactions_amount_positive',
+			sql`${table.amount} > 0 AND ${table.amount} <= 1000000000`
+		),
+		check('transactions_type_valid', sql`${table.type} IN ('income', 'expense')`)
+	]
+);
+
+export const savingsGoals = pgTable(
+	'savings_goals',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		targetAmount: money('target_amount').notNull(),
+		savedAmount: money('saved_amount').notNull().default(0)
+	},
+	(table) => [
+		index('savings_goals_user_id_idx').on(table.userId),
+		check('savings_goals_target_positive', sql`${table.targetAmount} > 0`),
+		check('savings_goals_saved_nonnegative', sql`${table.savedAmount} >= 0`),
+		check('savings_goals_saved_within_target', sql`${table.savedAmount} <= ${table.targetAmount}`)
+	]
+);
 
 export const budgets = pgTable(
 	'budgets',
@@ -53,9 +84,12 @@ export const budgets = pgTable(
 			.notNull()
 			.references(() => users.id, { onDelete: 'cascade' }),
 		category: text('category').notNull(),
-		monthlyLimit: real('monthly_limit').notNull()
+		monthlyLimit: money('monthly_limit').notNull()
 	},
-	(table) => [uniqueIndex('budgets_user_category_idx').on(table.userId, table.category)]
+	(table) => [
+		uniqueIndex('budgets_user_category_idx').on(table.userId, table.category),
+		check('budgets_monthly_limit_positive', sql`${table.monthlyLimit} > 0`)
+	]
 );
 
 export const recurringTransactions = pgTable(
@@ -66,7 +100,7 @@ export const recurringTransactions = pgTable(
 			.notNull()
 			.references(() => users.id, { onDelete: 'cascade' }),
 		title: text('title').notNull(),
-		amount: real('amount').notNull(),
+		amount: money('amount').notNull(),
 		type: text('type').$type<TransactionType>().notNull(),
 		category: text('category').notNull().default('General'),
 		frequency: text('frequency').$type<RecurrenceFrequency>().notNull(),
@@ -78,7 +112,16 @@ export const recurringTransactions = pgTable(
 		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
 	},
 	(table) => [
-		index('recurring_transactions_user_due_idx').on(table.userId, table.isActive, table.nextDate)
+		index('recurring_transactions_user_due_idx').on(table.userId, table.isActive, table.nextDate),
+		check(
+			'recurring_transactions_amount_positive',
+			sql`${table.amount} > 0 AND ${table.amount} <= 1000000000`
+		),
+		check('recurring_transactions_type_valid', sql`${table.type} IN ('income', 'expense')`),
+		check(
+			'recurring_transactions_frequency_valid',
+			sql`${table.frequency} IN ('weekly', 'monthly', 'yearly')`
+		)
 	]
 );
 

@@ -9,10 +9,13 @@ import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/ki
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import {
 	MAX_BUDGET_CATEGORY_LENGTH,
+	MAX_BUDGETS_PER_USER,
 	MAX_CATEGORY_LENGTH,
 	MAX_FINANCIAL_AMOUNT,
 	MAX_GOAL_NAME_LENGTH,
+	MAX_SAVINGS_GOALS_PER_USER,
 	MAX_TRANSACTION_TITLE_LENGTH,
+	MAX_TRANSACTIONS_PER_USER,
 	getLocalDateString,
 	isValidDate,
 	isValidUuid,
@@ -144,6 +147,14 @@ export const actions = {
 			return fail(400, { error: 'Please provide valid transaction details.' });
 		}
 
+		const [{ count: transactionCount }] = await db
+			.select({ count: sql<number>`count(*)` })
+			.from(transactions)
+			.where(eq(transactions.userId, locals.user.id));
+		if (Number(transactionCount) >= MAX_TRANSACTIONS_PER_USER) {
+			return fail(429, { error: 'Transaction limit reached. Delete some transactions first.' });
+		}
+
 		await db.insert(transactions).values({
 			title,
 			amount,
@@ -245,6 +256,14 @@ export const actions = {
 			savedAmount > targetAmount
 		) {
 			return fail(400, { error: 'Please provide valid savings goal details.' });
+		}
+
+		const [{ count: goalCount }] = await db
+			.select({ count: sql<number>`count(*)` })
+			.from(savingsGoals)
+			.where(eq(savingsGoals.userId, locals.user.id));
+		if (Number(goalCount) >= MAX_SAVINGS_GOALS_PER_USER) {
+			return fail(429, { error: 'Savings goal limit reached. Delete a goal first.' });
 		}
 
 		await db.insert(savingsGoals).values({
@@ -380,6 +399,20 @@ export const actions = {
 			monthlyLimit > MAX_FINANCIAL_AMOUNT
 		) {
 			return fail(400, { error: 'Please provide a valid budget category and monthly limit.' });
+		}
+
+		const [existingBudget] = await db
+			.select({ id: budgets.id })
+			.from(budgets)
+			.where(and(eq(budgets.userId, locals.user.id), eq(budgets.category, category)));
+		if (!existingBudget) {
+			const [{ count: budgetCount }] = await db
+				.select({ count: sql<number>`count(*)` })
+				.from(budgets)
+				.where(eq(budgets.userId, locals.user.id));
+			if (Number(budgetCount) >= MAX_BUDGETS_PER_USER) {
+				return fail(429, { error: 'Budget limit reached. Delete a budget first.' });
+			}
 		}
 
 		await db

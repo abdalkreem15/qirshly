@@ -239,10 +239,20 @@ const arabicTranslations: Record<string, string> = {
 	'Monthly income day must be between 1 and 31.': 'يجب أن يكون يوم الدخل الشهري بين 1 و31.',
 	'Email is already registered by another account.': 'هذا البريد الإلكتروني مسجل في حساب آخر.',
 	'Name must be between 2 and 32 characters.': 'يجب أن يتراوح الاسم بين حرفين و32 حرفًا.',
-	'Password must be between 8 and 1024 characters.':
-		'يجب أن تتراوح كلمة المرور بين 8 و1024 حرفًا.',
-	'Name is already taken.': 'هذا الاسم مستخدم بالفعل.',
-	'Email is already registered.': 'هذا البريد الإلكتروني مسجل بالفعل.'
+	'That name or email is already in use.': 'هذا الاسم أو البريد الإلكتروني مستخدم بالفعل.',
+	'Password must be at least 12 characters.': 'يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.',
+	'Password must include at least one letter and one number.':
+		'يجب أن تحتوي كلمة المرور على حرف واحد ورقم واحد على الأقل.',
+	'Transaction limit reached. Delete some transactions first.':
+		'تم الوصول إلى حد المعاملات. احذف بعض المعاملات أولًا.',
+	'Savings goal limit reached. Delete a goal first.':
+		'تم الوصول إلى حد أهداف الادخار. احذف هدفًا أولًا.',
+	'Budget limit reached. Delete a budget first.': 'تم الوصول إلى حد الميزانيات. احذف ميزانية أولًا.',
+	'Recurring transaction limit reached. Delete a schedule first.':
+		'تم الوصول إلى حد المعاملات المتكررة. احذف جدولًا أولًا.',
+	Previous: 'السابق',
+	Next: 'التالي',
+	Page: 'صفحة'
 };
 
 export const translate = (locale: Locale, text: string): string =>

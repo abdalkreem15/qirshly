@@ -2,14 +2,15 @@ import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/ki
 import { db } from '#lib/server/db/index.js';
 import { users } from '#lib/server/db/schema.js';
 import { hashPassword, createSessionCookie } from '#lib/server/db/auth.js';
-import { eq } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { checkAuthRateLimit } from '#lib/server/auth-rate-limit.js';
+import { isUniqueViolation } from '#lib/server/db/errors.js';
 import {
-	MAX_EMAIL_LENGTH,
 	MAX_FINANCIAL_AMOUNT,
 	MAX_NAME_LENGTH,
-	MAX_PASSWORD_LENGTH,
-	MIN_PASSWORD_LENGTH,
+	getPasswordPolicyError,
+	isValidEmail,
+	normalizeEmail,
 	readFormData
 } from '#lib/server/input-validation.js';
 
@@ -32,7 +33,7 @@ export const actions = {
 		const data = await readFormData(request);
 		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const name = getFormString(data, 'name').trim();
-		const email = getFormString(data, 'email').trim();
+		const email = normalizeEmail(getFormString(data, 'email'));
 		const password = getFormString(data, 'password');
 		const baseIncomeValue = getFormString(data, 'baseIncome');
 		const baseIncome = Number(baseIncomeValue);
@@ -45,15 +46,12 @@ export const actions = {
 				email
 			});
 		}
-		if (!email || email.length > MAX_EMAIL_LENGTH || !email.includes('@')) {
+		if (!isValidEmail(email)) {
 			return fail(400, { error: 'Please provide a valid email address.', name, email });
 		}
-		if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
-			return fail(400, {
-				error: `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`,
-				name,
-				email
-			});
+		const passwordError = getPasswordPolicyError(password);
+		if (passwordError) {
+			return fail(400, { error: passwordError, name, email });
 		}
 		if (
 			!baseIncomeValue.trim() ||
@@ -87,27 +85,45 @@ export const actions = {
 			});
 		}
 
-		const existingByName = await db.select().from(users).where(eq(users.name, name));
-		if (existingByName.length > 0) {
-			return fail(400, { error: 'Name is already taken.', name, email });
-		}
-		const existingByEmail = await db.select().from(users).where(eq(users.email, email));
-		if (existingByEmail.length > 0) {
-			return fail(400, { error: 'Email is already registered.', name, email });
+		const [existingByName, existingByEmail] = await Promise.all([
+			db
+				.select({ id: users.id })
+				.from(users)
+				.where(sql`lower(${users.name}) = lower(${name})`),
+			db
+				.select({ id: users.id })
+				.from(users)
+				.where(sql`lower(${users.email}) = ${email}`)
+		]);
+		if (existingByName.length > 0 || existingByEmail.length > 0) {
+			// Generic message so it does not reveal which field is already registered.
+			return fail(400, { error: 'That name or email is already in use.', name, email });
 		}
 
-		const [user] = await db
-			.insert(users)
-			.values({
-				name,
-				email,
-				passwordHash: hashPassword(password),
-				baseIncome,
-				monthlyIncomeDay
-			})
-			.returning();
+		const createdUserId = await (async (): Promise<string | null> => {
+			try {
+				const [created] = await db
+					.insert(users)
+					.values({
+						name,
+						email,
+						passwordHash: hashPassword(password),
+						baseIncome,
+						monthlyIncomeDay
+					})
+					.returning({ id: users.id });
+				return created.id;
+			} catch (error) {
+				if (isUniqueViolation(error)) return null;
+				throw error;
+			}
+		})();
 
-		await createSessionCookie(cookies, user.id);
+		if (!createdUserId) {
+			return fail(400, { error: 'That name or email is already in use.', name, email });
+		}
+
+		await createSessionCookie(cookies, createdUserId);
 
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/');

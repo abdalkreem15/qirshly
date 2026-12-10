@@ -1,11 +1,13 @@
 import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
 import { db } from '#lib/server/db/index.js';
 import { users } from '#lib/server/db/schema.js';
-import { eq } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
+import { isUniqueViolation } from '#lib/server/db/errors.js';
 import {
-	MAX_EMAIL_LENGTH,
 	MAX_FINANCIAL_AMOUNT,
 	MAX_NAME_LENGTH,
+	isValidEmail,
+	normalizeEmail,
 	readFormData
 } from '#lib/server/input-validation.js';
 
@@ -39,7 +41,7 @@ export const actions = {
 		const data = await readFormData(request);
 		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const name = getFormString(data, 'name').trim();
-		const email = getFormString(data, 'email').trim();
+		const email = normalizeEmail(getFormString(data, 'email'));
 		const baseIncome = Number(data.get('baseIncome'));
 		const monthlyIncomeDay = Number(data.get('monthlyIncomeDay'));
 
@@ -52,7 +54,7 @@ export const actions = {
 				monthlyIncomeDay: locals.user.monthlyIncomeDay
 			});
 		}
-		if (!email || email.length > MAX_EMAIL_LENGTH || !email.includes('@')) {
+		if (!isValidEmail(email)) {
 			return fail(400, {
 				error: 'Please provide a valid email address.',
 				name,
@@ -80,10 +82,19 @@ export const actions = {
 			});
 		}
 
-		const existingByEmail = await db.select().from(users).where(eq(users.email, email));
-		if (existingByEmail.length > 0 && existingByEmail[0].id !== locals.user.id) {
+		const [conflict] = await db
+			.select({ id: users.id })
+			.from(users)
+			.where(
+				and(
+					sql`${users.id} <> ${locals.user.id}`,
+					or(sql`lower(${users.name}) = lower(${name})`, sql`lower(${users.email}) = ${email}`)
+				)
+			);
+		if (conflict) {
+			// Generic message: don't reveal whether the name or email is taken.
 			return fail(400, {
-				error: 'Email is already registered by another account.',
+				error: 'That name or email is already in use.',
 				name,
 				email,
 				baseIncome,
@@ -91,10 +102,23 @@ export const actions = {
 			});
 		}
 
-		await db
-			.update(users)
-			.set({ name, email, baseIncome, monthlyIncomeDay })
-			.where(eq(users.id, locals.user.id));
+		try {
+			await db
+				.update(users)
+				.set({ name, email, baseIncome, monthlyIncomeDay })
+				.where(eq(users.id, locals.user.id));
+		} catch (error) {
+			if (isUniqueViolation(error)) {
+				return fail(400, {
+					error: 'That name or email is already in use.',
+					name,
+					email,
+					baseIncome,
+					monthlyIncomeDay: locals.user.monthlyIncomeDay
+				});
+			}
+			throw error;
+		}
 
 		return {
 			success: true,

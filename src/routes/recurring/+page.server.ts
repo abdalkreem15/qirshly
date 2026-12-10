@@ -11,7 +11,9 @@ import {
 	isValidUuid,
 	MAX_CATEGORY_LENGTH,
 	MAX_FINANCIAL_AMOUNT,
+	MAX_RECURRING_TRANSACTIONS_PER_USER,
 	MAX_TRANSACTION_TITLE_LENGTH,
+	MAX_TRANSACTIONS_PER_USER,
 	readFormData
 } from '#lib/server/input-validation.js';
 import { fail, redirect, type RequestEvent, type ServerLoad } from '@sveltejs/kit';
@@ -124,6 +126,14 @@ export const actions = {
 			return fail(400, { error: 'Please provide valid recurring transaction details.' });
 		}
 
+		const [{ count: ruleCount }] = await db
+			.select({ count: sql<number>`count(*)` })
+			.from(recurringTransactions)
+			.where(eq(recurringTransactions.userId, locals.user.id));
+		if (Number(ruleCount) >= MAX_RECURRING_TRANSACTIONS_PER_USER) {
+			return fail(429, { error: 'Recurring transaction limit reached. Delete a schedule first.' });
+		}
+
 		await db.insert(recurringTransactions).values({
 			userId: locals.user.id,
 			title,
@@ -169,6 +179,14 @@ export const actions = {
 			return fail(409, { error: 'This recurring transaction is no longer due.' });
 		}
 
+		const [{ count: transactionCount }] = await db
+			.select({ count: sql<number>`count(*)` })
+			.from(transactions)
+			.where(eq(transactions.userId, locals.user.id));
+		if (Number(transactionCount) >= MAX_TRANSACTIONS_PER_USER) {
+			return fail(429, { error: 'Transaction limit reached. Delete some transactions first.' });
+		}
+
 		const nextOccurrenceNumber = rule.occurrencesMade + 1;
 		const nextDate = getNextOccurrenceDate(rule.startDate, rule.frequency, nextOccurrenceNumber);
 		const willContinue = rule.endDate === null || nextDate <= rule.endDate;
@@ -183,6 +201,10 @@ export const actions = {
 					AND is_active = true
 					AND next_date = ${scheduledDate}
 					AND next_date <= ${today}
+					AND (
+						SELECT count(*) FROM transactions
+						WHERE transactions.user_id = ${locals.user.id}
+					) < ${MAX_TRANSACTIONS_PER_USER}
 				RETURNING user_id, title, amount, type, category
 			),
 			inserted AS (

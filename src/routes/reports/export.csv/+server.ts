@@ -1,6 +1,7 @@
 import { db } from '#lib/server/db/index.js';
 import { transactions } from '#lib/server/db/schema.js';
 import { isLocale, translate } from '#lib/i18n.js';
+import { MAX_EXPORT_ROWS } from '#lib/server/input-validation.js';
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import { desc, eq } from 'drizzle-orm';
 
@@ -29,7 +30,8 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		})
 		.from(transactions)
 		.where(eq(transactions.userId, locals.user.id))
-		.orderBy(desc(transactions.date), desc(transactions.id));
+		.orderBy(desc(transactions.date), desc(transactions.id))
+		.limit(MAX_EXPORT_ROWS);
 
 	const csv = [
 		['Date', 'Type', 'Title', 'Category', 'Amount']

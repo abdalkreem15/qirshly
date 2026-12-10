@@ -1,13 +1,40 @@
 export const MAX_REQUEST_BODY_BYTES = 64 * 1024;
 export const MAX_NAME_LENGTH = 32;
 export const MAX_EMAIL_LENGTH = 254;
-export const MIN_PASSWORD_LENGTH = 8;
+export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 1024;
 export const MAX_TRANSACTION_TITLE_LENGTH = 120;
 export const MAX_CATEGORY_LENGTH = 50;
 export const MAX_GOAL_NAME_LENGTH = 100;
 export const MAX_BUDGET_CATEGORY_LENGTH = MAX_CATEGORY_LENGTH;
 export const MAX_FINANCIAL_AMOUNT = 1_000_000_000;
+
+// Per-user quotas bound storage growth and the cost of report/export queries.
+export const MAX_TRANSACTIONS_PER_USER = 10_000;
+export const MAX_SAVINGS_GOALS_PER_USER = 200;
+export const MAX_BUDGETS_PER_USER = 200;
+export const MAX_RECURRING_TRANSACTIONS_PER_USER = 200;
+export const MAX_EXPORT_ROWS = 50_000;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+export const isValidEmail = (email: string): boolean =>
+	email.length <= MAX_EMAIL_LENGTH && EMAIL_PATTERN.test(email);
+
+export const getPasswordPolicyError = (password: string): string | null => {
+	if (password.length < MIN_PASSWORD_LENGTH) {
+		return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+	}
+	if (password.length > MAX_PASSWORD_LENGTH) {
+		return `Password must be at most ${MAX_PASSWORD_LENGTH} characters.`;
+	}
+	if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+		return 'Password must include at least one letter and one number.';
+	}
+	return null;
+};
 
 export const isValidUuid = (value: string): boolean =>
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -51,9 +78,14 @@ export async function readFormData(request: Request): Promise<FormData | null> {
 		offset += chunk.byteLength;
 	}
 
-	return new Request(request.url, {
-		method: request.method,
-		headers: request.headers,
-		body
-	}).formData();
+	try {
+		return await new Request(request.url, {
+			method: request.method,
+			headers: request.headers,
+			body
+		}).formData();
+	} catch {
+		// Malformed or non-form bodies must produce a validation failure, not a 500.
+		return new FormData();
+	}
 }

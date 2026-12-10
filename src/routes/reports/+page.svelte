@@ -29,6 +29,9 @@
 		categories: CategoryTotal[];
 		trend: TrendPoint[];
 		transactions: Transaction[];
+		page: number;
+		pageCount: number;
+		totalTransactions: number;
 	}
 
 	let { data }: { data: ReportData } = $props();
@@ -94,6 +97,15 @@
 			: trendFormatter.format(new Date(`${key}-01T00:00:00Z`));
 	const formatTransactionDate = (date: string) =>
 		transactionDateFormatter.format(new Date(`${date}T00:00:00Z`));
+
+	const reportHref = (page: number) => {
+		const params = [`period=${data.period}`];
+		if (data.period === 'week') params.push(`week=${encodeURIComponent(data.week)}`);
+		else if (data.period === 'month') params.push(`month=${encodeURIComponent(data.month)}`);
+		else params.push(`year=${encodeURIComponent(data.year)}`);
+		params.push(`page=${page}`);
+		return resolve(`/reports?${params.join('&')}`);
+	};
 </script>
 
 <div class="space-y-6">
@@ -314,7 +326,7 @@
 		<div class="mb-2 flex items-center justify-between">
 			<h2 class="text-lg font-semibold text-slate-100">{t('Report transactions')}</h2>
 			<span class="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
-				{data.transactions.length}
+				{data.totalTransactions}
 				{t('transactions')}
 			</span>
 		</div>
@@ -342,6 +354,38 @@
 						</span>
 					</div>
 				{/each}
+			</div>
+		{/if}
+
+		{#if data.pageCount > 1}
+			<div
+				class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4 text-sm"
+			>
+				{#if data.page > 1}
+					<a
+						href={reportHref(data.page - 1)}
+						class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
+					>
+						{t('Previous')}
+					</a>
+				{:else}
+					<span class="rounded-lg border border-slate-800 px-3 py-1.5 font-medium text-slate-600">
+						{t('Previous')}
+					</span>
+				{/if}
+				<span class="text-slate-400">{t('Page')} {data.page} / {data.pageCount}</span>
+				{#if data.page < data.pageCount}
+					<a
+						href={reportHref(data.page + 1)}
+						class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
+					>
+						{t('Next')}
+					</a>
+				{:else}
+					<span class="rounded-lg border border-slate-800 px-3 py-1.5 font-medium text-slate-600">
+						{t('Next')}
+					</span>
+				{/if}
 			</div>
 		{/if}
 	</section>

@@ -217,7 +217,13 @@ For an existing UUID-based database, apply the recurring-transactions schema mig
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0002_recurring_transactions.sql
 ```
 
-Back up the database before applying migrations. Do not rerun the UUID migration on a database that has already been upgraded.
+Apply the security-hardening migration (money columns to `numeric(12,2)`, check constraints, lower-cased unique emails, and report indexes):
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0003_security_hardening.sql
+```
+
+Back up the database before applying migrations. Do not rerun the UUID migration on a database that has already been upgraded. If the unique lower-case email index fails, resolve case-duplicate emails first.
 
 For a migration-based workflow, generate and apply migrations instead:
 
@@ -266,7 +272,15 @@ qirshly is designed with user data privacy and isolation in mind:
 - Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window; failed sign-in attempts are also limited to 10 per account per 15-minute window. Shared counters are stored in PostgreSQL.
 - Apply the schema with `npm run db:push` before deploying session storage changes; existing stateless session cookies will require users to sign in again.
 - Rate limiting relies on the production adapter providing a trustworthy client IP address.
-- Form submissions are limited to 64 KiB. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 8–1024 characters.
+- Form submissions are limited to 64 KiB. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 12–1024 characters and include at least one letter and one number.
+- Responses set `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS in production, and a SvelteKit nonce-based Content Security Policy.
+- Authenticated responses are sent with `Cache-Control: private, no-store` so financial data is not retained by shared caches or browser history.
+- Per-user quotas cap transactions (10,000), savings goals (200), budgets (200), and recurring schedules (200). CSV export is capped at 50,000 rows.
+- Security-hardening migration `drizzle/0003_security_hardening.sql` stores money as `numeric(12,2)`, adds check constraints and report indexes, and lower-cases emails with a unique index.
+- A gitleaks pre-commit hook (`.pre-commit-config.yaml`) and CI workflow (`.github/workflows/security.yml`) scan for committed secrets. Enable **Secret scanning** and **Push protection** in the GitHub repository settings as well.
+
+If a secret was ever committed, rotate it first: history rewriting is cleanup, not remediation. `scripts/rewrite-history.sh` prepares a local mirror with `git-filter-repo --replace-text`; it never pushes. Review the rewritten mirror before force-pushing, and only do so with explicit confirmation and a backup.
+
 - Savings goals cannot start above their target, contributions cannot exceed the remaining target, and withdrawals cannot exceed the amount already saved. Only fully completed goals can be removed from the dashboard, and both withdrawing and removing require confirmation.
 - Financial records are scoped to their respective authenticated users.
 - Entity IDs use random UUIDs instead of sequential numbers; authorization still relies on server-side user scoping.

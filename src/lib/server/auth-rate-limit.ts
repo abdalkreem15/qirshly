@@ -45,6 +45,12 @@ export async function checkAuthRateLimit(action: AuthAction, clientAddress: stri
 	};
 }
 
+export async function clearAuthRateLimit(action: AuthAction, clientAddress: string): Promise<void> {
+	await db
+		.delete(authRateLimits)
+		.where(eq(authRateLimits.key, createAuthRateLimitKey(action, clientAddress)));
+}
+
 function getAccountRateLimitKey(accountName: string): string {
 	return createAuthRateLimitKey('sign-in-account', accountName);
 }

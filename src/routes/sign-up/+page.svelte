@@ -77,9 +77,9 @@
 					name="password"
 					bind:value={password}
 					required
-					minlength="8"
+					minlength="12"
 					maxlength="1024"
-					placeholder="••••••••"
+					placeholder="••••••••••••"
 					class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none"
 				/>
 			</div>

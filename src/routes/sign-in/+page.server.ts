@@ -6,6 +6,7 @@ import { verifyPassword, createSessionCookie, DUMMY_PASSWORD_HASH } from '#lib/s
 import {
 	checkAuthRateLimit,
 	reserveSignInAttempt,
+	clearAuthRateLimit,
 	clearSignInAccountFailures
 } from '#lib/server/auth-rate-limit.js';
 import {
@@ -83,6 +84,9 @@ export const actions = {
 		}
 
 		await clearSignInAccountFailures(name);
+		// Do not let successful logins consume the shared-IP attempt budget, so
+		// users behind NAT/university/office IPs are not locked out together.
+		await clearAuthRateLimit('sign-in', event.getClientAddress());
 		await createSessionCookie(cookies, user.id);
 
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
