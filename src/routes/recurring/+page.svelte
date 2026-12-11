@@ -20,7 +20,10 @@
 	}
 
 	let { data, form }: { data: PageData; form: ActionFormResult | null } = $props();
-	const { t, locale, formatCurrency } = getLocalization();
+	const localization = getLocalization();
+	const { t, formatCurrency } = localization;
+	// Keep locale reactive so date formatters update without a reload.
+	let locale = $derived(localization.locale);
 	let category = $state('General');
 	let creatingCategory = $state(false);
 	let newCategory = $state('');

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
 	import CategoryField from '#lib/components/CategoryField.svelte';
 	import SummaryCards from '#lib/components/SummaryCards.svelte';
 	import TransactionForm from '#lib/components/TransactionForm.svelte';
@@ -33,7 +34,11 @@
 
 	let { data, form }: { data: PageData; form: ActionFormResult | null } = $props();
 
-	const { t, locale, formatCurrency } = getLocalization();
+	const localization = getLocalization();
+	const { t, formatCurrency } = localization;
+	// Keep locale reactive: destructuring the getter would freeze it at its
+	// initial value, so date formatters would only update after a reload.
+	let locale = $derived(localization.locale);
 
 	let netBalance = $derived(data.summary.totalIncome - data.summary.totalExpense);
 
@@ -150,6 +155,14 @@
 	function openAddTransaction(type: 'expense' | 'income') {
 		quickAddType = type;
 		showAddForm = true;
+
+		// On phones the form renders below the quick actions, often outside the
+		// viewport. Scroll it into view so the tap has an obvious result.
+		void tick().then(() => {
+			document
+				.getElementById('quick-add-transaction')
+				?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		});
 	}
 
 	function closeAddTransaction() {
@@ -236,11 +249,13 @@
 			<!-- Add Expense -->
 			<button
 				type="button"
-				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-rose-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(244,63,94,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				aria-controls="quick-add-transaction"
+				aria-expanded={showAddForm && quickAddType === 'expense'}
+				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-rose-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(244,63,94,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 				onclick={() => openAddTransaction('expense')}
 			>
 				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-500/10 text-2xl text-rose-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-500/10 text-2xl text-rose-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
 				>
 					−
 				</span>
@@ -250,11 +265,13 @@
 			<!-- Add Income -->
 			<button
 				type="button"
-				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(16,185,129,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				aria-controls="quick-add-transaction"
+				aria-expanded={showAddForm && quickAddType === 'income'}
+				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(16,185,129,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 				onclick={() => openAddTransaction('income')}
 			>
 				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-2xl text-emerald-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-2xl text-emerald-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
 				>
 					+
 				</span>
@@ -264,10 +281,10 @@
 			<!-- View Transactions -->
 			<a
 				href={resolve('/reports#transactions')}
-				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 			>
 				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl text-indigo-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl text-indigo-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
 				>
 					↗
 				</span>
@@ -277,10 +294,10 @@
 			<!-- Manage Budgets -->
 			<a
 				href="#budgets"
-				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 			>
 				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
 				>
 					📋
 				</span>
@@ -290,10 +307,10 @@
 			<!-- View Reports -->
 			<a
 				href={resolve('/reports')}
-				class="group relative flex min-w-0 cursor-pointer items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 motion-reduce:transition-none motion-reduce:hover:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 			>
 				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
 				>
 					📊
 				</span>
@@ -301,8 +318,8 @@
 			</a>
 		</div>
 
-		{#if showAddForm && quickAddType}
-			<div class="mt-4">
+		<div id="quick-add-transaction" class="scroll-mt-24" class:mt-4={showAddForm && quickAddType}>
+			{#if showAddForm && quickAddType}
 				<TransactionForm {categories} defaultType={quickAddType} />
 
 				<button
@@ -312,8 +329,8 @@
 				>
 					{t('Close')}
 				</button>
-			</div>
-		{/if}
+			{/if}
+		</div>
 	</section>
 
 	<!-- Main dashboard grid -->
