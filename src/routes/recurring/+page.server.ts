@@ -18,6 +18,7 @@ import {
 } from '#lib/server/input-validation.js';
 import { fail, redirect, type RequestEvent, type ServerLoad } from '@sveltejs/kit';
 import { and, asc, eq, sql } from 'drizzle-orm';
+import { buildCashFlowForecast, getNextOccurrenceDate, isForecastHorizon } from '#lib/recurring.js';
 
 const getFormString = (data: FormData, key: string): string => {
 	const value = data.get(key);
@@ -27,39 +28,7 @@ const getFormString = (data: FormData, key: string): string => {
 const isRecurrenceFrequency = (value: string): value is RecurrenceFrequency =>
 	value === 'weekly' || value === 'monthly' || value === 'yearly';
 
-const getNextOccurrenceDate = (
-	startDate: string,
-	frequency: RecurrenceFrequency,
-	occurrenceNumber: number
-): string => {
-	const [startYear, startMonth, startDay] = startDate.split('-').map(Number);
-	let year = startYear;
-	let month = startMonth - 1;
-	let day = startDay;
-
-	if (frequency === 'weekly') {
-		const date = new Date(`${startDate}T00:00:00.000Z`);
-		date.setUTCDate(date.getUTCDate() + occurrenceNumber * 7);
-		return date.toISOString().slice(0, 10);
-	}
-
-	if (frequency === 'monthly') {
-		const monthIndex = month + occurrenceNumber;
-		year += Math.floor(monthIndex / 12);
-		month = monthIndex % 12;
-	} else {
-		year += occurrenceNumber;
-	}
-
-	const finalDate = new Date(0);
-	finalDate.setUTCHours(0, 0, 0, 0);
-	finalDate.setUTCFullYear(year, month + 1, 0);
-	const finalDayOfMonth = finalDate.getUTCDate();
-	day = Math.min(day, finalDayOfMonth);
-	return `${String(year).padStart(4, '0')}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-};
-
-export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
+export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; url: URL }) => {
 	if (!locals.user) {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/sign-in');
@@ -77,6 +46,10 @@ export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 			.where(eq(transactions.userId, locals.user.id))
 	]);
 
+	const requestedHorizon = Number(url.searchParams.get('forecast'));
+	const forecastHorizon = isForecastHorizon(requestedHorizon) ? requestedHorizon : 30;
+	const today = getLocalDateString();
+
 	return {
 		rules,
 		categories: [
@@ -86,7 +59,9 @@ export const load: ServerLoad = async ({ locals }: { locals: App.Locals }) => {
 				...rules.map((rule) => rule.category)
 			])
 		],
-		today: getLocalDateString()
+		today,
+		forecastHorizon,
+		forecast: buildCashFlowForecast(rules, { horizonDays: forecastHorizon, today })
 	};
 };
 

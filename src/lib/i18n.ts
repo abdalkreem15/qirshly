@@ -91,6 +91,23 @@ const arabicTranslations: Record<string, string> = {
 	'Your schedules': 'جداولك',
 	'No recurring transactions yet.': 'لا توجد معاملات متكررة بعد.',
 	'Recurring transaction updated.': 'تم تحديث المعاملة المتكررة.',
+	'Cash flow forecast': 'توقع التدفق النقدي',
+	'Projected upcoming recurring income and bills for the selected period.':
+		'الدخل والفواتير المتكررة المتوقعة خلال الفترة المحددة.',
+	'Forecast period': 'فترة التوقع',
+	'Next 30 days': 'الـ 30 يومًا القادمة',
+	'Next 90 days': 'الـ 90 يومًا القادمة',
+	'Next 12 months': 'الـ 12 شهرًا القادمة',
+	'Expected income': 'الدخل المتوقع',
+	'Expected bills': 'الفواتير المتوقعة',
+	'Expected net': 'الصافي المتوقع',
+	'Upcoming occurrences': 'المعاملات القادمة',
+	'No recurring income or bills fall within this period.':
+		'لا يوجد دخل أو فواتير متكررة خلال هذه الفترة.',
+	'Add an active recurring schedule or choose a longer period.':
+		'أضف جدولًا متكررًا نشطًا أو اختر فترة أطول.',
+	'Based on active recurring schedules. Past due occurrences are confirmed separately in your schedules below and are not included until they are recorded.':
+		'يعتمد التوقع على الجداول المتكررة النشطة. يتم تأكيد المعاملات المتأخرة بشكل منفصل في جداولك أدناه ولا تُحتسب حتى يتم تسجيلها.',
 	'Next occurrence': 'الموعد التالي',
 	'Due for confirmation': 'بانتظار التأكيد',
 	Upcoming: 'قادمة',

@@ -1,13 +1,17 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import CashFlowForecast from '#lib/components/CashFlowForecast.svelte';
 	import CategoryField from '#lib/components/CategoryField.svelte';
 	import { getLocalization } from '#lib/i18n.js';
+	import type { CashFlowForecast as CashFlowForecastData } from '#lib/recurring.js';
 	import type { RecurringTransaction } from '#lib/server/db/schema.js';
 
 	interface PageData {
 		rules: RecurringTransaction[];
 		categories: string[];
 		today: string;
+		forecastHorizon: number;
+		forecast: CashFlowForecastData;
 	}
 
 	interface ActionFormResult {
@@ -70,6 +74,8 @@
 			{t('Recurring transaction updated.')}
 		</div>
 	{/if}
+
+	<CashFlowForecast forecast={data.forecast} horizon={data.forecastHorizon} />
 
 	<section class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6">
 		<h2 class="mb-5 text-lg font-semibold text-slate-100">{t('Add recurring transaction')}</h2>

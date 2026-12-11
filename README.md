@@ -46,6 +46,7 @@
 - Schedule weekly, monthly, or yearly transactions with optional end dates.
 - Review due occurrences and confirm each one before it is added to transaction history.
 - Pause, resume, or delete recurring schedules; monthly dates stay anchored to the original day when possible.
+- Forecast upcoming cash flow for the next 30, 90, or 365 days from active recurring income and bills, with expected income, bills, net totals, and a monthly occurrence timeline.
 - Search and filter transaction history by title, category, and type within weekly, monthly, and yearly reports.
 - Export all of your transaction history to UTF-8 CSV from Reports.
 - Import transactions from a CSV file with duplicate detection, a dry-run preview, and row-level error reporting.
@@ -110,6 +111,7 @@ src/
 │   ├── components/
 │   │   ├── BudgetCharts.svelte
 │   │   ├── BudgetLimits.svelte
+│   │   ├── CashFlowForecast.svelte
 │   │   ├── CategoryField.svelte
 │   │   ├── MobileNav.svelte
 │   │   ├── NavIcon.svelte
@@ -120,6 +122,7 @@ src/
 │   ├── i18n.ts
 │   ├── index.ts
 │   ├── navigation.ts
+│   ├── recurring.ts
 │   └── server/
 │       ├── auth-rate-limit.ts
 │       ├── csv.ts
@@ -179,6 +182,7 @@ src/
 | `src/routes/recurring/`                   | Creates and manages recurring schedules, due confirmations, pause/resume, and deletion.                                         |
 | `src/routes/reports/`                     | Loads and renders weekly, monthly, and yearly reports, plus UTF-8 CSV export.                                                   |
 | `src/lib/components/CategoryField.svelte` | Provides reusable and custom transaction category choices.                                                                      |
+| `src/lib/recurring.ts`                    | Computes recurring occurrence dates and projects upcoming cash flow from active schedules.                                      |
 | `src/lib/i18n.ts`                         | Provides English/Arabic translations, locale-cookie helpers, and EGP currency formatting.                                       |
 
 ## 🚀 Getting Started
@@ -327,7 +331,7 @@ If a secret was ever committed, rotate it first: history rewriting is cleanup, n
 
 Potential features for future development:
 
-- [ ] Forecast upcoming cash flow from recurring income and bills.
+- [x] Forecast upcoming cash flow from recurring income and bills.
 - [x] Search and filter transaction history.
 - [x] Import bank transactions from CSV with duplicate detection.
 - [ ] Attach receipt images to transactions.
