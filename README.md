@@ -48,6 +48,17 @@
 - Pause, resume, or delete recurring schedules; monthly dates stay anchored to the original day when possible.
 - Search and filter transaction history by title, category, and type within weekly, monthly, and yearly reports.
 - Export all of your transaction history to UTF-8 CSV from Reports.
+- Import transactions from a CSV file with duplicate detection, a dry-run preview, and row-level error reporting.
+
+### 📥 CSV Import
+
+- Open **Import CSV** from the Reports page.
+- Supported columns are `date`, `title`, `amount`, and optional `type` and `category`; English and Arabic headers are recognized.
+- Use auto-detected ISO dates (`YYYY-MM-DD`), or pick `DD/MM/YYYY`, `MM/DD/YYYY`, or `YYYY/MM/DD` for other files.
+- Duplicate detection compares date, type, normalized title, amount, and category. Re-importing the same file is safe; enable **Import duplicates too** when identical rows are intentional.
+- **Preview only** returns the same imported, duplicate, and invalid summary without saving anything.
+- Imports are capped at 2 MiB and 5,000 rows, and respect the account's 10,000-transaction limit.
+- No database migration is required: imported rows use the existing `transactions` table.
 
 ### ⚙️ Profile & Payday Settings
 
@@ -81,6 +92,8 @@
 | [Drizzle ORM](https://orm.drizzle.team/)                  | Type-safe database queries and schema management |
 | [Drizzle Kit](https://orm.drizzle.team/docs/kit-overview) | Database migrations                              |
 | [Chart.js](https://www.chartjs.org/)                      | Interactive financial charts                     |
+| [csv-parse](https://csv.js.org/parse/)                    | RFC 4180-compliant CSV parsing                   |
+| [Vitest](https://vitest.dev/)                             | Unit tests for CSV and deduplication logic       |
 
 ## 📁 Project Structure
 
@@ -109,6 +122,8 @@ src/
 │   ├── navigation.ts
 │   └── server/
 │       ├── auth-rate-limit.ts
+│       ├── csv.ts
+│       ├── import-dedupe.ts
 │       ├── input-validation.ts
 │       └── db/
 │           ├── auth.ts
@@ -122,6 +137,9 @@ src/
     ├── +page.server.ts
     ├── +page.svelte
     ├── layout.css
+    ├── import/
+    │   ├── +page.server.ts
+    │   └── +page.svelte
     ├── profile/
     │   ├── +page.server.ts
     │   └── +page.svelte
@@ -153,6 +171,9 @@ src/
 | `src/lib/server/db/schema.ts`             | Defines users, transactions, budgets, savings goals, recurring transactions, sessions, and auth rate limits.                    |
 | `src/lib/server/auth-rate-limit.ts`       | Provides database-backed per-IP and per-IP/account authentication rate limits.                                                  |
 | `src/lib/server/input-validation.ts`      | Centralizes request-size limits, field length limits, and date/UUID validation.                                                 |
+| `src/lib/server/csv.ts`                   | Parses and normalizes imported CSV rows, including English/Arabic headers, date formats, and amount formats.                    |
+| `src/lib/server/import-dedupe.ts`         | Computes transaction fingerprints and splits imported rows into new and duplicate batches.                                      |
+| `src/routes/import/`                      | Provides the CSV upload page, dry-run preview, duplicate detection, and import result summary.                                  |
 | `src/routes/+page.server.ts`              | Loads dashboard data and handles transaction, budget, and savings goal actions.                                                 |
 | `src/routes/+page.svelte`                 | Renders the main financial dashboard.                                                                                           |
 | `src/routes/recurring/`                   | Creates and manages recurring schedules, due confirmations, pause/resume, and deletion.                                         |
@@ -261,6 +282,7 @@ http://localhost:5173
 | `npm run check`       | Runs Svelte and TypeScript checks.               |
 | `npm run check:watch` | Runs Svelte and TypeScript checks in watch mode. |
 | `npm run lint`        | Checks formatting and lint rules.                |
+| `npm run test`        | Runs the CSV and duplicate-detection unit tests. |
 | `npm run format`      | Formats project files.                           |
 | `npm run db:push`     | Applies the schema directly to the database.     |
 | `npm run db:generate` | Generates database migration files.              |
@@ -278,7 +300,7 @@ qirshly is designed with user data privacy and isolation in mind:
 - Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window. Failed sign-in attempts are additionally throttled per account **and** client IP, so a single source cannot lock a legitimate account out for everyone. Shared counters are stored in PostgreSQL.
 - Apply the schema with `npm run db:push` before deploying session storage changes; existing stateless session cookies will require users to sign in again.
 - Rate limiting relies on the production adapter providing a trustworthy client IP address.
-- Form submissions are limited to 64 KiB. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 8–1024 characters and include at least one letter and one number.
+- Form submissions are limited to 64 KiB. CSV imports are capped at 2 MiB and 5,000 rows. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 8–1024 characters and include at least one letter and one number.
 - Responses set `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS in production, and a SvelteKit nonce-based Content Security Policy.
 - Authenticated responses are sent with `Cache-Control: private, no-store` so financial data is not retained by shared caches or browser history.
 - Per-user quotas cap transactions (10,000), savings goals (200), budgets (200), and recurring schedules (200). CSV export is capped at 50,000 rows.
@@ -299,6 +321,7 @@ Potential features for future development:
 
 - [ ] Forecast upcoming cash flow from recurring income and bills.
 - [x] Search and filter transaction history.
+- [x] Import bank transactions from CSV with duplicate detection.
 - [ ] Attach receipt images to transactions.
 
 ## 📄 License

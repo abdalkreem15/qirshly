@@ -1,4 +1,5 @@
 export const MAX_REQUEST_BODY_BYTES = 64 * 1024;
+export const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
 export const MAX_NAME_LENGTH = 32;
 export const MAX_EMAIL_LENGTH = 254;
 export const MIN_PASSWORD_LENGTH = 8;
@@ -15,6 +16,8 @@ export const MAX_SAVINGS_GOALS_PER_USER = 200;
 export const MAX_BUDGETS_PER_USER = 200;
 export const MAX_RECURRING_TRANSACTIONS_PER_USER = 200;
 export const MAX_EXPORT_ROWS = 50_000;
+export const MAX_IMPORT_ROWS = 5_000;
+export const IMPORT_BATCH_SIZE = 250;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -48,9 +51,12 @@ export const isValidDate = (value: string): boolean =>
 	!Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
 	new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 
-export async function readFormData(request: Request): Promise<FormData | null> {
+export async function readFormData(
+	request: Request,
+	maxBytes: number = MAX_REQUEST_BODY_BYTES
+): Promise<FormData | null> {
 	const contentLength = Number(request.headers.get('content-length'));
-	if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BODY_BYTES) return null;
+	if (Number.isFinite(contentLength) && contentLength > maxBytes) return null;
 
 	const reader = request.body?.getReader();
 	if (!reader) return new FormData();
@@ -63,7 +69,7 @@ export async function readFormData(request: Request): Promise<FormData | null> {
 		if (done) break;
 
 		totalBytes += value.byteLength;
-		if (totalBytes > MAX_REQUEST_BODY_BYTES) {
+		if (totalBytes > maxBytes) {
 			await reader.cancel();
 			return null;
 		}
