@@ -448,7 +448,6 @@
 				aria-label={t('Close')}
 				onclick={closeEditModal}
 			></button>
-			<div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
 
 			<div
 				bind:this={modalElement}

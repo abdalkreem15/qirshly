@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import CategoryField from '#lib/components/CategoryField.svelte';
+	import { getLocalDateString } from '#lib/date.js';
 	import { getLocalization } from '#lib/i18n.js';
 
 	let {
@@ -8,7 +9,7 @@
 		defaultType
 	}: { categories: string[]; defaultType?: 'expense' | 'income' | null } = $props();
 	const { t } = getLocalization();
-	const today = new Date().toISOString().split('T')[0];
+	const today = getLocalDateString();
 
 	let title = $state('');
 	let amount = $state('');

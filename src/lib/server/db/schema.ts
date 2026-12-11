@@ -29,6 +29,10 @@ export const users = pgTable(
 		createdAt: timestamp('created_at').defaultNow().notNull()
 	},
 	(table) => [
+		// Names and emails are compared case-insensitively by the application,
+		// so enforce those uniqueness rules in the database as well.
+		uniqueIndex('users_email_lower_idx').on(sql`lower(${table.email})`),
+		uniqueIndex('users_name_lower_idx').on(sql`lower(${table.name})`),
 		check('users_base_income_nonnegative', sql`${table.baseIncome} >= 0`),
 		check('users_monthly_income_day_range', sql`${table.monthlyIncomeDay} BETWEEN 1 AND 31`)
 	]

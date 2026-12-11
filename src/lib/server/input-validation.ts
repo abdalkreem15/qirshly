@@ -42,9 +42,7 @@ export const getPasswordPolicyError = (password: string): string | null => {
 export const isValidUuid = (value: string): boolean =>
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
-export const getLocalDateString = (date: Date = new Date()): string => {
-	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-};
+export { getLocalDateString } from '#lib/date.js';
 
 export const isValidDate = (value: string): boolean =>
 	/^\d{4}-\d{2}-\d{2}$/.test(value) &&

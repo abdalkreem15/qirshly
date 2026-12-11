@@ -193,7 +193,7 @@ Make sure you have the following installed:
 
 - [Node.js](https://nodejs.org/)
 - npm
-- A PostgreSQL database (or a [Neon](https://neon.com/) database)
+- A [Neon](https://neon.com/) database or a Neon-compatible PostgreSQL HTTP endpoint (the app connects with `@neondatabase/serverless` over HTTP, not a direct TCP connection)
 
 ### 1. Clone the Repository
 
@@ -252,6 +252,14 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0003_security_hardening.sql
 
 Back up the database before applying migrations. Do not rerun the UUID migration on a database that has already been upgraded. If the unique lower-case email index fails, resolve case-duplicate emails first.
 
+Apply the case-insensitive uniqueness migration:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0004_case_insensitive_uniqueness.sql
+```
+
+This also repairs the lower-case email index from migration `0003` if a later `db:push` removed it. If either unique lower-case index fails, resolve names or emails that differ only by case first.
+
 For a migration-based workflow, generate and apply migrations instead:
 
 ```bash
@@ -304,7 +312,7 @@ qirshly is designed with user data privacy and isolation in mind:
 - Responses set `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS in production, and a SvelteKit nonce-based Content Security Policy.
 - Authenticated responses are sent with `Cache-Control: private, no-store` so financial data is not retained by shared caches or browser history.
 - Per-user quotas cap transactions (10,000), savings goals (200), budgets (200), and recurring schedules (200). CSV export is capped at 50,000 rows.
-- Security-hardening migration `drizzle/0003_security_hardening.sql` stores money as `numeric(12,2)`, adds check constraints and report indexes, and lower-cases emails with a unique index.
+- Security-hardening migration `drizzle/0003_security_hardening.sql` stores money as `numeric(12,2)`, adds check constraints and report indexes, and lower-cases emails with a unique index. Migration `drizzle/0004_case_insensitive_uniqueness.sql` enforces case-insensitive name and email uniqueness (and restores the lower-case email index if it was dropped).
 - A gitleaks pre-commit hook (`.pre-commit-config.yaml`) and CI workflow (`.github/workflows/security.yml`) scan for committed secrets. Enable **Secret scanning** and **Push protection** in the GitHub repository settings as well.
 - The same CI workflow runs a full `npm audit` on every push and weekly; dependency advisories are patched or pinned before release. Security reports are handled according to [`SECURITY.md`](./SECURITY.md).
 
