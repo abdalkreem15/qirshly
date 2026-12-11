@@ -46,6 +46,7 @@
 - Schedule weekly, monthly, or yearly transactions with optional end dates.
 - Review due occurrences and confirm each one before it is added to transaction history.
 - Pause, resume, or delete recurring schedules; monthly dates stay anchored to the original day when possible.
+- Search and filter transaction history by title, category, and type within weekly, monthly, and yearly reports.
 - Export all of your transaction history to UTF-8 CSV from Reports.
 
 ### ⚙️ Profile & Payday Settings
@@ -58,6 +59,7 @@
 
 - Mobile-first layout with stacked headers, full-width controls, compact quick actions, and overflow-safe transaction rows.
 - Budget, savings, report, recurring, and profile pages remain readable without horizontal scrolling on small screens.
+- Desktop sidebar can collapse to an icon rail and remembers the choice; the mobile drawer supports Escape, focus trapping, and RTL animation.
 
 ### 🌐 Localization & Currency
 
@@ -96,11 +98,15 @@ src/
 │   │   ├── BudgetCharts.svelte
 │   │   ├── BudgetLimits.svelte
 │   │   ├── CategoryField.svelte
+│   │   ├── MobileNav.svelte
+│   │   ├── NavIcon.svelte
 │   │   ├── SavingsGoals.svelte
+│   │   ├── SidebarNav.svelte
 │   │   ├── SummaryCards.svelte
 │   │   └── TransactionForm.svelte
 │   ├── i18n.ts
 │   ├── index.ts
+│   ├── navigation.ts
 │   └── server/
 │       ├── auth-rate-limit.ts
 │       ├── input-validation.ts
@@ -291,12 +297,8 @@ If a secret was ever committed, rotate it first: history rewriting is cleanup, n
 
 Potential features for future development:
 
-- [x] Budget limits and spending alerts.
-- [x] Export financial data to CSV.
-- [x] Improved recurring transaction management.
-- [ ] Import bank transactions from CSV with duplicate detection.
 - [ ] Forecast upcoming cash flow from recurring income and bills.
-- [ ] Search and filter transaction history.
+- [x] Search and filter transaction history.
 - [ ] Attach receipt images to transactions.
 
 ## 📄 License

@@ -2,6 +2,7 @@ import { redirect, type ServerLoad } from '@sveltejs/kit';
 import { and, desc, eq, gte, lt } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { transactions, type Transaction } from '#lib/server/db/schema.js';
+import { MAX_CATEGORY_LENGTH, MAX_TRANSACTION_TITLE_LENGTH } from '#lib/server/input-validation.js';
 
 type ReportPeriod = 'week' | 'month' | 'year';
 type CalendarReportPeriod = Exclude<ReportPeriod, 'week'>;
@@ -163,17 +164,17 @@ export const load: ServerLoad = async ({ locals, url }) => {
 		)
 		.orderBy(desc(transactions.date), desc(transactions.id));
 
-	const filteredTransactions =
+	const periodTransactions =
 		period === 'week'
 			? allTransactions.filter((item) => item.date >= weekStartKey && item.date < nextWeekStartKey)
 			: period === 'month'
 				? allTransactions.filter((item) => item.date.startsWith(`${month}-`))
 				: allTransactions.filter((item) => item.date.startsWith(`${year}-`));
 
-	const summary = summarize(filteredTransactions);
+	const summary = summarize(periodTransactions);
 
 	const categoryMap = new Map<string, number>();
-	for (const item of filteredTransactions) {
+	for (const item of periodTransactions) {
 		if (item.type === 'expense') {
 			const category = item.category || 'General';
 			categoryMap.set(category, (categoryMap.get(category) ?? 0) + item.amount);
@@ -187,10 +188,33 @@ export const load: ServerLoad = async ({ locals, url }) => {
 		.sort((a, b) => b.amount - a.amount)
 		.slice(0, 8);
 
+	// Filter options always reflect the whole period, not the current filtered view.
+	const filterCategories = Array.from(
+		new Set(periodTransactions.map((item) => item.category || 'General'))
+	).sort((a, b) => a.localeCompare(b));
+
+	const query = (url.searchParams.get('q') ?? '').trim().slice(0, MAX_TRANSACTION_TITLE_LENGTH);
+	const normalizedQuery = query.toLowerCase();
+	const requestedType = url.searchParams.get('type');
+	const type: 'all' | 'income' | 'expense' =
+		requestedType === 'income' || requestedType === 'expense' ? requestedType : 'all';
+	const requestedCategory = (url.searchParams.get('category') ?? '').trim();
+	const category = requestedCategory.length <= MAX_CATEGORY_LENGTH ? requestedCategory : '';
+
+	const matchingTransactions = periodTransactions.filter((item) => {
+		if (type !== 'all' && item.type !== type) return false;
+		if (category && item.category !== category) return false;
+		if (normalizedQuery) {
+			const haystack = `${item.title} ${item.category}`.toLowerCase();
+			if (!haystack.includes(normalizedQuery)) return false;
+		}
+		return true;
+	});
+
 	const trend: TrendPoint[] =
 		period === 'week'
 			? buildDayKeys(weekStart).map((key) => {
-					const totals = summarize(filteredTransactions.filter((item) => item.date === key));
+					const totals = summarize(periodTransactions.filter((item) => item.date === key));
 					return { key, income: totals.income, expense: totals.expense };
 				})
 			: buildMonthKeys(getTrendStart(period, reportKey)).map((key) => {
@@ -207,10 +231,10 @@ export const load: ServerLoad = async ({ locals, url }) => {
 	const requestedPage = Number(url.searchParams.get('page') ?? '1');
 	const requestedPageNumber =
 		Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-	const totalTransactions = filteredTransactions.length;
+	const totalTransactions = matchingTransactions.length;
 	const pageCount = Math.max(1, Math.ceil(totalTransactions / PAGE_SIZE));
 	const page = Math.min(requestedPageNumber, pageCount);
-	const pagedTransactions = filteredTransactions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+	const pagedTransactions = matchingTransactions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
 	return {
 		period,
@@ -226,6 +250,13 @@ export const load: ServerLoad = async ({ locals, url }) => {
 		transactions: pagedTransactions,
 		page,
 		pageCount,
-		totalTransactions
+		totalTransactions,
+		periodTransactionCount: periodTransactions.length,
+		filterCategories,
+		filters: {
+			q: query,
+			type,
+			category
+		}
 	};
 };

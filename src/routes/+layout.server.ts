@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { isLocale, LOCALE_COOKIE_NAME } from '#lib/i18n.js';
+import { SIDEBAR_COOKIE_NAME } from '#lib/navigation.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = ({ locals, url, cookies }) => {
@@ -21,6 +22,7 @@ export const load: LayoutServerLoad = ({ locals, url, cookies }) => {
 	return {
 		user: user ? { name: user.name } : null,
 		pathname: url.pathname,
-		locale: isLocale(requestedLocale) ? requestedLocale : 'en'
+		locale: isLocale(requestedLocale) ? requestedLocale : 'en',
+		sidebarCollapsed: cookies.get(SIDEBAR_COOKIE_NAME) === 'collapsed'
 	};
 };

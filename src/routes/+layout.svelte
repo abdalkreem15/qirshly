@@ -2,9 +2,11 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { enhance } from '$app/forms';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { fade, fly } from 'svelte/transition';
 	import { onMount, setContext, untrack } from 'svelte';
+	import MobileNav from '#lib/components/MobileNav.svelte';
+	import SidebarNav from '#lib/components/SidebarNav.svelte';
 	import {
 		formatCurrency as formatMoney,
 		isLocale,
@@ -13,13 +15,16 @@
 		type Locale,
 		translate
 	} from '#lib/i18n.js';
+	import { SIDEBAR_COOKIE_NAME } from '#lib/navigation.js';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
 	let user = $derived(data.user);
 	let pathname = $derived(data.pathname);
-	let mobileMenuOpen = $state(false);
 	let locale = $state<Locale>(untrack(() => data.locale));
+	let sidebarCollapsed = $state<boolean>(untrack(() => data.sidebarCollapsed));
+	let mobileMenuOpen = $state(false);
+	let headerHeight = $state(68);
 
 	const t = (text: string) => translate(locale, text);
 
@@ -31,10 +36,19 @@
 		formatCurrency: (amount: number) => formatMoney(amount, locale)
 	});
 
+	function persistCookie(name: string, value: string) {
+		const secure = location.protocol === 'https:' ? '; secure' : '';
+		document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax${secure}`;
+	}
+
 	function persistLocale(next: Locale) {
 		localStorage.setItem('qirshly-locale', next);
-		const secure = location.protocol === 'https:' ? '; secure' : '';
-		document.cookie = `${LOCALE_COOKIE_NAME}=${next}; path=/; max-age=31536000; samesite=lax${secure}`;
+		persistCookie(LOCALE_COOKIE_NAME, next);
+	}
+
+	function toggleSidebar() {
+		sidebarCollapsed = !sidebarCollapsed;
+		persistCookie(SIDEBAR_COOKIE_NAME, sidebarCollapsed ? 'collapsed' : 'expanded');
 	}
 
 	onMount(() => {
@@ -46,6 +60,10 @@
 		}
 	});
 
+	afterNavigate(() => {
+		mobileMenuOpen = false;
+	});
+
 	$effect(() => {
 		document.documentElement.lang = locale === 'ar' ? 'ar' : 'en';
 		document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
@@ -55,6 +73,8 @@
 		locale = locale === 'en' ? 'ar' : 'en';
 		persistLocale(locale);
 	}
+
+	let collapseIconFlipped = $derived((locale === 'ar') !== sidebarCollapsed);
 </script>
 
 <svelte:head>
@@ -65,268 +85,154 @@
 {#if user}
 	<div
 		dir={locale === 'ar' ? 'rtl' : 'ltr'}
-		class="app-shell min-h-screen text-slate-100 lg:grid lg:grid-cols-[260px_1fr]"
+		class="app-shell min-h-screen text-slate-100 lg:grid {sidebarCollapsed
+			? 'lg:grid-cols-[76px_1fr]'
+			: 'lg:grid-cols-[264px_1fr]'}"
 	>
 		<aside
-			class="sticky top-0 z-50 border-b border-white/7 bg-slate-950/90 px-4 py-3 shadow-2xl shadow-black/10 backdrop-blur-xl lg:h-screen lg:border-r lg:border-b-0 lg:px-5 lg:py-6"
+			bind:clientHeight={headerHeight}
+			class="sticky top-0 z-50 border-b border-white/7 bg-slate-950/90 px-4 py-3 shadow-2xl shadow-black/10 backdrop-blur-xl lg:flex lg:h-screen lg:flex-col lg:overflow-hidden lg:border-e lg:border-b-0 lg:px-3 lg:py-5"
 		>
 			<div
-				class="mx-auto max-w-6xl lg:flex lg:h-full lg:max-w-none lg:flex-col lg:items-stretch lg:justify-between"
+				class="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between lg:mx-0 lg:max-w-none {sidebarCollapsed
+					? 'lg:flex-col lg:gap-3'
+					: ''}"
 			>
-				<div class="flex items-center justify-between lg:block">
-					<a
-						href={resolve('/')}
-						class="group flex items-center gap-3"
-						aria-label={t('qirshly dashboard')}
+				<a
+					href={resolve('/')}
+					class="group flex items-center gap-3 {sidebarCollapsed ? 'lg:justify-center' : ''}"
+					aria-label={t('qirshly dashboard')}
+				>
+					<span
+						class="brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-lg font-black text-white"
 					>
-						<span
-							class="brand-mark flex h-11 w-11 items-center justify-center rounded-[14px] text-lg font-black text-white"
-						>
-							Q
-						</span>
-						<div>
-							<p class="text-lg font-bold tracking-tight text-white">qirshly</p>
-							<p class="hidden text-[11px] tracking-wide text-slate-500 lg:block">
-								{t('MONEY, MADE CLEAR')}
-							</p>
-						</div>
-					</a>
-
-					<div class="flex items-center gap-2">
-						<button
-							type="button"
-							class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
-							aria-label={locale === 'en' ? 'العربية' : 'English'}
-							onclick={toggleLocale}
-						>
-							{locale === 'en' ? 'العربية' : 'English'}
-						</button>
-						<button
-							type="button"
-							class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 hover:text-white lg:hidden"
-							aria-label={mobileMenuOpen ? t('Close navigation menu') : t('Open navigation menu')}
-							aria-controls={mobileMenuOpen ? 'mobile-navigation' : undefined}
-							aria-expanded={mobileMenuOpen}
-							onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
-						>
-							{#if mobileMenuOpen}
-								<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
-									<path
-										d="m6 6 12 12M18 6 6 18"
-										stroke="currentColor"
-										stroke-width="1.8"
-										stroke-linecap="round"
-									/>
-								</svg>
-							{:else}
-								<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
-									<path
-										d="M4 7h16M4 12h16M4 17h16"
-										stroke="currentColor"
-										stroke-width="1.8"
-										stroke-linecap="round"
-									/>
-								</svg>
-							{/if}
-						</button>
+						Q
+					</span>
+					<div class={sidebarCollapsed ? 'lg:hidden' : ''}>
+						<p class="text-lg font-bold tracking-tight text-white">qirshly</p>
+						<p class="hidden text-[11px] tracking-wide text-slate-500 lg:block">
+							{t('MONEY, MADE CLEAR')}
+						</p>
 					</div>
+				</a>
 
-					<nav class="mt-4 hidden gap-2 lg:flex lg:flex-col" aria-label={t('Main navigation')}>
-						<a
-							href={resolve('/')}
-							aria-current={pathname === '/' ? 'page' : undefined}
-							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname ===
-							'/'
-								? 'nav-active font-medium text-white'
-								: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
-						>
-							<span
-								class="grid h-7 w-7 place-items-center rounded-lg {pathname === '/'
-									? 'bg-indigo-500/15 text-indigo-300'
-									: 'border border-slate-700/70 text-slate-500'}"
-							>
-								⌂
-							</span>
-							{t('Dashboard')}
-						</a>
-						<a
-							href={resolve('/profile')}
-							aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
-							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
-								'/profile'
-							)
-								? 'nav-active font-medium text-white'
-								: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
-						>
-							<span
-								class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/profile')
-									? 'bg-indigo-500/15 text-indigo-300'
-									: 'border border-slate-700/70 text-slate-500'}"
-							>
-								◎
-							</span>
-							{t('Profile')}
-						</a>
-						<a
-							href={resolve('/reports')}
-							aria-current={pathname.startsWith('/reports') ? 'page' : undefined}
-							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
-								'/reports'
-							)
-								? 'nav-active font-medium text-white'
-								: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
-						>
-							<span
-								class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/reports')
-									? 'bg-indigo-500/15 text-indigo-300'
-									: 'border border-slate-700/70 text-slate-500'}"
-							>
-								▥
-							</span>
-							{t('Reports')}
-						</a>
-						<a
-							href={resolve('/recurring')}
-							aria-current={pathname.startsWith('/recurring') ? 'page' : undefined}
-							class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
-								'/recurring'
-							)
-								? 'nav-active font-medium text-white'
-								: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
-						>
-							<span
-								class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/recurring')
-									? 'bg-indigo-500/15 text-indigo-300'
-									: 'border border-slate-700/70 text-slate-500'}"
-							>
-								↻
-							</span>
-							{t('Recurring')}
-						</a>
-					</nav>
-				</div>
-
-				<div class="hidden items-center gap-3 lg:block">
-					<a
-						href={resolve('/profile')}
-						class="block rounded-lg px-3 py-2 text-right transition hover:bg-slate-800"
+				<div class="flex items-center gap-2 {sidebarCollapsed ? 'lg:flex-col' : ''}">
+					<button
+						type="button"
+						class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+						aria-label={locale === 'en' ? 'العربية' : 'English'}
+						onclick={toggleLocale}
 					>
-						<p class="max-w-36 truncate text-sm font-medium text-slate-200">{user.name}</p>
-						<p class="text-xs text-slate-500">{t('Account settings')}</p>
-					</a>
-
-					<form method="POST" action="/sign-out?/signOut" use:enhance>
-						<button
-							type="submit"
-							class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300"
+						<span class="lg:hidden">{locale === 'en' ? 'العربية' : 'English'}</span>
+						<span class="hidden lg:inline">
+							{sidebarCollapsed
+								? locale === 'en'
+									? 'AR'
+									: 'EN'
+								: locale === 'en'
+									? 'العربية'
+									: 'English'}
+						</span>
+					</button>
+					<button
+						type="button"
+						class="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:bg-slate-800 hover:text-white lg:flex"
+						aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+						aria-controls="sidebar-navigation"
+						aria-expanded={!sidebarCollapsed}
+						onclick={toggleSidebar}
+					>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 24 24"
+							fill="none"
+							class="h-4 w-4 transition-transform {collapseIconFlipped ? 'rotate-180' : ''}"
 						>
-							{t('Sign out')}
-						</button>
-					</form>
+							<path
+								d="M15 6 9 12l6 6"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/>
+						</svg>
+					</button>
+					<button
+						type="button"
+						class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 hover:text-white lg:hidden"
+						aria-label={mobileMenuOpen ? t('Close navigation menu') : t('Open navigation menu')}
+						aria-controls={mobileMenuOpen ? 'mobile-navigation' : undefined}
+						aria-expanded={mobileMenuOpen}
+						onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+					>
+						{#if mobileMenuOpen}
+							<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+								<path
+									d="m6 6 12 12M18 6 6 18"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+								/>
+							</svg>
+						{:else}
+							<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+								<path
+									d="M4 7h16M4 12h16M4 17h16"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+								/>
+							</svg>
+						{/if}
+					</button>
 				</div>
 			</div>
-		</aside>
 
-		{#if mobileMenuOpen}
-			<div
-				id="mobile-navigation"
-				transition:fly={{ x: -24, duration: 200 }}
-				class="fixed top-17 bottom-0 left-0 z-40 w-[calc(100%-1rem)] max-w-sm space-y-3 overflow-y-auto rounded-r-2xl border-r border-slate-700/80 bg-slate-950/95 p-4 shadow-2xl backdrop-blur-xl lg:hidden"
-			>
-				<nav class="grid gap-1" aria-label={t('Main navigation')}>
-					<a
-						href={resolve('/')}
-						aria-current={pathname === '/' ? 'page' : undefined}
-						onclick={() => (mobileMenuOpen = false)}
-						class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname === '/'
-							? 'nav-active font-medium text-white'
-							: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
+			<div id="sidebar-navigation" class="mt-6 hidden min-h-0 flex-1 overflow-y-auto lg:block">
+				<SidebarNav {pathname} collapsed={sidebarCollapsed} variant="desktop" />
+			</div>
+
+			<div class="mt-4 hidden shrink-0 border-t border-white/7 pt-4 lg:block">
+				<div class="flex items-center gap-3 {sidebarCollapsed ? 'justify-center' : ''}">
+					<span
+						class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-indigo-500/15 text-sm font-semibold text-indigo-300"
 					>
-						<span
-							class="grid h-7 w-7 place-items-center rounded-lg {pathname === '/'
-								? 'bg-indigo-500/15 text-indigo-300'
-								: 'border border-slate-700/70 text-slate-500'}"
-						>
-							⌂
-						</span>
-						{t('Dashboard')}
-					</a>
-					<a
-						href={resolve('/profile')}
-						aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
-						onclick={() => (mobileMenuOpen = false)}
-						class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
-							'/profile'
-						)
-							? 'nav-active font-medium text-white'
-							: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
-					>
-						<span
-							class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/profile')
-								? 'bg-indigo-500/15 text-indigo-300'
-								: 'border border-slate-700/70 text-slate-500'}"
-						>
-							◎
-						</span>
-						{t('Profile')}
-					</a>
-					<a
-						href={resolve('/reports')}
-						aria-current={pathname.startsWith('/reports') ? 'page' : undefined}
-						onclick={() => (mobileMenuOpen = false)}
-						class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
-							'/reports'
-						)
-							? 'nav-active font-medium text-white'
-							: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
-					>
-						<span
-							class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/reports')
-								? 'bg-indigo-500/15 text-indigo-300'
-								: 'border border-slate-700/70 text-slate-500'}"
-						>
-							▥
-						</span>
-						{t('Reports')}
-					</a>
-					<a
-						href={resolve('/recurring')}
-						aria-current={pathname.startsWith('/recurring') ? 'page' : undefined}
-						onclick={() => (mobileMenuOpen = false)}
-						class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition {pathname.startsWith(
-							'/recurring'
-						)
-							? 'nav-active font-medium text-white'
-							: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
-					>
-						<span
-							class="grid h-7 w-7 place-items-center rounded-lg {pathname.startsWith('/recurring')
-								? 'bg-indigo-500/15 text-indigo-300'
-								: 'border border-slate-700/70 text-slate-500'}"
-						>
-							↻
-						</span>
-						{t('Recurring')}
-					</a>
-				</nav>
-				<p class="px-3 text-sm text-slate-400">{user.name}</p>
-				<form method="POST" action="/sign-out?/signOut" use:enhance>
+						{user.name.charAt(0).toUpperCase()}
+					</span>
+					<div class={sidebarCollapsed ? 'hidden' : 'min-w-0'}>
+						<p class="truncate text-sm font-medium text-slate-200">{user.name}</p>
+						<p class="text-xs text-slate-500">{t('Account settings')}</p>
+					</div>
+				</div>
+
+				<form method="POST" action="/sign-out?/signOut" use:enhance class="mt-3">
 					<button
 						type="submit"
-						class="w-full cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-left text-sm text-slate-300 transition hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300"
+						aria-label={sidebarCollapsed ? t('Sign out') : undefined}
+						class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300"
 					>
-						{t('Sign out')}
+						<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4">
+							<path
+								d="M15 12H4m0 0 3.5-3.5M4 12l3.5 3.5M14 5h5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-5"
+								stroke="currentColor"
+								stroke-width="1.7"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/>
+						</svg>
+						<span class={sidebarCollapsed ? 'sr-only' : ''}>{t('Sign out')}</span>
 					</button>
 				</form>
 			</div>
-			<button
-				type="button"
-				aria-label={t('Close navigation menu')}
-				transition:fade={{ duration: 150 }}
-				class="fixed top-17 right-0 bottom-0 left-0 z-30 cursor-default bg-black/55 lg:hidden"
-				onclick={() => (mobileMenuOpen = false)}
-			></button>
-		{/if}
+		</aside>
+
+		<MobileNav
+			open={mobileMenuOpen}
+			{pathname}
+			userName={user.name}
+			{headerHeight}
+			onClose={() => (mobileMenuOpen = false)}
+		/>
 
 		<main class="min-h-screen min-w-0 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
 			<div class="mx-auto max-w-6xl">

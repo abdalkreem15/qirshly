@@ -32,6 +32,13 @@
 		page: number;
 		pageCount: number;
 		totalTransactions: number;
+		periodTransactionCount: number;
+		filterCategories: string[];
+		filters: {
+			q: string;
+			type: 'all' | 'income' | 'expense';
+			category: string;
+		};
 	}
 
 	let { data }: { data: ReportData } = $props();
@@ -98,14 +105,33 @@
 	const formatTransactionDate = (date: string) =>
 		transactionDateFormatter.format(new Date(`${date}T00:00:00Z`));
 
-	const reportHref = (page: number) => {
-		const params = [`period=${data.period}`];
-		if (data.period === 'week') params.push(`week=${encodeURIComponent(data.week)}`);
-		else if (data.period === 'month') params.push(`month=${encodeURIComponent(data.month)}`);
-		else params.push(`year=${encodeURIComponent(data.year)}`);
-		params.push(`page=${page}`);
-		return resolve(`/reports?${params.join('&')}`);
+	const filterParams = () => {
+		const params: string[] = [];
+		if (data.filters.q) params.push(`q=${encodeURIComponent(data.filters.q)}`);
+		if (data.filters.type !== 'all') params.push(`type=${data.filters.type}`);
+		if (data.filters.category) params.push(`category=${encodeURIComponent(data.filters.category)}`);
+		return params;
 	};
+
+	const scopeParams = (period: ReportData['period'] = data.period) => {
+		const params = [`period=${period}`];
+		if (period === 'week') params.push(`week=${encodeURIComponent(data.week)}`);
+		else if (period === 'month') params.push(`month=${encodeURIComponent(data.month)}`);
+		else params.push(`year=${encodeURIComponent(data.year)}`);
+		return params;
+	};
+
+	const reportHref = (page: number) =>
+		resolve(`/reports?${[...scopeParams(), ...filterParams(), `page=${page}`].join('&')}`);
+
+	const periodHref = (period: ReportData['period']) =>
+		resolve(`/reports?${[...scopeParams(period), ...filterParams()].join('&')}`);
+
+	const clearFiltersHref = resolve(`/reports?${scopeParams().join('&')}`);
+
+	let hasFilters = $derived(
+		data.filters.q.length > 0 || data.filters.type !== 'all' || data.filters.category.length > 0
+	);
 </script>
 
 <div class="space-y-6">
@@ -127,7 +153,7 @@
 				class="flex w-full items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1 sm:w-auto"
 			>
 				<a
-					href={resolve(`/reports?period=week&week=${data.week}`)}
+					href={periodHref('week')}
 					class="flex-1 rounded-lg px-3 py-2 text-center text-sm transition sm:flex-none {data.period ===
 					'week'
 						? 'bg-indigo-600 text-white'
@@ -136,7 +162,7 @@
 					{t('Weekly')}
 				</a>
 				<a
-					href={resolve(`/reports?period=month&month=${data.month}`)}
+					href={periodHref('month')}
 					class="flex-1 rounded-lg px-3 py-2 text-center text-sm transition sm:flex-none {data.period ===
 					'month'
 						? 'bg-indigo-600 text-white'
@@ -145,7 +171,7 @@
 					{t('Monthly')}
 				</a>
 				<a
-					href={resolve(`/reports?period=year&year=${data.year}`)}
+					href={periodHref('year')}
 					class="flex-1 rounded-lg px-3 py-2 text-center text-sm transition sm:flex-none {data.period ===
 					'year'
 						? 'bg-indigo-600 text-white'
@@ -169,6 +195,15 @@
 		action={resolve('/reports')}
 	>
 		<input type="hidden" name="period" value={data.period} />
+		{#if data.filters.q}
+			<input type="hidden" name="q" value={data.filters.q} />
+		{/if}
+		{#if data.filters.type !== 'all'}
+			<input type="hidden" name="type" value={data.filters.type} />
+		{/if}
+		{#if data.filters.category}
+			<input type="hidden" name="category" value={data.filters.category} />
+		{/if}
 		{#if data.period === 'week'}
 			<label class="w-full space-y-1.5 text-xs font-medium text-slate-400 sm:w-auto">
 				<span>{t('Report week')}</span>
@@ -323,17 +358,97 @@
 		id="transactions"
 		class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5"
 	>
-		<div class="mb-2 flex items-center justify-between">
+		<div class="mb-2 flex items-center justify-between gap-3">
 			<h2 class="text-lg font-semibold text-slate-100">{t('Report transactions')}</h2>
-			<span class="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
-				{data.totalTransactions}
+			<span class="shrink-0 rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
+				{#if hasFilters}
+					{data.totalTransactions} / {data.periodTransactionCount}
+				{:else}
+					{data.totalTransactions}
+				{/if}
 				{t('transactions')}
 			</span>
 		</div>
 
+		<form
+			method="GET"
+			action={resolve('/reports')}
+			class="mb-4 flex flex-col gap-3 border-b border-slate-800 pb-4 sm:flex-row sm:flex-wrap sm:items-end"
+		>
+			<input type="hidden" name="period" value={data.period} />
+			{#if data.period === 'week'}
+				<input type="hidden" name="week" value={data.week} />
+			{:else if data.period === 'month'}
+				<input type="hidden" name="month" value={data.month} />
+			{:else}
+				<input type="hidden" name="year" value={data.year} />
+			{/if}
+
+			<label class="w-full space-y-1.5 text-xs font-medium text-slate-400 sm:min-w-0 sm:flex-1">
+				<span>{t('Search transactions')}</span>
+				<input
+					type="search"
+					name="q"
+					value={data.filters.q}
+					maxlength="120"
+					placeholder={t('Search by title or category')}
+					class="block w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-indigo-500"
+				/>
+			</label>
+
+			<label class="w-full space-y-1.5 text-xs font-medium text-slate-400 sm:w-auto">
+				<span>{t('Type')}</span>
+				<select
+					name="type"
+					class="block w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500 sm:w-40"
+				>
+					<option value="all" selected={data.filters.type === 'all'}>{t('All types')}</option>
+					<option value="income" selected={data.filters.type === 'income'}>{t('Income')}</option>
+					<option value="expense" selected={data.filters.type === 'expense'}>{t('Expense')}</option>
+				</select>
+			</label>
+
+			<label class="w-full space-y-1.5 text-xs font-medium text-slate-400 sm:w-auto">
+				<span>{t('Category')}</span>
+				<select
+					name="category"
+					class="block w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500 sm:w-48"
+				>
+					<option value="" selected={!data.filters.category}>{t('All categories')}</option>
+					{#if data.filters.category && !data.filterCategories.includes(data.filters.category)}
+						<option value={data.filters.category} selected>{t(data.filters.category)}</option>
+					{/if}
+					{#each data.filterCategories as category (category)}
+						<option value={category} selected={data.filters.category === category}>
+							{t(category)}
+						</option>
+					{/each}
+				</select>
+			</label>
+
+			<div class="flex w-full gap-2 sm:w-auto">
+				<button
+					type="submit"
+					class="flex-1 cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 sm:flex-none"
+				>
+					{t('Apply filters')}
+				</button>
+				{#if hasFilters}
+					<a
+						href={clearFiltersHref}
+						class="cursor-pointer rounded-lg border border-slate-700 bg-slate-900/70 px-4 py-2 text-center text-sm font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
+					>
+						{t('Clear')}
+					</a>
+				{/if}
+			</div>
+		</form>
+
 		{#if data.transactions.length === 0}
-			<p class="flex min-h-40 items-center justify-center text-sm text-slate-500">
-				{t('No transactions found for this period.')}
+			<p class="flex min-h-40 items-center justify-center px-4 text-center text-sm text-slate-500">
+				{hasFilters
+					? t('No transactions match your filters.')
+					: t('No transactions found for this period.')}
 			</p>
 		{:else}
 			<div class="divide-y divide-slate-800">
