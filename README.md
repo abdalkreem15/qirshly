@@ -2,6 +2,10 @@
 
 **qirshly** is a personal finance and budget tracking web application built with SvelteKit, TypeScript, and PostgreSQL. It helps users take control of their finances by tracking income and expenses, attaching receipt images, visualizing spending habits, managing savings goals, and configuring monthly income and payday settings. The interface is responsive from small phones through desktop screens.
 
+## 📌 Project Status
+
+qirshly is in maintenance mode for now. New features are paused; only bug fixes, accessibility and visual polish, and dependency updates are being made.
+
 ## ✨ Features
 
 ### 🔐 Authentication & Security
