@@ -1,13 +1,16 @@
 import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
 import { db } from '#lib/server/db/index.js';
-import { users } from '#lib/server/db/schema.js';
+import { transactions, users } from '#lib/server/db/schema.js';
 import { hashPassword, createSessionCookie } from '#lib/server/db/auth.js';
 import { sql } from 'drizzle-orm';
 import { checkAuthRateLimit } from '#lib/server/auth-rate-limit.js';
 import { isUniqueViolation } from '#lib/server/db/errors.js';
+import { getBaseIncomePostDate } from '#lib/base-income.js';
+import { markBaseIncomeMonthPosted } from '#lib/server/base-income.js';
 import {
 	MAX_FINANCIAL_AMOUNT,
 	MAX_NAME_LENGTH,
+	getLocalDateString,
 	getPasswordPolicyError,
 	isValidEmail,
 	normalizeEmail,
@@ -38,6 +41,8 @@ export const actions = {
 		const baseIncomeValue = getFormString(data, 'baseIncome');
 		const baseIncome = Number(baseIncomeValue);
 		const monthlyIncomeDay = Number(data.get('monthlyIncomeDay'));
+		const currentBalanceValue = getFormString(data, 'currentBalance').trim();
+		const currentBalance = currentBalanceValue === '' ? 0 : Number(currentBalanceValue);
 
 		if (name.length < 2 || name.length > MAX_NAME_LENGTH) {
 			return fail(400, {
@@ -69,6 +74,19 @@ export const actions = {
 		if (!Number.isInteger(monthlyIncomeDay) || monthlyIncomeDay < 1 || monthlyIncomeDay > 31) {
 			return fail(400, {
 				error: 'Monthly income day must be between 1 and 31.',
+				name,
+				email,
+				baseIncome
+			});
+		}
+		if (
+			currentBalanceValue !== '' &&
+			(!Number.isFinite(currentBalance) ||
+				currentBalance < 0 ||
+				currentBalance > MAX_FINANCIAL_AMOUNT)
+		) {
+			return fail(400, {
+				error: 'Current balance must be a non-negative number.',
 				name,
 				email,
 				baseIncome
@@ -121,6 +139,28 @@ export const actions = {
 
 		if (!createdUserId) {
 			return fail(400, { error: 'That name or email is already in use.', name, email });
+		}
+
+		const today = getLocalDateString();
+		const month = today.slice(0, 7);
+
+		if (currentBalance > 0) {
+			await db.insert(transactions).values({
+				userId: createdUserId,
+				title: 'Starting balance',
+				amount: currentBalance,
+				type: 'income',
+				category: 'General',
+				date: today
+			});
+		}
+
+		// An account's first month is recorded manually through the starting
+		// balance when its payday has already passed. If sign-up happens on the
+		// payday with a starting balance, assume that balance includes it.
+		const payday = getBaseIncomePostDate(month, monthlyIncomeDay);
+		if (baseIncome > 0 && (payday < today || (payday === today && currentBalance > 0))) {
+			await markBaseIncomeMonthPosted(createdUserId, month);
 		}
 
 		await createSessionCookie(cookies, createdUserId);

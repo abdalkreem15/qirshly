@@ -3,6 +3,7 @@ import { db } from '#lib/server/db/index.js';
 import { users } from '#lib/server/db/schema.js';
 import { and, eq, or, sql } from 'drizzle-orm';
 import { isUniqueViolation } from '#lib/server/db/errors.js';
+import { markBaseIncomePostedIfPassed } from '#lib/server/base-income.js';
 import {
 	MAX_FINANCIAL_AMOUNT,
 	MAX_NAME_LENGTH,
@@ -118,6 +119,16 @@ export const actions = {
 				});
 			}
 			throw error;
+		}
+
+		// When base income is first enabled after this month's payday, don't
+		// post it retroactively. The user can add that income manually.
+		if (locals.user.baseIncome <= 0 && baseIncome > 0) {
+			await markBaseIncomePostedIfPassed({
+				userId: locals.user.id,
+				baseIncome,
+				monthlyIncomeDay
+			});
 		}
 
 		return {

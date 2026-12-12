@@ -229,6 +229,11 @@ const arabicTranslations: Record<string, string> = {
 	Email: 'البريد الإلكتروني',
 	'Base income': 'الدخل الأساسي',
 	'Monthly income day (1–31)': 'يوم الدخل الشهري (1–31)',
+	'Current balance': 'الرصيد الحالي',
+	'Base income is added automatically each month on the day you choose.':
+		'يُضاف الدخل الأساسي تلقائيًا كل شهر في اليوم الذي تختاره.',
+	'Record what you already have. If this month’s payday has passed, include that income here.':
+		'سجّل ما لديك الآن. إذا مضى يوم الدخل لهذا الشهر، فأضف ذلك الدخل هنا.',
 	'Save changes': 'حفظ التغييرات',
 	'Personal finance, simplified': 'إدارة مالية شخصية ببساطة',
 	'Know where every qirsh goes.': 'اعرف أين يذهب كل قرش.',
@@ -333,6 +338,7 @@ const arabicTranslations: Record<string, string> = {
 	'Please provide a valid email address.': 'يرجى إدخال عنوان بريد إلكتروني صالح.',
 	'Base income must be a positive number.': 'يجب أن يكون الدخل الأساسي رقمًا موجبًا.',
 	'Base income must be a non-negative number.': 'يجب ألا يكون الدخل الأساسي رقمًا سالبًا.',
+	'Current balance must be a non-negative number.': 'يجب ألا يكون الرصيد الحالي رقمًا سالبًا.',
 	'Monthly income day must be between 1 and 31.': 'يجب أن يكون يوم الدخل الشهري بين 1 و31.',
 	'Email is already registered by another account.': 'هذا البريد الإلكتروني مسجل في حساب آخر.',
 	'Name must be between 2 and 32 characters.': 'يجب أن يتراوح الاسم بين حرفين و32 حرفًا.',

@@ -155,6 +155,10 @@
 			</div>
 		</div>
 
+		<p class="text-xs leading-relaxed text-slate-500">
+			{t('Base income is added automatically each month on the day you choose.')}
+		</p>
+
 		<button
 			type="submit"
 			class="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"

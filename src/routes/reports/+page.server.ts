@@ -2,6 +2,7 @@ import { redirect, type ServerLoad } from '@sveltejs/kit';
 import { and, desc, eq, gte, lt } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { transactions, type Transaction } from '#lib/server/db/schema.js';
+import { ensureBaseIncomePosted } from '#lib/server/base-income.js';
 import { MAX_CATEGORY_LENGTH, MAX_TRANSACTION_TITLE_LENGTH } from '#lib/server/input-validation.js';
 
 type ReportPeriod = 'week' | 'month' | 'year';
@@ -117,6 +118,12 @@ export const load: ServerLoad = async ({ locals, url }) => {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/sign-in');
 	}
+
+	await ensureBaseIncomePosted({
+		userId: locals.user.id,
+		baseIncome: locals.user.baseIncome,
+		monthlyIncomeDay: locals.user.monthlyIncomeDay
+	});
 
 	const rawPeriod = url.searchParams.get('period');
 	const period: ReportPeriod = rawPeriod === 'year' || rawPeriod === 'week' ? rawPeriod : 'month';

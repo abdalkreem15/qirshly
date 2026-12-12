@@ -9,7 +9,8 @@ import {
 	index,
 	uniqueIndex,
 	numeric,
-	check
+	check,
+	primaryKey
 } from 'drizzle-orm/pg-core';
 
 export type TransactionType = 'income' | 'expense';
@@ -35,6 +36,23 @@ export const users = pgTable(
 		uniqueIndex('users_name_lower_idx').on(sql`lower(${table.name})`),
 		check('users_base_income_nonnegative', sql`${table.baseIncome} >= 0`),
 		check('users_monthly_income_day_range', sql`${table.monthlyIncomeDay} BETWEEN 1 AND 31`)
+	]
+);
+
+export const baseIncomePostings = pgTable(
+	'base_income_postings',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		month: text('month').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+	},
+	(table) => [
+		// One row per user and month acts as an idempotency ledger, so a month's
+		// base income is posted at most once even with concurrent requests.
+		primaryKey({ columns: [table.userId, table.month] }),
+		check('base_income_postings_month_format', sql`${table.month} ~ '^\\d{4}-(0[1-9]|1[0-2])$'`)
 	]
 );
 
@@ -186,6 +204,7 @@ export const sessions = pgTable(
 );
 
 export type User = typeof users.$inferSelect;
+export type BaseIncomePosting = typeof baseIncomePostings.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type TransactionReceipt = typeof transactionReceipts.$inferSelect;
 export type SavingsGoal = typeof savingsGoals.$inferSelect;

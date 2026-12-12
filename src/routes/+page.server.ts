@@ -9,6 +9,7 @@ import {
 import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
 import { and, desc, eq, getTableColumns, gte, lt, sql } from 'drizzle-orm';
 import { MAX_RECEIPT_STORAGE_BYTES_PER_USER } from '#lib/receipts.js';
+import { ensureBaseIncomePosted } from '#lib/server/base-income.js';
 import { readReceiptUpload } from '#lib/server/receipts.js';
 import {
 	MAX_BUDGET_CATEGORY_LENGTH,
@@ -68,6 +69,12 @@ export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; ur
 	}
 
 	const userId = locals.user.id;
+
+	await ensureBaseIncomePosted({
+		userId,
+		baseIncome: locals.user.baseIncome,
+		monthlyIncomeDay: locals.user.monthlyIncomeDay
+	});
 
 	const requestedMonth = url.searchParams.get('month') ?? getLocalDateString().slice(0, 7);
 	const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)

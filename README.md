@@ -24,6 +24,16 @@ qirshly is in maintenance mode for now. New features are paused; only bug fixes,
 - View total income, expenses, and net balance.
 - Review transaction history.
 
+### 💵 Monthly Base Income
+
+- Save a monthly base income and payday (1–31) in your profile.
+- qirshly records that month's income automatically on the chosen payday, dated that day.
+- The daily scheduled job posts income for everyone, even if you never sign in that day.
+- If a run is missed (for example, the app was offline around the payday), the next visit or job run adds it, still dated on the payday.
+- Short months clamp to their last day, so a payday of 31 posts on 28 February (29 in leap years) or 30 April.
+- Each month is posted at most once. Deleting the generated transaction does not make it reappear.
+- At sign-up you can optionally enter your current balance. It is recorded as a one-time **Starting balance** income transaction. If you sign up after this month's payday, that balance is the only first-month income recorded and automatic posting starts with the next payday; existing accounts can add the same thing manually as a transaction.
+
 ### 🧾 Receipt Attachments
 
 - Attach a JPEG, PNG, WebP, or GIF receipt to any transaction from the dashboard.
@@ -77,7 +87,7 @@ qirshly is in maintenance mode for now. New features are paused; only bug fixes,
 ### ⚙️ Profile & Payday Settings
 
 - Update display name and email address.
-- Save a monthly base income and payday (1–31) as profile preferences; these values are not posted automatically as transactions.
+- Save a monthly base income and payday (1–31); qirshly posts that income automatically on the chosen day.
 - Manage personal financial preferences.
 
 ### 📱 Responsive Design
@@ -121,6 +131,7 @@ src/
 ├── lib/
 │   ├── assets/
 │   │   └── favicon.svg
+│   ├── base-income.ts
 │   ├── components/
 │   │   ├── BudgetCharts.svelte
 │   │   ├── BudgetLimits.svelte
@@ -140,6 +151,7 @@ src/
 │   ├── recurring.ts
 │   └── server/
 │       ├── auth-rate-limit.ts
+│       ├── base-income.ts
 │       ├── csv.ts
 │       ├── import-dedupe.ts
 │       ├── input-validation.ts
@@ -156,6 +168,10 @@ src/
     ├── +page.server.ts
     ├── +page.svelte
     ├── layout.css
+    ├── api/
+    │   └── cron/
+    │       └── base-income/
+    │           └── +server.ts
     ├── import/
     │   ├── +page.server.ts
     │   └── +page.svelte
@@ -186,28 +202,31 @@ src/
 
 ### Key Files
 
-| File                                      | Description                                                                                                                        |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `src/hooks.server.ts`                     | Validates sessions, attaches authenticated users to `locals`, and applies the saved language/direction to server-rendered HTML.    |
-| `src/lib/server/db/auth.ts`               | Handles password hashing, session creation, validation, and rotation.                                                              |
-| `src/lib/server/db/index.ts`              | Initializes the Neon PostgreSQL connection and Drizzle client.                                                                     |
-| `src/lib/server/db/schema.ts`             | Defines users, transactions, transaction receipts, budgets, savings goals, recurring transactions, sessions, and auth rate limits. |
-| `src/lib/server/auth-rate-limit.ts`       | Provides database-backed per-IP and per-IP/account authentication rate limits.                                                     |
-| `src/lib/server/input-validation.ts`      | Centralizes request-size limits, field length limits, and date/UUID validation.                                                    |
-| `src/lib/server/csv.ts`                   | Parses and normalizes imported CSV rows, including English/Arabic headers, date formats, and amount formats.                       |
-| `src/lib/server/import-dedupe.ts`         | Computes transaction fingerprints and splits imported rows into new and duplicate batches.                                         |
-| `src/routes/import/`                      | Provides the CSV upload page, dry-run preview, duplicate detection, and import result summary.                                     |
-| `src/routes/+page.server.ts`              | Loads dashboard data and handles transaction, receipt, budget, and savings goal actions.                                           |
-| `src/routes/+page.svelte`                 | Renders the main financial dashboard.                                                                                              |
-| `src/routes/recurring/`                   | Creates and manages recurring schedules, due confirmations, pause/resume, and deletion.                                            |
-| `src/routes/reports/`                     | Loads and renders weekly, monthly, and yearly reports, plus UTF-8 CSV export.                                                      |
-| `src/lib/components/CategoryField.svelte` | Provides reusable and custom transaction category choices.                                                                         |
-| `src/lib/components/ReceiptField.svelte`  | Renders the receipt picker, browser-side preview, and remove control used by the add and edit forms.                               |
-| `src/lib/receipts.ts`                     | Defines receipt limits and compresses large receipt images in the browser before upload.                                           |
-| `src/lib/server/receipts.ts`              | Validates receipt signatures, sanitizes filenames, and encodes verified image bytes for storage.                                   |
-| `src/routes/transactions/[id]/receipt/`   | Streams a receipt image to its authenticated owner with private, no-store headers.                                                 |
-| `src/lib/recurring.ts`                    | Computes recurring occurrence dates and projects upcoming cash flow from active schedules.                                         |
-| `src/lib/i18n.ts`                         | Provides English/Arabic translations, locale-cookie helpers, and EGP currency formatting.                                          |
+| File                                      | Description                                                                                                                                              |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/hooks.server.ts`                     | Validates sessions, attaches authenticated users to `locals`, and applies the saved language/direction to server-rendered HTML.                          |
+| `src/lib/server/db/auth.ts`               | Handles password hashing, session creation, validation, and rotation.                                                                                    |
+| `src/lib/server/db/index.ts`              | Initializes the Neon PostgreSQL connection and Drizzle client.                                                                                           |
+| `src/lib/server/db/schema.ts`             | Defines users, transactions, transaction receipts, base income postings, budgets, savings goals, recurring transactions, sessions, and auth rate limits. |
+| `src/lib/server/auth-rate-limit.ts`       | Provides database-backed per-IP and per-IP/account authentication rate limits.                                                                           |
+| `src/lib/server/input-validation.ts`      | Centralizes request-size limits, field length limits, and date/UUID validation.                                                                          |
+| `src/lib/server/csv.ts`                   | Parses and normalizes imported CSV rows, including English/Arabic headers, date formats, and amount formats.                                             |
+| `src/lib/server/import-dedupe.ts`         | Computes transaction fingerprints and splits imported rows into new and duplicate batches.                                                               |
+| `src/routes/import/`                      | Provides the CSV upload page, dry-run preview, duplicate detection, and import result summary.                                                           |
+| `src/routes/+page.server.ts`              | Loads dashboard data and handles transaction, receipt, budget, and savings goal actions.                                                                 |
+| `src/routes/+page.svelte`                 | Renders the main financial dashboard.                                                                                                                    |
+| `src/routes/recurring/`                   | Creates and manages recurring schedules, due confirmations, pause/resume, and deletion.                                                                  |
+| `src/routes/reports/`                     | Loads and renders weekly, monthly, and yearly reports, plus UTF-8 CSV export.                                                                            |
+| `src/lib/components/CategoryField.svelte` | Provides reusable and custom transaction category choices.                                                                                               |
+| `src/lib/components/ReceiptField.svelte`  | Renders the receipt picker, browser-side preview, and remove control used by the add and edit forms.                                                     |
+| `src/lib/receipts.ts`                     | Defines receipt limits and compresses large receipt images in the browser before upload.                                                                 |
+| `src/lib/server/receipts.ts`              | Validates receipt signatures, sanitizes filenames, and encodes verified image bytes for storage.                                                         |
+| `src/routes/transactions/[id]/receipt/`   | Streams a receipt image to its authenticated owner with private, no-store headers.                                                                       |
+| `src/lib/recurring.ts`                    | Computes recurring occurrence dates and projects upcoming cash flow from active schedules.                                                               |
+| `src/lib/base-income.ts`                  | Computes the monthly base income posting date, including last-day clamping for short months.                                                             |
+| `src/lib/server/base-income.ts`           | Posts base income once its payday has arrived, once per user and month, both for a single signed-in user and for every user from the daily job.          |
+| `src/routes/api/cron/base-income/`        | Daily scheduled endpoint that posts base income for all users whose payday is today.                                                                     |
+| `src/lib/i18n.ts`                         | Provides English/Arabic translations, locale-cookie helpers, and EGP currency formatting.                                                                |
 
 ## 🚀 Getting Started
 
@@ -238,12 +257,15 @@ npm install
 
 ### 3. Configure Environment Variables
 
-Copy `.env.example` to `.env` in the project root, set your database URL, and set `AUTH_SECRET` to a strong random value of at least 32 bytes. Generate one with `openssl rand -base64 32`.
+Copy `.env.example` to `.env` in the project root, set your database URL, and set `AUTH_SECRET` to a strong random value of at least 32 bytes. Generate one with `openssl rand -base64 32`. Set `CRON_SECRET` to another strong random value so only your scheduler can trigger the base-income endpoint.
 
 ```env
 DATABASE_URL="postgresql://username:password@host/database"
 AUTH_SECRET="paste-a-generated-secret-here"
+CRON_SECRET="paste-another-generated-secret-here"
 ```
+
+On Vercel, the included `vercel.json` schedules `GET /api/cron/base-income` once a day. Vercel sends your `CRON_SECRET` automatically as a bearer token. On other hosts, call the same endpoint daily from your own scheduler with an `Authorization: Bearer $CRON_SECRET` header. Leaving `CRON_SECRET` empty disables the endpoint outside development; the dashboard and reports still post base income when opened on or after the payday.
 
 **Important:** Never commit your `.env` file or expose database credentials and session secrets in your repository.
 If an earlier deployment ever used a built-in or otherwise exposed session secret, replace it immediately; doing so invalidates existing sessions.
@@ -296,6 +318,14 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0005_transaction_receipts.sql
 
 This adds the `transaction_receipts` table, which stores optional receipt images separately from transaction rows so list and report queries stay lightweight.
 
+Apply the base-income postings migration:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0006_base_income_postings.sql
+```
+
+This adds the `base_income_postings` ledger, which makes automatic monthly income idempotent so the scheduled job and an in-app visit can never post the same month twice.
+
 For a migration-based workflow, generate and apply migrations instead:
 
 ```bash
@@ -317,21 +347,21 @@ http://localhost:5173
 
 ## 📜 Available Scripts
 
-| Command               | Description                                                                    |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `npm run dev`         | Starts the development server.                                                 |
-| `npm run build`       | Builds the application for production.                                         |
-| `npm run preview`     | Previews the production build locally.                                         |
-| `npm run prepare`     | Syncs SvelteKit-generated types and files.                                     |
-| `npm run check`       | Runs Svelte and TypeScript checks.                                             |
-| `npm run check:watch` | Runs Svelte and TypeScript checks in watch mode.                               |
-| `npm run lint`        | Checks formatting and lint rules.                                              |
-| `npm run test`        | Runs unit tests for CSV, duplicates, dates, recurring forecasts, and receipts. |
-| `npm run format`      | Formats project files.                                                         |
-| `npm run db:push`     | Applies the schema directly to the database.                                   |
-| `npm run db:generate` | Generates database migration files.                                            |
-| `npm run db:migrate`  | Applies generated database migrations.                                         |
-| `npm run db:studio`   | Opens Drizzle Studio.                                                          |
+| Command               | Description                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `npm run dev`         | Starts the development server.                                                                    |
+| `npm run build`       | Builds the application for production.                                                            |
+| `npm run preview`     | Previews the production build locally.                                                            |
+| `npm run prepare`     | Syncs SvelteKit-generated types and files.                                                        |
+| `npm run check`       | Runs Svelte and TypeScript checks.                                                                |
+| `npm run check:watch` | Runs Svelte and TypeScript checks in watch mode.                                                  |
+| `npm run lint`        | Checks formatting and lint rules.                                                                 |
+| `npm run test`        | Runs unit tests for CSV, duplicates, dates, recurring forecasts, receipts, and base income dates. |
+| `npm run format`      | Formats project files.                                                                            |
+| `npm run db:push`     | Applies the schema directly to the database.                                                      |
+| `npm run db:generate` | Generates database migration files.                                                               |
+| `npm run db:migrate`  | Applies generated database migrations.                                                            |
+| `npm run db:studio`   | Opens Drizzle Studio.                                                                             |
 
 ## 🔒 Security & Data Privacy
 

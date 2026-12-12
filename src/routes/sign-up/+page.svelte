@@ -17,6 +17,7 @@
 	let password = $state('');
 	let baseIncome = $state('0');
 	let monthlyIncomeDay = $state('1');
+	let currentBalance = $state('');
 </script>
 
 <div class="flex min-h-[calc(100vh-88px)] items-center justify-center py-8">
@@ -117,6 +118,33 @@
 						class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none"
 					/>
 				</div>
+			</div>
+
+			<p class="-mt-2 text-xs leading-relaxed text-slate-500">
+				{t('Base income is added automatically each month on the day you choose.')}
+			</p>
+
+			<div>
+				<label for="signup-current-balance" class="mb-1 block text-sm text-slate-300">
+					{t('Current balance')}
+					<span class="text-xs font-normal text-slate-500">({t('Optional')})</span>
+				</label>
+				<input
+					id="signup-current-balance"
+					type="number"
+					name="currentBalance"
+					bind:value={currentBalance}
+					min="0"
+					max="1000000000"
+					step="0.01"
+					placeholder="0.00"
+					class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none"
+				/>
+				<p class="mt-1 text-xs leading-relaxed text-slate-500">
+					{t(
+						'Record what you already have. If this month’s payday has passed, include that income here.'
+					)}
+				</p>
 			</div>
 
 			<button
