@@ -8,12 +8,16 @@
 	import BudgetCharts from '#lib/components/BudgetCharts.svelte';
 	import SavingsGoals from '#lib/components/SavingsGoals.svelte';
 	import BudgetLimits from '#lib/components/BudgetLimits.svelte';
+	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import { getLocalization } from '#lib/i18n.js';
+	import type { ReceiptSummary } from '#lib/receipts.js';
 	import type { SavingsGoal, Transaction } from '#lib/server/db/schema.js';
+
+	type TransactionWithReceipt = Transaction & { receipt: ReceiptSummary | null };
 
 	interface PageData {
 		month: string;
-		transactions: Transaction[];
+		transactions: TransactionWithReceipt[];
 		summary: {
 			totalIncome: number;
 			totalExpense: number;
@@ -83,11 +87,13 @@
 	let editingCreatingCategory = $state(false);
 	let editingNewCategory = $state('');
 	let editingDate = $state('');
+	let editingReceipt = $state<ReceiptSummary | null>(null);
+	let editingReceiptProcessing = $state(false);
 
 	let modalElement = $state<HTMLDivElement | undefined>(undefined);
 	let previousFocus: HTMLElement | null = null;
 
-	function startEditing(transaction: Transaction) {
+	function startEditing(transaction: TransactionWithReceipt) {
 		previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
 		editingTransactionId = transaction.id;
@@ -98,6 +104,8 @@
 		editingCreatingCategory = false;
 		editingNewCategory = '';
 		editingDate = transaction.date;
+		editingReceipt = transaction.receipt;
+		editingReceiptProcessing = false;
 	}
 
 	function closeEditModal() {
@@ -394,9 +402,34 @@
 										{tx.title}
 									</p>
 
-									<p class="truncate text-xs text-slate-400">
-										{t(tx.category)} • {formatTransactionDate(tx.date)}
-									</p>
+									<div
+										class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400"
+									>
+										<span class="truncate">
+											{t(tx.category)} • {formatTransactionDate(tx.date)}
+										</span>
+
+										{#if tx.receipt}
+											<a
+												href={resolve('/transactions/[id]/receipt', { id: tx.id })}
+												target="_blank"
+												rel="noreferrer"
+												aria-label={`${t('View receipt')}: ${tx.title}`}
+												class="inline-flex shrink-0 items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-medium text-indigo-300 transition hover:border-indigo-400/50 hover:bg-indigo-500/20 hover:text-indigo-200"
+											>
+												<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-3 w-3">
+													<path
+														d="M21 12.5 12.5 21a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"
+														stroke="currentColor"
+														stroke-width="1.7"
+														stroke-linecap="round"
+														stroke-linejoin="round"
+													/>
+												</svg>
+												{t('Receipt')}
+											</a>
+										{/if}
+									</div>
 								</div>
 							</div>
 
@@ -499,6 +532,7 @@
 				<form
 					method="POST"
 					action="?/updateTransaction"
+					enctype="multipart/form-data"
 					use:enhance={() => {
 						return async ({ result, update }) => {
 							if (result.type === 'success') {
@@ -574,6 +608,12 @@
 						</label>
 					</div>
 
+					<ReceiptField
+						existingReceipt={editingReceipt}
+						transactionId={editingTransactionId}
+						bind:processing={editingReceiptProcessing}
+					/>
+
 					<div class="flex justify-end gap-2">
 						<button
 							type="button"
@@ -585,9 +625,10 @@
 
 						<button
 							type="submit"
-							class="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+							disabled={editingReceiptProcessing}
+							class="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
 						>
-							{t('Update Transaction')}
+							{editingReceiptProcessing ? t('Preparing image…') : t('Update Transaction')}
 						</button>
 					</div>
 				</form>

@@ -61,6 +61,36 @@ export const transactions = pgTable(
 	]
 );
 
+export const transactionReceipts = pgTable(
+	'transaction_receipts',
+	{
+		transactionId: uuid('transaction_id')
+			.primaryKey()
+			.references(() => transactions.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		mimeType: text('mime_type').notNull(),
+		fileName: text('file_name').notNull(),
+		byteSize: integer('byte_size').notNull(),
+		// Base64-encoded image bytes. Keeping the payload in a separate table
+		// means transaction list and report queries never fetch it.
+		data: text('data').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+	},
+	(table) => [
+		index('transaction_receipts_user_id_idx').on(table.userId),
+		check(
+			'transaction_receipts_byte_size_range',
+			sql`${table.byteSize} > 0 AND ${table.byteSize} <= 1048576`
+		),
+		check(
+			'transaction_receipts_mime_type_valid',
+			sql`${table.mimeType} IN ('image/jpeg', 'image/png', 'image/webp', 'image/gif')`
+		)
+	]
+);
+
 export const savingsGoals = pgTable(
 	'savings_goals',
 	{
@@ -157,6 +187,7 @@ export const sessions = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
+export type TransactionReceipt = typeof transactionReceipts.$inferSelect;
 export type SavingsGoal = typeof savingsGoals.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
 export type RecurringTransaction = typeof recurringTransactions.$inferSelect;

@@ -1,6 +1,6 @@
 # 💸 qirshly — Personal Finance Tracker
 
-**qirshly** is a personal finance and budget tracking web application built with SvelteKit, TypeScript, and PostgreSQL. It helps users take control of their finances by tracking income and expenses, visualizing spending habits, managing savings goals, and configuring monthly income and payday settings. The interface is responsive from small phones through desktop screens.
+**qirshly** is a personal finance and budget tracking web application built with SvelteKit, TypeScript, and PostgreSQL. It helps users take control of their finances by tracking income and expenses, attaching receipt images, visualizing spending habits, managing savings goals, and configuring monthly income and payday settings. The interface is responsive from small phones through desktop screens.
 
 ## ✨ Features
 
@@ -16,8 +16,17 @@
 - Record and categorize income and expenses.
 - Reuse categories from your transactions or add a new custom category inline.
 - Edit and delete existing transactions.
+- Attach an optional receipt photo to a transaction; replace or remove it later from the edit dialog.
 - View total income, expenses, and net balance.
 - Review transaction history.
+
+### 🧾 Receipt Attachments
+
+- Attach a JPEG, PNG, WebP, or GIF receipt to any transaction from the dashboard.
+- Large phone photos are resized and compressed in the browser before upload, so most camera images fit the 1 MiB limit.
+- Open a receipt from the transaction list; the image is streamed only to its owner and never cached by shared caches.
+- Receipts are stored in PostgreSQL alongside the transaction metadata, with no third-party object store required.
+- Each account can store up to 50 MiB of receipts; remove a receipt from the edit dialog to free space.
 
 ### 📊 Budget Visualization
 
@@ -88,7 +97,7 @@
 | [Svelte 5](https://svelte.dev/)                           | Reactive user interface                          |
 | [TypeScript](https://www.typescriptlang.org/)             | Type safety                                      |
 | [Tailwind CSS](https://tailwindcss.com/)                  | Styling and responsive design                    |
-| [PostgreSQL](https://www.postgresql.org/)                 | Relational database                              |
+| [PostgreSQL](https://www.postgresql.org/)                 | Relational database and receipt storage          |
 | [Neon](https://neon.com/)                                 | Serverless PostgreSQL hosting                    |
 | [Drizzle ORM](https://orm.drizzle.team/)                  | Type-safe database queries and schema management |
 | [Drizzle Kit](https://orm.drizzle.team/docs/kit-overview) | Database migrations                              |
@@ -115,6 +124,7 @@ src/
 │   │   ├── CategoryField.svelte
 │   │   ├── MobileNav.svelte
 │   │   ├── NavIcon.svelte
+│   │   ├── ReceiptField.svelte
 │   │   ├── SavingsGoals.svelte
 │   │   ├── SidebarNav.svelte
 │   │   ├── SummaryCards.svelte
@@ -122,12 +132,14 @@ src/
 │   ├── i18n.ts
 │   ├── index.ts
 │   ├── navigation.ts
+│   ├── receipts.ts
 │   ├── recurring.ts
 │   └── server/
 │       ├── auth-rate-limit.ts
 │       ├── csv.ts
 │       ├── import-dedupe.ts
 │       ├── input-validation.ts
+│       ├── receipts.ts
 │       └── db/
 │           ├── auth.ts
 │           ├── index.ts
@@ -160,30 +172,38 @@ src/
     ├── sign-up/
     │   ├── +page.server.ts
     │   └── +page.svelte
-    └── sign-out/
-        └── +page.server.ts
+    ├── sign-out/
+    │   └── +page.server.ts
+    └── transactions/
+        └── [id]/
+            └── receipt/
+                └── +server.ts
 ```
 
 ### Key Files
 
-| File                                      | Description                                                                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `src/hooks.server.ts`                     | Validates sessions, attaches authenticated users to `locals`, and applies the saved language/direction to server-rendered HTML. |
-| `src/lib/server/db/auth.ts`               | Handles password hashing, session creation, validation, and rotation.                                                           |
-| `src/lib/server/db/index.ts`              | Initializes the Neon PostgreSQL connection and Drizzle client.                                                                  |
-| `src/lib/server/db/schema.ts`             | Defines users, transactions, budgets, savings goals, recurring transactions, sessions, and auth rate limits.                    |
-| `src/lib/server/auth-rate-limit.ts`       | Provides database-backed per-IP and per-IP/account authentication rate limits.                                                  |
-| `src/lib/server/input-validation.ts`      | Centralizes request-size limits, field length limits, and date/UUID validation.                                                 |
-| `src/lib/server/csv.ts`                   | Parses and normalizes imported CSV rows, including English/Arabic headers, date formats, and amount formats.                    |
-| `src/lib/server/import-dedupe.ts`         | Computes transaction fingerprints and splits imported rows into new and duplicate batches.                                      |
-| `src/routes/import/`                      | Provides the CSV upload page, dry-run preview, duplicate detection, and import result summary.                                  |
-| `src/routes/+page.server.ts`              | Loads dashboard data and handles transaction, budget, and savings goal actions.                                                 |
-| `src/routes/+page.svelte`                 | Renders the main financial dashboard.                                                                                           |
-| `src/routes/recurring/`                   | Creates and manages recurring schedules, due confirmations, pause/resume, and deletion.                                         |
-| `src/routes/reports/`                     | Loads and renders weekly, monthly, and yearly reports, plus UTF-8 CSV export.                                                   |
-| `src/lib/components/CategoryField.svelte` | Provides reusable and custom transaction category choices.                                                                      |
-| `src/lib/recurring.ts`                    | Computes recurring occurrence dates and projects upcoming cash flow from active schedules.                                      |
-| `src/lib/i18n.ts`                         | Provides English/Arabic translations, locale-cookie helpers, and EGP currency formatting.                                       |
+| File                                      | Description                                                                                                                        |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `src/hooks.server.ts`                     | Validates sessions, attaches authenticated users to `locals`, and applies the saved language/direction to server-rendered HTML.    |
+| `src/lib/server/db/auth.ts`               | Handles password hashing, session creation, validation, and rotation.                                                              |
+| `src/lib/server/db/index.ts`              | Initializes the Neon PostgreSQL connection and Drizzle client.                                                                     |
+| `src/lib/server/db/schema.ts`             | Defines users, transactions, transaction receipts, budgets, savings goals, recurring transactions, sessions, and auth rate limits. |
+| `src/lib/server/auth-rate-limit.ts`       | Provides database-backed per-IP and per-IP/account authentication rate limits.                                                     |
+| `src/lib/server/input-validation.ts`      | Centralizes request-size limits, field length limits, and date/UUID validation.                                                    |
+| `src/lib/server/csv.ts`                   | Parses and normalizes imported CSV rows, including English/Arabic headers, date formats, and amount formats.                       |
+| `src/lib/server/import-dedupe.ts`         | Computes transaction fingerprints and splits imported rows into new and duplicate batches.                                         |
+| `src/routes/import/`                      | Provides the CSV upload page, dry-run preview, duplicate detection, and import result summary.                                     |
+| `src/routes/+page.server.ts`              | Loads dashboard data and handles transaction, receipt, budget, and savings goal actions.                                           |
+| `src/routes/+page.svelte`                 | Renders the main financial dashboard.                                                                                              |
+| `src/routes/recurring/`                   | Creates and manages recurring schedules, due confirmations, pause/resume, and deletion.                                            |
+| `src/routes/reports/`                     | Loads and renders weekly, monthly, and yearly reports, plus UTF-8 CSV export.                                                      |
+| `src/lib/components/CategoryField.svelte` | Provides reusable and custom transaction category choices.                                                                         |
+| `src/lib/components/ReceiptField.svelte`  | Renders the receipt picker, browser-side preview, and remove control used by the add and edit forms.                               |
+| `src/lib/receipts.ts`                     | Defines receipt limits and compresses large receipt images in the browser before upload.                                           |
+| `src/lib/server/receipts.ts`              | Validates receipt signatures, sanitizes filenames, and encodes verified image bytes for storage.                                   |
+| `src/routes/transactions/[id]/receipt/`   | Streams a receipt image to its authenticated owner with private, no-store headers.                                                 |
+| `src/lib/recurring.ts`                    | Computes recurring occurrence dates and projects upcoming cash flow from active schedules.                                         |
+| `src/lib/i18n.ts`                         | Provides English/Arabic translations, locale-cookie helpers, and EGP currency formatting.                                          |
 
 ## 🚀 Getting Started
 
@@ -264,6 +284,14 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0004_case_insensitive_uniquen
 
 This also repairs the lower-case email index from migration `0003` if a later `db:push` removed it. If either unique lower-case index fails, resolve names or emails that differ only by case first.
 
+Apply the transaction-receipts migration:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0005_transaction_receipts.sql
+```
+
+This adds the `transaction_receipts` table, which stores optional receipt images separately from transaction rows so list and report queries stay lightweight.
+
 For a migration-based workflow, generate and apply migrations instead:
 
 ```bash
@@ -285,21 +313,21 @@ http://localhost:5173
 
 ## 📜 Available Scripts
 
-| Command               | Description                                      |
-| --------------------- | ------------------------------------------------ |
-| `npm run dev`         | Starts the development server.                   |
-| `npm run build`       | Builds the application for production.           |
-| `npm run preview`     | Previews the production build locally.           |
-| `npm run prepare`     | Syncs SvelteKit-generated types and files.       |
-| `npm run check`       | Runs Svelte and TypeScript checks.               |
-| `npm run check:watch` | Runs Svelte and TypeScript checks in watch mode. |
-| `npm run lint`        | Checks formatting and lint rules.                |
-| `npm run test`        | Runs the CSV and duplicate-detection unit tests. |
-| `npm run format`      | Formats project files.                           |
-| `npm run db:push`     | Applies the schema directly to the database.     |
-| `npm run db:generate` | Generates database migration files.              |
-| `npm run db:migrate`  | Applies generated database migrations.           |
-| `npm run db:studio`   | Opens Drizzle Studio.                            |
+| Command               | Description                                                                    |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `npm run dev`         | Starts the development server.                                                 |
+| `npm run build`       | Builds the application for production.                                         |
+| `npm run preview`     | Previews the production build locally.                                         |
+| `npm run prepare`     | Syncs SvelteKit-generated types and files.                                     |
+| `npm run check`       | Runs Svelte and TypeScript checks.                                             |
+| `npm run check:watch` | Runs Svelte and TypeScript checks in watch mode.                               |
+| `npm run lint`        | Checks formatting and lint rules.                                              |
+| `npm run test`        | Runs unit tests for CSV, duplicates, dates, recurring forecasts, and receipts. |
+| `npm run format`      | Formats project files.                                                         |
+| `npm run db:push`     | Applies the schema directly to the database.                                   |
+| `npm run db:generate` | Generates database migration files.                                            |
+| `npm run db:migrate`  | Applies generated database migrations.                                         |
+| `npm run db:studio`   | Opens Drizzle Studio.                                                          |
 
 ## 🔒 Security & Data Privacy
 
@@ -316,6 +344,7 @@ qirshly is designed with user data privacy and isolation in mind:
 - Responses set `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS in production, and a SvelteKit nonce-based Content Security Policy.
 - Authenticated responses are sent with `Cache-Control: private, no-store` so financial data is not retained by shared caches or browser history.
 - Per-user quotas cap transactions (10,000), savings goals (200), budgets (200), and recurring schedules (200). CSV export is capped at 50,000 rows.
+- Receipt images are limited to 1 MiB each and 50 MiB per account, validated by their file signature rather than the uploaded MIME type, stored in PostgreSQL, and served only through an authenticated owner-scoped route with `Cache-Control: private, no-store`.
 - Security-hardening migration `drizzle/0003_security_hardening.sql` stores money as `numeric(12,2)`, adds check constraints and report indexes, and lower-cases emails with a unique index. Migration `drizzle/0004_case_insensitive_uniqueness.sql` enforces case-insensitive name and email uniqueness (and restores the lower-case email index if it was dropped).
 - A gitleaks pre-commit hook (`.pre-commit-config.yaml`) and CI workflow (`.github/workflows/security.yml`) scan for committed secrets. Enable **Secret scanning** and **Push protection** in the GitHub repository settings as well.
 - The same CI workflow runs a full `npm audit` on every push and weekly; dependency advisories are patched or pinned before release. Security reports are handled according to [`SECURITY.md`](./SECURITY.md).
@@ -326,15 +355,6 @@ If a secret was ever committed, rotate it first: history rewriting is cleanup, n
 - Financial records are scoped to their respective authenticated users.
 - Entity IDs use random UUIDs instead of sequential numbers; authorization still relies on server-side user scoping.
 - Database operations are performed server-side.
-
-## 🗺️ Future Improvements
-
-Potential features for future development:
-
-- [x] Forecast upcoming cash flow from recurring income and bills.
-- [x] Search and filter transaction history.
-- [x] Import bank transactions from CSV with duplicate detection.
-- [ ] Attach receipt images to transactions.
 
 ## 📄 License
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import CategoryField from '#lib/components/CategoryField.svelte';
+	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import { getLocalDateString } from '#lib/date.js';
 	import { getLocalization } from '#lib/i18n.js';
 
@@ -19,11 +20,14 @@
 	let newCategory = $state('');
 	let date = $state(today);
 	let submitting = $state(false);
+	let preparingReceipt = $state(false);
+	let receiptKey = $state(0);
 </script>
 
 <form
 	method="POST"
 	action="?/addTransaction"
+	enctype="multipart/form-data"
 	use:enhance={() => {
 		submitting = true;
 		return async ({ result, update }) => {
@@ -35,6 +39,8 @@
 				creatingCategory = false;
 				newCategory = '';
 				date = today;
+				preparingReceipt = false;
+				receiptKey += 1;
 			}
 			await update();
 		};
@@ -98,11 +104,15 @@
 		/>
 	</label>
 
+	{#key receiptKey}
+		<ReceiptField bind:processing={preparingReceipt} />
+	{/key}
+
 	<button
 		type="submit"
-		disabled={submitting}
+		disabled={submitting || preparingReceipt}
 		class="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
 	>
-		{submitting ? t('Saving...') : t('Save Transaction')}
+		{preparingReceipt ? t('Preparing image…') : submitting ? t('Saving...') : t('Save Transaction')}
 	</button>
 </form>

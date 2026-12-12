@@ -158,6 +158,22 @@ const arabicTranslations: Record<string, string> = {
 	Edit: 'تعديل',
 	Cancel: 'إلغاء',
 	'Update Transaction': 'تحديث المعاملة',
+	Receipt: 'الإيصال',
+	Optional: 'اختياري',
+	'View receipt': 'عرض الإيصال',
+	'Remove receipt': 'إزالة الإيصال',
+	'Receipt preview': 'معاينة الإيصال',
+	'Preparing image…': 'جارٍ تجهيز الصورة…',
+	'JPG, PNG, WebP, or GIF up to 1 MB. Large photos are compressed automatically.':
+		'JPG أو PNG أو WebP أو GIF بحجم أقصى 1 ميجابايت. يتم ضغط الصور الكبيرة تلقائيًا.',
+	'Receipt image is too large. Choose an image under 1 MB.':
+		'صورة الإيصال كبيرة جدًا. اختر صورة أقل من 1 ميجابايت.',
+	'Receipt must be a JPEG, PNG, WebP, or GIF image.':
+		'يجب أن يكون الإيصال صورة JPEG أو PNG أو WebP أو GIF.',
+	'Could not read that image. Try a different photo.': 'تعذر قراءة هذه الصورة. جرّب صورة أخرى.',
+	'Receipt storage limit reached. Remove some receipts first.':
+		'تم الوصول إلى حد تخزين الإيصالات. أزل بعض الإيصالات أولًا.',
+	'Could not save the receipt. Please try again.': 'تعذر حفظ الإيصال. يرجى المحاولة مرة أخرى.',
 	'Total Income': 'إجمالي الدخل',
 	'Total Expenses': 'إجمالي المصروفات',
 	'Net Balance': 'صافي الرصيد',

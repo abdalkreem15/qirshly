@@ -3,10 +3,13 @@ import {
 	transactions,
 	savingsGoals,
 	budgets,
+	transactionReceipts,
 	type TransactionType
 } from '#lib/server/db/schema.js';
 import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
-import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gte, lt, sql } from 'drizzle-orm';
+import { MAX_RECEIPT_STORAGE_BYTES_PER_USER } from '#lib/receipts.js';
+import { readReceiptUpload } from '#lib/server/receipts.js';
 import {
 	MAX_BUDGET_CATEGORY_LENGTH,
 	MAX_BUDGETS_PER_USER,
@@ -14,6 +17,7 @@ import {
 	MAX_FINANCIAL_AMOUNT,
 	MAX_GOAL_NAME_LENGTH,
 	MAX_SAVINGS_GOALS_PER_USER,
+	MAX_TRANSACTION_REQUEST_BODY_BYTES,
 	MAX_TRANSACTION_TITLE_LENGTH,
 	MAX_TRANSACTIONS_PER_USER,
 	getLocalDateString,
@@ -25,6 +29,36 @@ import {
 const getFormString = (data: FormData, key: string): string => {
 	const value = data.get(key);
 	return typeof value === 'string' ? value : '';
+};
+
+const getReceiptStorageLimitError = async (
+	userId: string,
+	addedBytes: number
+): Promise<string | null> => {
+	if (addedBytes <= 0) return null;
+
+	const [usage] = await db
+		.select({ total: sql<number>`COALESCE(SUM(${transactionReceipts.byteSize}), 0)` })
+		.from(transactionReceipts)
+		.where(eq(transactionReceipts.userId, userId));
+
+	if (Number(usage?.total ?? 0) + addedBytes > MAX_RECEIPT_STORAGE_BYTES_PER_USER) {
+		return 'Receipt storage limit reached. Remove some receipts first.';
+	}
+	return null;
+};
+
+const getReceiptByteSize = async (transactionId: string, userId: string): Promise<number> => {
+	const [receipt] = await db
+		.select({ byteSize: transactionReceipts.byteSize })
+		.from(transactionReceipts)
+		.where(
+			and(
+				eq(transactionReceipts.transactionId, transactionId),
+				eq(transactionReceipts.userId, userId)
+			)
+		);
+	return receipt?.byteSize ?? 0;
 };
 
 export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; url: URL }) => {
@@ -43,9 +77,15 @@ export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; ur
 	const monthStart = `${month}-01`;
 	const nextMonthStart = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
 
-	const allTransactions = await db
-		.select()
+	const transactionRows = await db
+		.select({
+			...getTableColumns(transactions),
+			receiptFileName: transactionReceipts.fileName,
+			receiptMimeType: transactionReceipts.mimeType,
+			receiptByteSize: transactionReceipts.byteSize
+		})
 		.from(transactions)
+		.leftJoin(transactionReceipts, eq(transactionReceipts.transactionId, transactions.id))
 		.where(
 			and(
 				eq(transactions.userId, userId),
@@ -54,6 +94,17 @@ export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; ur
 			)
 		)
 		.orderBy(desc(transactions.date), desc(transactions.id));
+
+	const allTransactions = transactionRows.map((row) => {
+		const { receiptFileName, receiptMimeType, receiptByteSize, ...transaction } = row;
+		return {
+			...transaction,
+			receipt:
+				receiptFileName && receiptMimeType && receiptByteSize
+					? { fileName: receiptFileName, mimeType: receiptMimeType, byteSize: receiptByteSize }
+					: null
+		};
+	});
 
 	const [summary] = await db
 		.select({
@@ -120,7 +171,7 @@ export const actions = {
 			return fail(401, { error: 'Please sign in to add transactions.' });
 		}
 
-		const data = await readFormData(request);
+		const data = await readFormData(request, MAX_TRANSACTION_REQUEST_BODY_BYTES);
 		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const title = getFormString(data, 'title').trim();
 		const amount = Number(data.get('amount'));
@@ -147,6 +198,17 @@ export const actions = {
 			return fail(400, { error: 'Please provide valid transaction details.' });
 		}
 
+		const receiptResult = await readReceiptUpload(data);
+		if (receiptResult.error) {
+			return fail(400, { error: receiptResult.error });
+		}
+		const receipt = receiptResult.receipt;
+
+		if (receipt) {
+			const storageError = await getReceiptStorageLimitError(locals.user.id, receipt.byteSize);
+			if (storageError) return fail(429, { error: storageError });
+		}
+
 		const [{ count: transactionCount }] = await db
 			.select({ count: sql<number>`count(*)` })
 			.from(transactions)
@@ -155,14 +217,36 @@ export const actions = {
 			return fail(429, { error: 'Transaction limit reached. Delete some transactions first.' });
 		}
 
-		await db.insert(transactions).values({
-			title,
-			amount,
-			type,
-			category,
-			date,
-			userId: locals.user.id
-		});
+		const [created] = await db
+			.insert(transactions)
+			.values({
+				title,
+				amount,
+				type,
+				category,
+				date,
+				userId: locals.user.id
+			})
+			.returning({ id: transactions.id });
+
+		if (receipt) {
+			try {
+				await db.insert(transactionReceipts).values({
+					transactionId: created.id,
+					userId: locals.user.id,
+					mimeType: receipt.mimeType,
+					fileName: receipt.fileName,
+					byteSize: receipt.byteSize,
+					data: receipt.data
+				});
+			} catch {
+				// Do not leave a transaction without the receipt the user chose.
+				await db
+					.delete(transactions)
+					.where(and(eq(transactions.id, created.id), eq(transactions.userId, locals.user.id)));
+				return fail(500, { error: 'Could not save the receipt. Please try again.' });
+			}
+		}
 
 		return { success: true };
 	},
@@ -172,7 +256,7 @@ export const actions = {
 			return fail(401, { error: 'Please sign in to update transactions.' });
 		}
 
-		const data = await readFormData(request);
+		const data = await readFormData(request, MAX_TRANSACTION_REQUEST_BODY_BYTES);
 		if (!data) return fail(413, { error: 'Request body is too large.' });
 		const id = getFormString(data, 'id');
 		const title = getFormString(data, 'title').trim();
@@ -202,6 +286,30 @@ export const actions = {
 			return fail(400, { error: 'Please provide valid transaction details.' });
 		}
 
+		const receiptResult = await readReceiptUpload(data);
+		if (receiptResult.error) {
+			return fail(400, { error: receiptResult.error });
+		}
+		const receipt = receiptResult.receipt;
+		const removeReceipt = getFormString(data, 'removeReceipt') !== '';
+
+		const [existingTransaction] = await db
+			.select({ id: transactions.id })
+			.from(transactions)
+			.where(and(eq(transactions.id, id), eq(transactions.userId, locals.user.id)));
+		if (!existingTransaction) {
+			return fail(404, { error: 'Transaction not found.' });
+		}
+
+		if (receipt) {
+			const previousReceiptBytes = await getReceiptByteSize(id, locals.user.id);
+			const storageError = await getReceiptStorageLimitError(
+				locals.user.id,
+				receipt.byteSize - previousReceiptBytes
+			);
+			if (storageError) return fail(429, { error: storageError });
+		}
+
 		const [updated] = await db
 			.update(transactions)
 			.set({ title, amount, type, category, date })
@@ -210,6 +318,37 @@ export const actions = {
 
 		if (!updated) {
 			return fail(404, { error: 'Transaction not found.' });
+		}
+
+		if (receipt) {
+			await db
+				.insert(transactionReceipts)
+				.values({
+					transactionId: id,
+					userId: locals.user.id,
+					mimeType: receipt.mimeType,
+					fileName: receipt.fileName,
+					byteSize: receipt.byteSize,
+					data: receipt.data
+				})
+				.onConflictDoUpdate({
+					target: transactionReceipts.transactionId,
+					set: {
+						mimeType: receipt.mimeType,
+						fileName: receipt.fileName,
+						byteSize: receipt.byteSize,
+						data: receipt.data
+					}
+				});
+		} else if (removeReceipt) {
+			await db
+				.delete(transactionReceipts)
+				.where(
+					and(
+						eq(transactionReceipts.transactionId, id),
+						eq(transactionReceipts.userId, locals.user.id)
+					)
+				);
 		}
 
 		return { success: true };

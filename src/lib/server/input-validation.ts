@@ -1,5 +1,11 @@
+import { MAX_RECEIPT_BYTES } from '#lib/receipts.js';
+
 export const MAX_REQUEST_BODY_BYTES = 64 * 1024;
 export const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
+// Transaction forms may carry a compressed receipt image in addition to the
+// normal fields; multipart framing adds a little overhead.
+export const MAX_TRANSACTION_REQUEST_BODY_BYTES =
+	MAX_REQUEST_BODY_BYTES + MAX_RECEIPT_BYTES + 16 * 1024;
 export const MAX_NAME_LENGTH = 32;
 export const MAX_EMAIL_LENGTH = 254;
 export const MIN_PASSWORD_LENGTH = 8;
