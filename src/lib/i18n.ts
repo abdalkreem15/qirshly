@@ -232,6 +232,16 @@ const arabicTranslations: Record<string, string> = {
 	'Current balance': 'الرصيد الحالي',
 	'Base income is added automatically each month on the day you choose.':
 		'يُضاف الدخل الأساسي تلقائيًا كل شهر في اليوم الذي تختاره.',
+	'Danger zone': 'منطقة الخطر',
+	'Deleting your account permanently removes your transactions, receipts, budgets, savings goals, recurring schedules, and all active sessions. This cannot be undone.':
+		'حذف حسابك يزيل نهائيًا معاملاتك وإيصالاتك وميزانياتك وأهداف مدخراتك وجداولك المتكررة وجميع الجلسات النشطة. لا يمكن التراجع عن هذا الإجراء.',
+	'Are you sure you want to delete your account? This cannot be undone.':
+		'هل أنت متأكد من حذف حسابك؟ لا يمكن التراجع عن هذا الإجراء.',
+	'Delete my account': 'حذف حسابي',
+	'Your account has been deleted.': 'تم حذف حسابك.',
+	'Enter your password to delete your account.': 'أدخل كلمة المرور لحذف حسابك.',
+	'Incorrect password.': 'كلمة المرور غير صحيحة.',
+	'Too many attempts. Please try again later.': 'عدد المحاولات كبير جدًا. يرجى المحاولة لاحقًا.',
 	'Record what you already have. If this month’s payday has passed, include that income here.':
 		'سجّل ما لديك الآن. إذا مضى يوم الدخل لهذا الشهر، فأضف ذلك الدخل هنا.',
 	'Save changes': 'حفظ التغييرات',

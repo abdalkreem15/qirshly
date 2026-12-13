@@ -5,6 +5,7 @@
 
 	interface ActionFormResult {
 		error?: string;
+		scope?: 'deleteAccount';
 		success?: boolean;
 		name?: string;
 		email?: string;
@@ -26,6 +27,7 @@
 	let email = $state('');
 	let baseIncome = $state('');
 	let monthlyIncomeDay = $state('');
+	let deletePassword = $state('');
 
 	$effect(() => {
 		name = data.user.name;
@@ -58,7 +60,7 @@
 		</a>
 	</div>
 
-	{#if form?.error}
+	{#if form?.error && form?.scope !== 'deleteAccount'}
 		<div
 			role="alert"
 			class="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
@@ -166,4 +168,56 @@
 			{t('Save changes')}
 		</button>
 	</form>
+
+	<section class="mt-6 rounded-2xl border border-rose-500/30 bg-rose-500/5 p-5 sm:p-6">
+		<h2 class="text-lg font-semibold text-rose-300">{t('Danger zone')}</h2>
+		<p class="mt-2 text-sm leading-relaxed text-slate-400">
+			{t(
+				'Deleting your account permanently removes your transactions, receipts, budgets, savings goals, recurring schedules, and all active sessions. This cannot be undone.'
+			)}
+		</p>
+
+		{#if form?.error && form?.scope === 'deleteAccount'}
+			<div
+				role="alert"
+				class="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+			>
+				{t(form.error)}
+			</div>
+		{/if}
+
+		<form
+			method="POST"
+			action="?/deleteAccount"
+			use:enhance={({ cancel }) => {
+				if (!confirm(t('Are you sure you want to delete your account? This cannot be undone.'))) {
+					cancel();
+				}
+			}}
+			class="mt-4 space-y-3"
+		>
+			<div>
+				<label for="delete-account-password" class="mb-1 block text-sm text-slate-300">
+					{t('Password')}
+				</label>
+				<input
+					id="delete-account-password"
+					type="password"
+					name="password"
+					bind:value={deletePassword}
+					required
+					maxlength="1024"
+					autocomplete="current-password"
+					class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition focus:border-rose-500 focus:ring-3 focus:ring-rose-500/10 focus:outline-none"
+				/>
+			</div>
+
+			<button
+				type="submit"
+				class="w-full cursor-pointer rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-500"
+			>
+				{t('Delete my account')}
+			</button>
+		</form>
+	</section>
 </div>

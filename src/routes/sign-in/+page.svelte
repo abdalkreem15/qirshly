@@ -8,7 +8,7 @@
 		name?: string;
 	}
 
-	let { form }: { form: ActionFormResult | null } = $props();
+	let { data, form }: { data: { deleted: boolean }; form: ActionFormResult | null } = $props();
 	const { t } = getLocalization();
 
 	let name = $state('');
@@ -53,6 +53,15 @@
 				<p class="text-sm font-medium text-indigo-400">{t('Welcome back')}</p>
 				<h1 class="mt-1 text-3xl font-bold tracking-tight text-white">{t('Sign in to qirshly')}</h1>
 			</div>
+
+			{#if data.deleted}
+				<div
+					role="status"
+					class="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
+				>
+					{t('Your account has been deleted.')}
+				</div>
+			{/if}
 
 			{#if form?.error}
 				<div

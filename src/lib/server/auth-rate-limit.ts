@@ -8,7 +8,7 @@ const MAX_ATTEMPTS = 10;
 const ENTRY_RETENTION_MS = 24 * 60 * 60 * 1000;
 const MAX_ACCOUNT_FAILURES = 10;
 
-type AuthAction = 'sign-in' | 'sign-up';
+type AuthAction = 'sign-in' | 'sign-up' | 'delete-account';
 
 export async function checkAuthRateLimit(action: AuthAction, clientAddress: string) {
 	const now = new Date();

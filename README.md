@@ -14,6 +14,7 @@ qirshly is in maintenance mode for now. New features are paused; only bug fixes,
 - Database-backed opaque session cookies with `HttpOnly`, rotation, and expiry protection.
 - Server-side session validation.
 - Strict per-user data isolation to ensure users can only access their own financial data.
+- Account deletion with password confirmation that immediately invalidates every session and removes all owned records.
 
 ### 💰 Income & Expense Tracking
 
@@ -88,6 +89,7 @@ qirshly is in maintenance mode for now. New features are paused; only bug fixes,
 
 - Update display name and email address.
 - Save a monthly base income and payday (1–31); qirshly posts that income automatically on the chosen day.
+- Delete your account and all associated data with password confirmation.
 - Manage personal financial preferences.
 
 ### 📱 Responsive Design
@@ -369,6 +371,8 @@ qirshly is designed with user data privacy and isolation in mind:
 
 - Passwords are hashed using `scrypt` rather than stored in plain text.
 - Authentication sessions use random opaque tokens stored as hashes in PostgreSQL. Tokens rotate silently on the first request after five days and expire seven days after creation or rotation; signing out immediately revokes the current session.
+- Deleting an account requires the current password and removes the `users` row in one statement. Every user-owned table declares `ON DELETE CASCADE`, so transactions, receipts, budgets, savings goals, recurring schedules, base-income postings, and sessions are removed with it; `hooks.server.ts` revalidates the session and user on every request, so all existing sessions stop working immediately.
+- Database backups and point-in-time recovery copies use the database provider's finite recovery window and are expired automatically at the end of it. Deleted account data may remain in those copies until the window passes, but backups are used only for disaster recovery and are never used to restore an individual deleted account. Manual dumps must be destroyed after the same window; set the provider window to the shortest value your plan supports.
 - The server requires a strong `AUTH_SECRET` and does not use a built-in fallback.
 - Session cookies use `HttpOnly`, `SameSite=Lax`, and `Secure` in production.
 - Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window. Failed sign-in attempts are additionally throttled per account **and** client IP, so a single source cannot lock a legitimate account out for everyone. Shared counters are stored in PostgreSQL.

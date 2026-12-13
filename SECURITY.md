@@ -72,6 +72,10 @@ data, stop and report it immediately.
 
 - Passwords are hashed with `scrypt`; sessions use opaque, rotated, hashed
   tokens.
+- Account deletion requires the current password, cascades through every owned
+  table, and removes all sessions immediately. Database backups use a finite
+  provider recovery window and expire automatically; deleted data is never
+  restored for individual accounts.
 - Authentication is rate-limited per client IP and per IP/account.
 - Production responses include a strict Content Security Policy and other
   security headers.

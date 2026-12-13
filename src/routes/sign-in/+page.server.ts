@@ -20,12 +20,12 @@ const getFormString = (data: FormData, key: string): string => {
 	return typeof value === 'string' ? value : '';
 };
 
-export const load: ServerLoad = ({ locals }: { locals: App.Locals }) => {
+export const load: ServerLoad = ({ locals, url }: { locals: App.Locals; url: URL }) => {
 	if (locals.user) {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/');
 	}
-	return {};
+	return { deleted: url.searchParams.get('deleted') === '1' };
 };
 
 export const actions = {
