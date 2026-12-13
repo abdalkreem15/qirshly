@@ -45,7 +45,7 @@
 			await update();
 		};
 	}}
-	class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5"
+	class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-5"
 >
 	<h2 class="text-lg font-semibold text-slate-100">{t('Add Transaction')}</h2>
 

@@ -137,7 +137,7 @@
 							<button
 								type="submit"
 								aria-label="{t('Remove budget for')} {t(budget.category)}"
-								class="shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+								class="min-h-9 shrink-0 cursor-pointer rounded-md px-3 py-1.5 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
 							>
 								{t('Remove')}
 							</button>

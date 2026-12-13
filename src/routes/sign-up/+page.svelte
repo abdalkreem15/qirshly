@@ -20,13 +20,15 @@
 	let currentBalance = $state('');
 </script>
 
-<div class="flex min-h-[calc(100vh-88px)] items-center justify-center py-8">
+<div class="flex min-h-[calc(100dvh-88px)] items-center justify-center py-8">
 	<div
-		class="w-full max-w-xl rounded-2xl border border-slate-800/90 bg-slate-900/70 p-6 shadow-2xl shadow-black/20 backdrop-blur sm:p-9"
+		class="w-full max-w-xl rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 shadow-2xl shadow-black/20 backdrop-blur sm:p-9"
 	>
 		<div class="mb-7">
 			<p class="text-sm font-medium text-indigo-400">{t('Start your qirshly workspace')}</p>
-			<h1 class="mt-1 text-3xl font-bold tracking-tight text-white">{t('Create your account')}</h1>
+			<h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+				{t('Create your account')}
+			</h1>
 		</div>
 
 		{#if form?.error}

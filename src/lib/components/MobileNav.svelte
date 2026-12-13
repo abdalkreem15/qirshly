@@ -93,7 +93,7 @@
 		aria-modal="true"
 		aria-label={t('Main navigation')}
 		transition:fly={{ x: locale === 'ar' ? 24 : -24, duration: 200 }}
-		class="fixed start-0 bottom-0 z-40 w-[calc(100%-1rem)] max-w-sm overflow-y-auto rounded-e-2xl border-e border-slate-700/80 bg-slate-950/95 p-4 shadow-2xl backdrop-blur-xl lg:hidden"
+		class="fixed start-0 bottom-0 z-40 w-[calc(100%-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-e-2xl border-e border-slate-700/80 bg-slate-950/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-xl lg:hidden"
 		style:top={`${headerHeight}px`}
 	>
 		<SidebarNav {pathname} variant="mobile" onNavigate={onClose} />
@@ -103,7 +103,7 @@
 			<form method="POST" action="/sign-out?/signOut" use:enhance class="mt-3">
 				<button
 					type="submit"
-					class="w-full cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-start text-sm text-slate-300 transition hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300"
+					class="w-full cursor-pointer rounded-lg border border-slate-700 px-3 py-2.5 text-start text-sm text-slate-300 transition hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300"
 				>
 					{t('Sign out')}
 				</button>

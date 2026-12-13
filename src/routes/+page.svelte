@@ -246,7 +246,7 @@
 	/>
 
 	<!-- Quick Actions -->
-	<section class="space-y-4 rounded-xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6">
+	<section class="space-y-4 rounded-xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-6">
 		<div class="mb-3 flex items-center justify-between">
 			<h2 class="text-lg font-semibold text-slate-100">
 				{t('Quick Actions')}
@@ -315,7 +315,7 @@
 			<!-- View Reports -->
 			<a
 				href={resolve('/reports')}
-				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none min-[420px]:col-span-2 sm:col-span-2 sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
 			>
 				<span
 					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
@@ -346,9 +346,9 @@
 		<!-- Recent Transactions -->
 		<section
 			id="transactions"
-			class="min-w-0 overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 lg:col-start-1 lg:row-start-1"
+			class="min-w-0 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-5 lg:col-start-1 lg:row-start-1"
 		>
-			<div class="mb-2 flex items-center justify-between">
+			<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
 				<h2 class="text-lg font-semibold text-slate-100">
 					{t('Recent transactions')}
 				</h2>
@@ -448,7 +448,7 @@
 									<button
 										type="button"
 										aria-label={`${t('Edit')} ${tx.title}`}
-										class="cursor-pointer rounded-md px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-indigo-500/10 hover:text-indigo-300"
+										class="cursor-pointer rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:bg-indigo-500/10 hover:text-indigo-300 sm:px-2.5 sm:py-1.5"
 										onclick={() => startEditing(tx)}
 									>
 										{t('Edit')}
@@ -460,7 +460,7 @@
 										<button
 											type="submit"
 											aria-label={`${t('Delete')} ${tx.title}`}
-											class="cursor-pointer rounded-md px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+											class="cursor-pointer rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 sm:px-2.5 sm:py-1.5"
 										>
 											{t('Delete')}
 										</button>
@@ -474,7 +474,7 @@
 		</section>
 
 		<!-- Budgets and Savings -->
-		<div id="budgets" class="min-w-0 space-y-6 lg:col-start-2 lg:row-start-1">
+		<div id="budgets" class="min-w-0 scroll-mt-24 space-y-6 lg:col-start-2 lg:row-start-1">
 			<BudgetLimits budgets={data.budgets} {categories} />
 			<SavingsGoals goals={data.goals} />
 		</div>
@@ -491,7 +491,7 @@
 
 	<!-- Edit Transaction Modal -->
 	{#if editingTransactionId}
-		<div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+		<div class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
 			<button
 				type="button"
 				class="absolute inset-0 cursor-default bg-black/60 backdrop-blur-sm"
@@ -502,7 +502,7 @@
 			<div
 				bind:this={modalElement}
 				tabindex="-1"
-				class="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-5 shadow-2xl sm:p-6"
+				class="relative z-10 max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-800 bg-slate-950 px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[90vh] sm:rounded-xl sm:p-6"
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby="edit-transaction-title"
@@ -614,10 +614,10 @@
 						bind:processing={editingReceiptProcessing}
 					/>
 
-					<div class="flex justify-end gap-2">
+					<div class="grid grid-cols-2 gap-2 pt-1 sm:flex sm:justify-end">
 						<button
 							type="button"
-							class="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+							class="min-h-11 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 sm:min-h-0"
 							onclick={closeEditModal}
 						>
 							{t('Cancel')}
@@ -626,7 +626,7 @@
 						<button
 							type="submit"
 							disabled={editingReceiptProcessing}
-							class="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+							class="min-h-11 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 sm:min-h-0"
 						>
 							{editingReceiptProcessing ? t('Preparing image…') : t('Update Transaction')}
 						</button>

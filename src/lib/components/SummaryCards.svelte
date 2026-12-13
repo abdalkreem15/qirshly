@@ -12,7 +12,7 @@
 	const { t, formatCurrency } = getLocalization();
 </script>
 
-<div class="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4">
+<div class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
 	<!-- Net Balance -->
 	<div
 		class="glow-card group relative isolate overflow-hidden rounded-2xl border border-sky-500/15 bg-slate-900/80 p-4 transition-all duration-500 hover:-translate-y-1 hover:border-sky-400/40 hover:bg-slate-900 sm:p-5"
@@ -28,7 +28,7 @@
 		</div>
 
 		<p
-			class="relative z-10 mt-3 text-xl font-bold tracking-tight wrap-break-word tabular-nums sm:mt-4 sm:text-2xl {netBalance >=
+			class="relative z-10 mt-3 text-lg font-bold tracking-tight wrap-break-word tabular-nums sm:mt-4 sm:text-2xl {netBalance >=
 			0
 				? 'text-sky-400'
 				: 'text-rose-400'}"
@@ -60,7 +60,7 @@
 		</div>
 
 		<p
-			class="relative z-10 mt-3 text-xl font-bold tracking-tight wrap-break-word text-emerald-400 tabular-nums sm:mt-4 sm:text-2xl"
+			class="relative z-10 mt-3 text-lg font-bold tracking-tight wrap-break-word text-emerald-400 tabular-nums sm:mt-4 sm:text-2xl"
 		>
 			+{formatCurrency(totalIncome)}
 		</p>
@@ -87,7 +87,7 @@
 		</div>
 
 		<p
-			class="relative z-10 mt-3 text-xl font-bold tracking-tight wrap-break-word text-rose-400 tabular-nums sm:mt-4 sm:text-2xl"
+			class="relative z-10 mt-3 text-lg font-bold tracking-tight wrap-break-word text-rose-400 tabular-nums sm:mt-4 sm:text-2xl"
 		>
 			-{formatCurrency(totalExpense)}
 		</p>
@@ -114,7 +114,7 @@
 		</div>
 
 		<p
-			class="relative z-10 mt-3 text-xl font-bold tracking-tight wrap-break-word tabular-nums sm:mt-4 sm:text-2xl {remainingBudget >=
+			class="relative z-10 mt-3 text-lg font-bold tracking-tight wrap-break-word tabular-nums sm:mt-4 sm:text-2xl {remainingBudget >=
 			0
 				? 'text-indigo-400'
 				: 'text-rose-400'}"

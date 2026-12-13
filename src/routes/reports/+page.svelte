@@ -148,7 +148,7 @@
 			</h1>
 		</div>
 
-		<div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+		<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
 			<div
 				class="flex w-full items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-1 sm:w-auto"
 			>
@@ -180,18 +180,20 @@
 					{t('Yearly')}
 				</a>
 			</div>
-			<a
-				href={resolve(`/reports/export.csv?lang=${locale}`)}
-				class="w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-center text-sm font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white sm:w-auto"
-			>
-				{t('Export all transactions')}
-			</a>
-			<a
-				href={resolve('/import')}
-				class="w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-center text-sm font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white sm:w-auto"
-			>
-				{t('Import CSV')}
-			</a>
+			<div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+				<a
+					href={resolve(`/reports/export.csv?lang=${locale}`)}
+					class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-center text-sm font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
+				>
+					{t('Export all transactions')}
+				</a>
+				<a
+					href={resolve('/import')}
+					class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-center text-sm font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
+				>
+					{t('Import CSV')}
+				</a>
+			</div>
 		</div>
 	</header>
 
@@ -362,9 +364,9 @@
 
 	<section
 		id="transactions"
-		class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5"
+		class="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-5"
 	>
-		<div class="mb-2 flex items-center justify-between gap-3">
+		<div class="mb-2 flex flex-wrap items-center justify-between gap-3">
 			<h2 class="text-lg font-semibold text-slate-100">{t('Report transactions')}</h2>
 			<span class="shrink-0 rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
 				{#if hasFilters}
@@ -485,7 +487,7 @@
 				{#if data.page > 1}
 					<a
 						href={reportHref(data.page - 1)}
-						class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
+						class="inline-flex min-h-10 items-center rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
 					>
 						{t('Previous')}
 					</a>
@@ -498,7 +500,7 @@
 				{#if data.page < data.pageCount}
 					<a
 						href={reportHref(data.page + 1)}
-						class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
+						class="inline-flex min-h-10 items-center rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
 					>
 						{t('Next')}
 					</a>

@@ -15,7 +15,7 @@
 	let password = $state('');
 </script>
 
-<div class="flex min-h-[calc(100vh-88px)] items-center justify-center py-8">
+<div class="flex min-h-[calc(100dvh-88px)] items-center justify-center py-8">
 	<div
 		class="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 shadow-2xl shadow-black/20 backdrop-blur md:grid-cols-[0.9fr_1.1fr]"
 	>
@@ -48,10 +48,12 @@
 			</div>
 		</section>
 
-		<div class="p-6 sm:p-9">
+		<div class="p-5 sm:p-9">
 			<div class="mb-8">
 				<p class="text-sm font-medium text-indigo-400">{t('Welcome back')}</p>
-				<h1 class="mt-1 text-3xl font-bold tracking-tight text-white">{t('Sign in to qirshly')}</h1>
+				<h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+					{t('Sign in to qirshly')}
+				</h1>
 			</div>
 
 			{#if data.deleted}

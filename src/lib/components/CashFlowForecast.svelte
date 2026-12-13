@@ -54,7 +54,7 @@
 
 <section
 	id="forecast"
-	class="space-y-5 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6"
+	class="scroll-mt-24 space-y-5 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-6"
 >
 	<div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
 		<div class="min-w-0">

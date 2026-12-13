@@ -85,13 +85,13 @@
 {#if user}
 	<div
 		dir={locale === 'ar' ? 'rtl' : 'ltr'}
-		class="app-shell min-h-screen text-slate-100 lg:grid {sidebarCollapsed
+		class="app-shell min-h-dvh text-slate-100 lg:grid {sidebarCollapsed
 			? 'lg:grid-cols-[76px_1fr]'
 			: 'lg:grid-cols-[264px_1fr]'}"
 	>
 		<aside
 			bind:clientHeight={headerHeight}
-			class="sticky top-0 z-50 border-b border-white/7 bg-slate-950/90 px-4 py-3 shadow-2xl shadow-black/10 backdrop-blur-xl lg:flex lg:h-screen lg:flex-col lg:overflow-hidden lg:border-e lg:border-b-0 lg:px-3 lg:py-5"
+			class="sticky top-0 z-50 border-b border-white/7 bg-slate-950/90 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 shadow-2xl shadow-black/10 backdrop-blur-xl lg:flex lg:h-screen lg:flex-col lg:overflow-hidden lg:border-e lg:border-b-0 lg:px-3 lg:pt-5 lg:pb-5"
 		>
 			<div
 				class="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between lg:mx-0 lg:max-w-none {sidebarCollapsed
@@ -119,7 +119,7 @@
 				<div class="flex items-center gap-2 {sidebarCollapsed ? 'lg:flex-col' : ''}">
 					<button
 						type="button"
-						class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+						class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white lg:py-2"
 						aria-label={locale === 'en' ? 'العربية' : 'English'}
 						onclick={toggleLocale}
 					>
@@ -159,7 +159,7 @@
 					</button>
 					<button
 						type="button"
-						class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 hover:text-white lg:hidden"
+						class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 hover:text-white lg:hidden"
 						aria-label={mobileMenuOpen ? t('Close navigation menu') : t('Open navigation menu')}
 						aria-controls={mobileMenuOpen ? 'mobile-navigation' : undefined}
 						aria-expanded={mobileMenuOpen}
@@ -234,7 +234,9 @@
 			onClose={() => (mobileMenuOpen = false)}
 		/>
 
-		<main class="min-h-screen min-w-0 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+		<main
+			class="min-w-0 overflow-x-clip px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:min-h-dvh lg:px-8 lg:pt-8 lg:pb-8"
+		>
 			<div class="mx-auto max-w-6xl">
 				{@render children()}
 			</div>
@@ -243,10 +245,16 @@
 {:else}
 	<div
 		dir={locale === 'ar' ? 'rtl' : 'ltr'}
-		class="min-h-screen bg-slate-950 bg-[radial-gradient(circle_at_top,rgba(79,70,229,0.16),transparent_38rem)] text-slate-100"
+		class="min-h-dvh bg-slate-950 bg-[radial-gradient(circle_at_top,rgba(79,70,229,0.16),transparent_38rem)] text-slate-100"
 	>
-		<header class="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-			<a href={resolve('/')} class="flex items-center gap-3" aria-label={t('qirshly home')}>
+		<header
+			class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 sm:px-6 sm:pt-[calc(1.25rem+env(safe-area-inset-top))] sm:pb-5"
+		>
+			<a
+				href={resolve('/')}
+				class="flex min-w-0 shrink-0 items-center gap-3"
+				aria-label={t('qirshly home')}
+			>
 				<span
 					class="brand-mark flex h-10 w-10 items-center justify-center rounded-[13px] text-base font-black text-white"
 				>
@@ -254,27 +262,30 @@
 				</span>
 				<span class="text-lg font-bold text-white">qirshly</span>
 			</a>
-			<nav class="flex items-center gap-3 text-sm" aria-label={t('Account navigation')}>
+			<nav class="flex items-center gap-2 text-sm" aria-label={t('Account navigation')}>
 				<button
 					type="button"
-					class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+					class="cursor-pointer rounded-lg border border-slate-700 px-2.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3"
 					aria-label={locale === 'en' ? 'العربية' : 'English'}
 					onclick={toggleLocale}
 				>
 					{locale === 'en' ? 'العربية' : 'English'}
 				</button>
-				<a href={resolve('/sign-in')} class="text-slate-400 transition hover:text-white">
+				<a
+					href={resolve('/sign-in')}
+					class="hidden text-slate-400 transition hover:text-white sm:inline"
+				>
 					{t('Sign in')}
 				</a>
 				<a
 					href={resolve('/sign-up')}
-					class="rounded-lg bg-indigo-600 px-3 py-2 font-medium text-white transition hover:bg-indigo-500"
+					class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium whitespace-nowrap text-white transition hover:bg-indigo-500 sm:text-sm"
 				>
 					{t('Sign up')}
 				</a>
 			</nav>
 		</header>
-		<main class="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+		<main class="mx-auto max-w-6xl px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6">
 			{@render children()}
 		</main>
 	</div>

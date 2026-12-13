@@ -227,14 +227,14 @@
 							</p>
 						</div>
 
-						<div class="flex flex-wrap items-center gap-2">
+						<div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
 							{#if due}
 								<form method="POST" action="?/recordOccurrence" use:enhance>
 									<input type="hidden" name="id" value={rule.id} />
 									<input type="hidden" name="scheduledDate" value={rule.nextDate} />
 									<button
 										type="submit"
-										class="cursor-pointer rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+										class="min-h-10 w-full cursor-pointer rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 sm:min-h-0 sm:w-auto"
 									>
 										{t('Record transaction')}
 									</button>
@@ -247,18 +247,23 @@
 									<input type="hidden" name="active" value={rule.isActive ? 'false' : 'true'} />
 									<button
 										type="submit"
-										class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:border-indigo-500/50 hover:text-white"
+										class="min-h-10 w-full cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:border-indigo-500/50 hover:text-white sm:min-h-0 sm:w-auto"
 									>
 										{t(rule.isActive ? 'Pause' : 'Resume')}
 									</button>
 								</form>
 							{/if}
 
-							<form method="POST" action="?/deleteRecurring" use:enhance>
+							<form
+								method="POST"
+								action="?/deleteRecurring"
+								use:enhance
+								class="col-span-2 sm:col-auto"
+							>
 								<input type="hidden" name="id" value={rule.id} />
 								<button
 									type="submit"
-									class="cursor-pointer rounded-lg border border-rose-500/30 px-3 py-2 text-sm text-rose-300 transition hover:bg-rose-500/10"
+									class="min-h-10 w-full cursor-pointer rounded-lg border border-rose-500/30 px-3 py-2 text-sm text-rose-300 transition hover:bg-rose-500/10 sm:min-h-0 sm:w-auto"
 								>
 									{t('Delete schedule')}
 								</button>
