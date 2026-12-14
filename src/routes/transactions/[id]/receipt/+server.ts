@@ -36,6 +36,8 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 			'Content-Length': String(bytes.byteLength),
 			'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(receipt.fileName)}`,
 			'Cache-Control': 'private, no-store',
+			'Content-Security-Policy': "default-src 'none'; sandbox",
+			'Cross-Origin-Resource-Policy': 'same-origin',
 			'X-Content-Type-Options': 'nosniff'
 		}
 	});

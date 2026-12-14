@@ -28,6 +28,7 @@ qirshly is in maintenance mode for now. New features are paused; only bug fixes,
 ### 💵 Monthly Base Income
 
 - Save a monthly base income and payday (1–31) in your profile.
+- Choose the timezone that defines your calendar day, so paydays and reports stay correct wherever the server runs.
 - qirshly records that month's income automatically on the chosen payday, dated that day.
 - The daily scheduled job posts income for everyone, even if you never sign in that day.
 - If a run is missed (for example, the app was offline around the payday), the next visit or job run adds it, still dated on the payday.
@@ -327,6 +328,14 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0006_base_income_postings.sql
 ```
 
 This adds the `base_income_postings` ledger, which makes automatic monthly income idempotent so the scheduled job and an in-app visit can never post the same month twice.
+
+Apply the per-user timezone migration:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0007_user_timezone.sql
+```
+
+This adds `users.timezone` (default `Africa/Cairo`). Each account's "today", base-income posting date, recurring due dates, and report periods follow its own timezone instead of the server's clock. Existing accounts default to `Africa/Cairo` until they choose another zone in their profile.
 
 For a migration-based workflow, generate and apply migrations instead:
 

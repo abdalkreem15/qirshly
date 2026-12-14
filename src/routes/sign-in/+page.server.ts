@@ -1,5 +1,5 @@
 import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
-import { eq } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { users } from '#lib/server/db/schema.js';
 import { verifyPassword, createSessionCookie, DUMMY_PASSWORD_HASH } from '#lib/server/db/auth.js';
@@ -58,7 +58,8 @@ export const actions = {
 			});
 		}
 
-		const accountRateLimit = await reserveSignInAttempt(name, clientAddress);
+		const accountName = name.toLowerCase();
+		const accountRateLimit = await reserveSignInAttempt(accountName, clientAddress);
 		if (!accountRateLimit.allowed) {
 			event.setHeaders({ 'Retry-After': String(accountRateLimit.retryAfterSeconds) });
 			return fail(429, {
@@ -73,7 +74,7 @@ export const actions = {
 				passwordHash: users.passwordHash
 			})
 			.from(users)
-			.where(eq(users.name, name));
+			.where(sql`lower(${users.name}) = ${accountName}`);
 
 		const passwordValid = verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
@@ -84,7 +85,7 @@ export const actions = {
 			});
 		}
 
-		await clearSignInAccountFailures(name, clientAddress);
+		await clearSignInAccountFailures(accountName, clientAddress);
 		// Do not let successful logins consume the shared-IP attempt budget, so
 		// users behind NAT/university/office IPs are not locked out together.
 		await clearAuthRateLimit('sign-in', clientAddress);

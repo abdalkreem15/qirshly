@@ -363,6 +363,14 @@ const arabicTranslations: Record<string, string> = {
 	'Budget limit reached. Delete a budget first.': 'تم الوصول إلى حد الميزانيات. احذف ميزانية أولًا.',
 	'Recurring transaction limit reached. Delete a schedule first.':
 		'تم الوصول إلى حد المعاملات المتكررة. احذف جدولًا أولًا.',
+	'Changes saved.': 'تم حفظ التغييرات.',
+	'Only completed savings goals can be removed.': 'لا يمكن حذف أهداف الادخار إلا بعد اكتمالها.',
+	Timezone: 'المنطقة الزمنية',
+	'Your local timezone is used for daily dates, base income, and reports.':
+		'تُستخدم منطقتك الزمنية المحلية لتحديد التواريخ اليومية والدخل الأساسي والتقارير.',
+	'Expenses by category chart': 'رسم بياني للمصروفات حسب الفئة',
+	'Income vs. expenses chart': 'رسم بياني للدخل مقابل المصروفات',
+	'Loading chart…': 'جارٍ تحميل الرسم البياني…',
 	Previous: 'السابق',
 	Next: 'التالي',
 	Page: 'صفحة'

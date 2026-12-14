@@ -43,6 +43,7 @@
 			required
 			maxlength="100"
 			placeholder={t('Goal name')}
+			aria-label={t('Goal name')}
 			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
 		/>
 		<input
@@ -54,6 +55,7 @@
 			max="1000000000"
 			required
 			placeholder={t('Target')}
+			aria-label={t('Target')}
 			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
 		/>
 		<input
@@ -64,6 +66,7 @@
 			min="0"
 			max={targetAmount}
 			placeholder={t('Initial saved')}
+			aria-label={t('Initial saved')}
 			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
 		/>
 		<button
@@ -139,7 +142,7 @@
 								/>
 								<button
 									type="submit"
-									class="min-h-9 w-full cursor-pointer rounded-lg bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 sm:min-h-0 sm:w-auto sm:py-1.5"
+									class="min-h-11 w-full cursor-pointer rounded-lg bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 sm:min-h-0 sm:w-auto sm:py-1.5"
 								>
 									{t('Contribute')}
 								</button>
@@ -180,7 +183,7 @@
 								/>
 								<button
 									type="submit"
-									class="min-h-9 w-full cursor-pointer rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 sm:min-h-0 sm:w-auto sm:py-1.5"
+									class="min-h-11 w-full cursor-pointer rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 sm:min-h-0 sm:w-auto sm:py-1.5"
 								>
 									{t('Withdraw')}
 								</button>
@@ -200,7 +203,7 @@
 								<input type="hidden" name="id" value={goal.id} />
 								<button
 									type="submit"
-									class="min-h-9 w-full cursor-pointer rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 sm:min-h-0 sm:w-auto sm:py-1.5"
+									class="min-h-11 w-full cursor-pointer rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 sm:min-h-0 sm:w-auto sm:py-1.5"
 								>
 									{t('Remove goal')}
 								</button>

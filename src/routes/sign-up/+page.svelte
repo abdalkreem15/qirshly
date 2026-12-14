@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
 	import { getLocalization } from '#lib/i18n.js';
 
 	interface ActionFormResult {
@@ -18,6 +19,12 @@
 	let baseIncome = $state('0');
 	let monthlyIncomeDay = $state('1');
 	let currentBalance = $state('');
+	let timezone = $state('Africa/Cairo');
+
+	onMount(() => {
+		const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		if (resolved) timezone = resolved;
+	});
 </script>
 
 <div class="flex min-h-[calc(100dvh-88px)] items-center justify-center py-8">
@@ -41,6 +48,7 @@
 		{/if}
 
 		<form method="POST" action="?/signup" use:enhance class="space-y-4">
+			<input type="hidden" name="timezone" value={timezone} />
 			<div>
 				<label for="signup-name" class="mb-1 block text-sm text-slate-300">{t('Name')}</label>
 				<input

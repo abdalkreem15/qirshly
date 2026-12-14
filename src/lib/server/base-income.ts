@@ -4,10 +4,11 @@ import {
 	getBaseIncomePostDate,
 	isBaseIncomeDue
 } from '#lib/base-income.js';
+import { DEFAULT_TIME_ZONE, getDateStringInTimeZone } from '#lib/date.js';
 import { db } from '#lib/server/db/index.js';
-import { baseIncomePostings } from '#lib/server/db/schema.js';
-import { MAX_TRANSACTIONS_PER_USER, getLocalDateString } from '#lib/server/input-validation.js';
-import { sql } from 'drizzle-orm';
+import { baseIncomePostings, users } from '#lib/server/db/schema.js';
+import { MAX_TRANSACTIONS_PER_USER } from '#lib/server/input-validation.js';
+import { gt, sql } from 'drizzle-orm';
 
 interface BaseIncomeSettings {
 	userId: string;
@@ -29,10 +30,11 @@ export const markBaseIncomeMonthPosted = async (userId: string, month: string): 
  */
 export const markBaseIncomePostedIfPassed = async (
 	{ userId, baseIncome, monthlyIncomeDay }: BaseIncomeSettings,
-	today: string = getLocalDateString()
+	timeZone: string = DEFAULT_TIME_ZONE
 ): Promise<void> => {
 	if (baseIncome <= 0) return;
 
+	const today = getDateStringInTimeZone(timeZone);
 	const month = getCurrentMonth(today);
 	if (getBaseIncomePostDate(month, monthlyIncomeDay) < today) {
 		await markBaseIncomeMonthPosted(userId, month);
@@ -51,10 +53,11 @@ export const markBaseIncomePostedIfPassed = async (
  */
 export const ensureBaseIncomePosted = async (
 	{ userId, baseIncome, monthlyIncomeDay }: BaseIncomeSettings,
-	today: string = getLocalDateString()
+	timeZone: string = DEFAULT_TIME_ZONE
 ): Promise<void> => {
 	if (baseIncome <= 0) return;
 
+	const today = getDateStringInTimeZone(timeZone);
 	const month = getCurrentMonth(today);
 	if (!isBaseIncomeDue(month, monthlyIncomeDay, today)) return;
 
@@ -86,9 +89,7 @@ export const ensureBaseIncomePosted = async (
  * the app. A missed run is caught up on the next day, still dated on the
  * payday. Returns the number of transactions created.
  */
-export const postBaseIncomeForAllUsers = async (
-	today: string = getLocalDateString()
-): Promise<number> => {
+const postBaseIncomeForTimeZone = async (today: string, timeZone: string): Promise<number> => {
 	const result = await db.execute(sql`
 		WITH params AS (
 			SELECT ${today}::date AS day
@@ -108,6 +109,7 @@ export const postBaseIncomeForAllUsers = async (
 				) AS post_date
 			FROM users, params
 			WHERE users.base_income > 0
+				AND users.timezone = ${timeZone}
 				AND LEAST(
 					users.monthly_income_day,
 					EXTRACT(DAY FROM date_trunc('month', params.day) + interval '1 month - 1 day')::int
@@ -139,4 +141,24 @@ export const postBaseIncomeForAllUsers = async (
 	`);
 
 	return Number(result.rows[0]?.posted ?? 0);
+};
+
+/**
+ * Runs the posting for each distinct user timezone, using that zone's calendar
+ * date. Timezones are few, so a small loop is simpler and safer than trying to
+ * evaluate per-user dates inside one set-based statement.
+ */
+export const postBaseIncomeForAllUsers = async (): Promise<number> => {
+	const timeZones = await db
+		.selectDistinct({ timezone: users.timezone })
+		.from(users)
+		.where(gt(users.baseIncome, 0));
+
+	let posted = 0;
+	for (const { timezone } of timeZones) {
+		const timeZone = timezone || DEFAULT_TIME_ZONE;
+		posted += await postBaseIncomeForTimeZone(getDateStringInTimeZone(timeZone), timeZone);
+	}
+
+	return posted;
 };

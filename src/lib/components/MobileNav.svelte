@@ -96,6 +96,10 @@
 		class="fixed start-0 bottom-0 z-40 w-[calc(100%-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-e-2xl border-e border-slate-700/80 bg-slate-950/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-xl lg:hidden"
 		style:top={`${headerHeight}px`}
 	>
+		<p class="mb-3 px-3 text-xs font-semibold tracking-[0.16em] text-slate-500 uppercase">
+			{t('Main navigation')}
+		</p>
+
 		<SidebarNav {pathname} variant="mobile" onNavigate={onClose} />
 
 		<div class="mt-4 border-t border-white/7 pt-4">

@@ -11,6 +11,7 @@
 		email?: string;
 		baseIncome?: number;
 		monthlyIncomeDay?: number;
+		timezone?: string;
 	}
 
 	interface User {
@@ -18,6 +19,7 @@
 		email: string;
 		baseIncome: number;
 		monthlyIncomeDay: number;
+		timezone: string;
 	}
 
 	let { data, form }: { data: { user: User }; form: ActionFormResult | null } = $props();
@@ -27,13 +29,41 @@
 	let email = $state('');
 	let baseIncome = $state('');
 	let monthlyIncomeDay = $state('');
+	let timezone = $state('');
 	let deletePassword = $state('');
+	let syncedKey = $state<string | null>(null);
+
+	let timezones = $derived.by(() => {
+		const supported = (
+			Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }
+		).supportedValuesOf?.('timeZone') ?? [
+			'Africa/Cairo',
+			'Africa/Casablanca',
+			'Africa/Nairobi',
+			'Asia/Dubai',
+			'Asia/Riyadh',
+			'Europe/London',
+			'Europe/Paris',
+			'UTC'
+		];
+		const zones = [...supported];
+		if (timezone && !zones.includes(timezone)) zones.push(timezone);
+		return zones.sort((a, b) => a.localeCompare(b));
+	});
 
 	$effect(() => {
-		name = data.user.name;
-		email = data.user.email;
-		baseIncome = String(data.user.baseIncome);
-		monthlyIncomeDay = String(data.user.monthlyIncomeDay);
+		const user = data.user;
+		// Avoid replacing in-progress edits when the page is invalidated for an
+		// unrelated reason, but resync after a successful save changes the data.
+		const key = `${user.name}\u0000${user.email}\u0000${user.baseIncome}\u0000${user.monthlyIncomeDay}\u0000${user.timezone}`;
+		if (syncedKey === key) return;
+
+		syncedKey = key;
+		name = user.name;
+		email = user.email;
+		baseIncome = String(user.baseIncome);
+		monthlyIncomeDay = String(user.monthlyIncomeDay);
+		timezone = user.timezone;
 	});
 
 	type ProfileUpdateData = {
@@ -41,6 +71,7 @@
 		email?: string;
 		baseIncome?: number;
 		monthlyIncomeDay?: number;
+		timezone?: string;
 	};
 </script>
 
@@ -89,6 +120,7 @@
 					email = d?.email ?? email;
 					baseIncome = String(d?.baseIncome ?? Number(baseIncome));
 					monthlyIncomeDay = String(d?.monthlyIncomeDay ?? Number(monthlyIncomeDay));
+					timezone = d?.timezone ?? timezone;
 				}
 				await update();
 			};
@@ -155,6 +187,26 @@
 					class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 				/>
 			</div>
+		</div>
+
+		<div>
+			<label for="profile-timezone" class="mb-1 block text-sm text-slate-300">
+				{t('Timezone')}
+			</label>
+			<select
+				id="profile-timezone"
+				name="timezone"
+				bind:value={timezone}
+				required
+				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
+			>
+				{#each timezones as zone (zone)}
+					<option value={zone}>{zone}</option>
+				{/each}
+			</select>
+			<p class="mt-1 text-xs leading-relaxed text-slate-500">
+				{t('Your local timezone is used for daily dates, base income, and reports.')}
+			</p>
 		</div>
 
 		<p class="text-xs leading-relaxed text-slate-500">

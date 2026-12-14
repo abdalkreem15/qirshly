@@ -1,23 +1,13 @@
 import { dev } from '$app/env';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { eq } from 'drizzle-orm';
-import { db } from '#lib/server/db/index.js';
-import { users } from '#lib/server/db/schema.js';
-import { SESSION_COOKIE_NAME, getSessionUserId, clearSessionCookie } from '#lib/server/db/auth.js';
+import { SESSION_COOKIE_NAME, getSessionUser, clearSessionCookie } from '#lib/server/db/auth.js';
 import { isLocale, LOCALE_COOKIE_NAME } from '#lib/i18n.js';
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const userId = await getSessionUserId(event.cookies);
+	const user = await getSessionUser(event.cookies);
 
-	if (userId) {
-		const [user] = await db.select().from(users).where(eq(users.id, userId));
-
-		if (user) {
-			event.locals.user = user;
-		} else {
-			await clearSessionCookie(event.cookies);
-			event.locals.user = null;
-		}
+	if (user) {
+		event.locals.user = user;
 	} else {
 		if (event.cookies.get(SESSION_COOKIE_NAME)) {
 			await clearSessionCookie(event.cookies);

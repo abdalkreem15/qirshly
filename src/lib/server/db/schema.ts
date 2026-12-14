@@ -27,6 +27,8 @@ export const users = pgTable(
 		passwordHash: text('password_hash').notNull(),
 		baseIncome: money('base_income').notNull().default(0),
 		monthlyIncomeDay: integer('monthly_income_day').notNull().default(1),
+		// IANA timezone used for "today", base-income posting, and reports.
+		timezone: text('timezone').notNull().default('Africa/Cairo'),
 		createdAt: timestamp('created_at').defaultNow().notNull()
 	},
 	(table) => [
@@ -35,7 +37,8 @@ export const users = pgTable(
 		uniqueIndex('users_email_lower_idx').on(sql`lower(${table.email})`),
 		uniqueIndex('users_name_lower_idx').on(sql`lower(${table.name})`),
 		check('users_base_income_nonnegative', sql`${table.baseIncome} >= 0`),
-		check('users_monthly_income_day_range', sql`${table.monthlyIncomeDay} BETWEEN 1 AND 31`)
+		check('users_monthly_income_day_range', sql`${table.monthlyIncomeDay} BETWEEN 1 AND 31`),
+		check('users_timezone_length', sql`char_length(${table.timezone}) BETWEEN 1 AND 64`)
 	]
 );
 

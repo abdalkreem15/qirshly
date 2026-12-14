@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
+import { dev } from '$app/env';
 import type { Cookies } from '@sveltejs/kit';
 import { AUTH_SECRET } from '$app/env/private';
 
-import { and, eq, gt, inArray, lte } from 'drizzle-orm';
+import { and, eq, getTableColumns, gt, inArray, lte, sql } from 'drizzle-orm';
 import { db } from './index.js';
-import { sessions, users } from './schema.js';
+import { sessions, users, type User } from './schema.js';
 
 export const SESSION_COOKIE_NAME = 'qirshly_session';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -58,7 +59,7 @@ function setSessionCookie(cookies: Cookies, token: string): void {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'lax',
-		secure: process.env.NODE_ENV === 'production',
+		secure: !dev,
 		maxAge: MAX_AGE_SECONDS
 	});
 }
@@ -88,25 +89,34 @@ export async function clearSessionCookie(cookies: Cookies): Promise<void> {
 	cookies.delete(SESSION_COOKIE_NAME, { path: '/' });
 }
 
-export async function getSessionUserId(cookies: Cookies): Promise<string | null> {
+const userColumns = getTableColumns(users);
+
+/**
+ * Resolves the session and its user in a single round trip. Session rotation
+ * happens after the join, so the common request only touches the database once.
+ */
+export async function getSessionUser(cookies: Cookies): Promise<User | null> {
 	const token = cookies.get(SESSION_COOKIE_NAME);
 	if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
 
 	const now = new Date();
 	const tokenHash = hashSessionToken(token);
+	const rotatedToken = getRotatedSessionToken(tokenHash);
+	const rotatedTokenHash = hashSessionToken(rotatedToken);
+
 	const [session] = await db
-		.select({ userId: sessions.userId, createdAt: sessions.createdAt })
+		.select({ user: userColumns, createdAt: sessions.createdAt })
 		.from(sessions)
-		.where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)));
+		.innerJoin(users, eq(users.id, sessions.userId))
+		.where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)))
+		.limit(1);
 
 	if (session) {
 		if (now.getTime() - session.createdAt.getTime() < SESSION_ROTATION_INTERVAL_MS) {
-			return session.userId;
+			return session.user;
 		}
 
 		// Stable derivation makes simultaneous requests set the same replacement cookie.
-		const rotatedToken = getRotatedSessionToken(tokenHash);
-		const rotatedTokenHash = hashSessionToken(rotatedToken);
 		const [rotatedSession] = await db
 			.update(sessions)
 			.set({
@@ -119,39 +129,45 @@ export async function getSessionUserId(cookies: Cookies): Promise<string | null>
 
 		if (rotatedSession) {
 			setSessionCookie(cookies, rotatedToken);
-			return rotatedSession.userId;
+			return session.user;
 		}
 
 		const [concurrentRotation] = await db
-			.select({ userId: sessions.userId })
+			.select({ user: userColumns })
 			.from(sessions)
-			.where(and(eq(sessions.tokenHash, rotatedTokenHash), gt(sessions.expiresAt, now)));
+			.innerJoin(users, eq(users.id, sessions.userId))
+			.where(and(eq(sessions.tokenHash, rotatedTokenHash), gt(sessions.expiresAt, now)))
+			.limit(1);
 
 		if (concurrentRotation) {
 			setSessionCookie(cookies, rotatedToken);
-			return concurrentRotation.userId;
+			return concurrentRotation.user;
 		}
 
 		return null;
 	}
 
-	const rotatedToken = getRotatedSessionToken(tokenHash);
-	const rotatedTokenHash = hashSessionToken(rotatedToken);
 	const [recentlyRotatedSession] = await db
-		.select({ userId: sessions.userId })
+		.select({ user: userColumns })
 		.from(sessions)
+		.innerJoin(users, eq(users.id, sessions.userId))
 		.where(
 			and(
 				eq(sessions.tokenHash, rotatedTokenHash),
 				gt(sessions.expiresAt, now),
 				gt(sessions.createdAt, new Date(now.getTime() - SESSION_ROTATION_GRACE_MS))
 			)
-		);
+		)
+		.limit(1);
 
 	if (!recentlyRotatedSession) return null;
 
 	setSessionCookie(cookies, rotatedToken);
-	return recentlyRotatedSession.userId;
+	return recentlyRotatedSession.user;
+}
+
+export async function getSessionUserId(cookies: Cookies): Promise<string | null> {
+	return (await getSessionUser(cookies))?.id ?? null;
 }
 
 export async function getUserById(id: string) {
@@ -160,11 +176,17 @@ export async function getUserById(id: string) {
 }
 
 export async function getUserByName(name: string) {
-	const [user] = await db.select().from(users).where(eq(users.name, name));
+	const [user] = await db
+		.select()
+		.from(users)
+		.where(sql`lower(${users.name}) = lower(${name})`);
 	return user ?? null;
 }
 
 export async function getUserByEmail(email: string) {
-	const [user] = await db.select().from(users).where(eq(users.email, email));
+	const [user] = await db
+		.select()
+		.from(users)
+		.where(sql`lower(${users.email}) = lower(${email})`);
 	return user ?? null;
 }

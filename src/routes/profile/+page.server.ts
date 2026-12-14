@@ -6,6 +6,7 @@ import { isUniqueViolation } from '#lib/server/db/errors.js';
 import { clearSessionCookie, verifyPassword } from '#lib/server/db/auth.js';
 import { checkAuthRateLimit } from '#lib/server/auth-rate-limit.js';
 import { markBaseIncomePostedIfPassed } from '#lib/server/base-income.js';
+import { isValidTimeZone } from '#lib/date.js';
 import {
 	MAX_FINANCIAL_AMOUNT,
 	MAX_NAME_LENGTH,
@@ -30,7 +31,8 @@ export const load: ServerLoad = ({ locals }: { locals: App.Locals }) => {
 			name: locals.user.name,
 			email: locals.user.email,
 			baseIncome: locals.user.baseIncome,
-			monthlyIncomeDay: locals.user.monthlyIncomeDay
+			monthlyIncomeDay: locals.user.monthlyIncomeDay,
+			timezone: locals.user.timezone
 		}
 	};
 };
@@ -48,6 +50,7 @@ export const actions = {
 		const email = normalizeEmail(getFormString(data, 'email'));
 		const baseIncome = Number(data.get('baseIncome'));
 		const monthlyIncomeDay = Number(data.get('monthlyIncomeDay'));
+		const timezone = getFormString(data, 'timezone').trim();
 
 		if (name.length < 2 || name.length > MAX_NAME_LENGTH) {
 			return fail(400, {
@@ -85,6 +88,15 @@ export const actions = {
 				monthlyIncomeDay: locals.user.monthlyIncomeDay
 			});
 		}
+		if (!isValidTimeZone(timezone)) {
+			return fail(400, {
+				error: 'Please choose a valid timezone.',
+				name,
+				email,
+				baseIncome,
+				monthlyIncomeDay
+			});
+		}
 
 		const [conflict] = await db
 			.select({ id: users.id })
@@ -109,7 +121,7 @@ export const actions = {
 		try {
 			await db
 				.update(users)
-				.set({ name, email, baseIncome, monthlyIncomeDay })
+				.set({ name, email, baseIncome, monthlyIncomeDay, timezone })
 				.where(eq(users.id, locals.user.id));
 		} catch (error) {
 			if (isUniqueViolation(error)) {
@@ -127,11 +139,14 @@ export const actions = {
 		// When base income is first enabled after this month's payday, don't
 		// post it retroactively. The user can add that income manually.
 		if (locals.user.baseIncome <= 0 && baseIncome > 0) {
-			await markBaseIncomePostedIfPassed({
-				userId: locals.user.id,
-				baseIncome,
-				monthlyIncomeDay
-			});
+			await markBaseIncomePostedIfPassed(
+				{
+					userId: locals.user.id,
+					baseIncome,
+					monthlyIncomeDay
+				},
+				timezone
+			);
 		}
 
 		return {
@@ -139,7 +154,8 @@ export const actions = {
 			name,
 			email,
 			baseIncome,
-			monthlyIncomeDay
+			monthlyIncomeDay,
+			timezone
 		};
 	},
 

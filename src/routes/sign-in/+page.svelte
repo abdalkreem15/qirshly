@@ -85,6 +85,10 @@
 						name="name"
 						bind:value={name}
 						required
+						autocomplete="username"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
 						placeholder={t('Your name')}
 						class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 					/>
@@ -100,6 +104,7 @@
 						name="password"
 						bind:value={password}
 						required
+						autocomplete="current-password"
 						placeholder="••••••••"
 						class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 					/>

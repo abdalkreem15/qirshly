@@ -1,6 +1,7 @@
 import { db } from '#lib/server/db/index.js';
 import { transactions } from '#lib/server/db/schema.js';
 import { isLocale, translate } from '#lib/i18n.js';
+import { getDateStringInTimeZone } from '#lib/date.js';
 import { MAX_EXPORT_ROWS } from '#lib/server/input-validation.js';
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import { desc, eq } from 'drizzle-orm';
@@ -49,7 +50,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 				.join(',')
 		)
 	].join('\r\n');
-	const today = new Date().toISOString().slice(0, 10);
+	const today = getDateStringInTimeZone(locals.user.timezone);
 
 	return new Response(`\uFEFF${csv}`, {
 		headers: {

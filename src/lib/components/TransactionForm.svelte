@@ -2,15 +2,22 @@
 	import { enhance } from '$app/forms';
 	import CategoryField from '#lib/components/CategoryField.svelte';
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
-	import { getLocalDateString } from '#lib/date.js';
+	import { getDateStringInTimeZone } from '#lib/date.js';
 	import { getLocalization } from '#lib/i18n.js';
 
 	let {
 		categories,
-		defaultType
-	}: { categories: string[]; defaultType?: 'expense' | 'income' | null } = $props();
+		defaultType,
+		timezone = 'Africa/Cairo',
+		defaultDate
+	}: {
+		categories: string[];
+		defaultType?: 'expense' | 'income' | null;
+		timezone?: string;
+		defaultDate?: string;
+	} = $props();
 	const { t } = getLocalization();
-	const today = getLocalDateString();
+	const getDefaultDate = () => defaultDate ?? getDateStringInTimeZone(timezone);
 
 	let title = $state('');
 	let amount = $state('');
@@ -18,7 +25,7 @@
 	let category = $state('General');
 	let creatingCategory = $state(false);
 	let newCategory = $state('');
-	let date = $state(today);
+	let date = $state(getDefaultDate());
 	let submitting = $state(false);
 	let preparingReceipt = $state(false);
 	let receiptKey = $state(0);
@@ -38,7 +45,7 @@
 				category = 'General';
 				creatingCategory = false;
 				newCategory = '';
-				date = today;
+				date = getDefaultDate();
 				preparingReceipt = false;
 				receiptKey += 1;
 			}

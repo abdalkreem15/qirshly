@@ -9,6 +9,7 @@ import {
 import { fail, redirect, type ServerLoad, type RequestEvent } from '@sveltejs/kit';
 import { and, desc, eq, getTableColumns, gte, lt, sql } from 'drizzle-orm';
 import { MAX_RECEIPT_STORAGE_BYTES_PER_USER } from '#lib/receipts.js';
+import { getDateStringInTimeZone, normalizeTimeZone } from '#lib/date.js';
 import { ensureBaseIncomePosted } from '#lib/server/base-income.js';
 import { readReceiptUpload } from '#lib/server/receipts.js';
 import {
@@ -21,7 +22,6 @@ import {
 	MAX_TRANSACTION_REQUEST_BODY_BYTES,
 	MAX_TRANSACTION_TITLE_LENGTH,
 	MAX_TRANSACTIONS_PER_USER,
-	getLocalDateString,
 	isValidDate,
 	isValidUuid,
 	readFormData
@@ -69,39 +69,85 @@ export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; ur
 	}
 
 	const userId = locals.user.id;
+	const timezone = normalizeTimeZone(locals.user.timezone);
+	const today = getDateStringInTimeZone(timezone);
 
-	await ensureBaseIncomePosted({
-		userId,
-		baseIncome: locals.user.baseIncome,
-		monthlyIncomeDay: locals.user.monthlyIncomeDay
-	});
+	await ensureBaseIncomePosted(
+		{
+			userId,
+			baseIncome: locals.user.baseIncome,
+			monthlyIncomeDay: locals.user.monthlyIncomeDay
+		},
+		timezone
+	);
 
-	const requestedMonth = url.searchParams.get('month') ?? getLocalDateString().slice(0, 7);
-	const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)
-		? requestedMonth
-		: getLocalDateString().slice(0, 7);
+	const requestedMonth = url.searchParams.get('month') ?? today.slice(0, 7);
+	const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : today.slice(0, 7);
 	const [year, monthNumber] = month.split('-').map(Number);
 	const monthStart = `${month}-01`;
 	const nextMonthStart = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
 
-	const transactionRows = await db
-		.select({
-			...getTableColumns(transactions),
-			receiptFileName: transactionReceipts.fileName,
-			receiptMimeType: transactionReceipts.mimeType,
-			receiptByteSize: transactionReceipts.byteSize
-		})
-		.from(transactions)
-		.leftJoin(transactionReceipts, eq(transactionReceipts.transactionId, transactions.id))
-		.where(
-			and(
-				eq(transactions.userId, userId),
-				gte(transactions.date, monthStart),
-				lt(transactions.date, nextMonthStart)
-			)
-		)
-		.orderBy(desc(transactions.date), desc(transactions.id));
+	const [transactionRows, summaryRows, categorySpending, goals, userBudgets, categoryRows] =
+		await Promise.all([
+			db
+				.select({
+					...getTableColumns(transactions),
+					receiptFileName: transactionReceipts.fileName,
+					receiptMimeType: transactionReceipts.mimeType,
+					receiptByteSize: transactionReceipts.byteSize
+				})
+				.from(transactions)
+				.leftJoin(transactionReceipts, eq(transactionReceipts.transactionId, transactions.id))
+				.where(
+					and(
+						eq(transactions.userId, userId),
+						gte(transactions.date, monthStart),
+						lt(transactions.date, nextMonthStart)
+					)
+				)
+				.orderBy(desc(transactions.date), desc(transactions.id))
+				.limit(50),
+			db
+				.select({
+					totalIncome: sql<number>`COALESCE(SUM(CASE WHEN ${transactions.type} = 'income' THEN ${transactions.amount} ELSE 0 END), 0)`,
+					totalExpense: sql<number>`COALESCE(SUM(CASE WHEN ${transactions.type} = 'expense' THEN ${transactions.amount} ELSE 0 END), 0)`
+				})
+				.from(transactions)
+				.where(
+					and(
+						eq(transactions.userId, userId),
+						gte(transactions.date, monthStart),
+						lt(transactions.date, nextMonthStart)
+					)
+				),
+			db
+				.select({
+					category: transactions.category,
+					spent: sql<number>`COALESCE(SUM(${transactions.amount}), 0)`
+				})
+				.from(transactions)
+				.where(
+					and(
+						eq(transactions.userId, userId),
+						eq(transactions.type, 'expense'),
+						gte(transactions.date, monthStart),
+						lt(transactions.date, nextMonthStart)
+					)
+				)
+				.groupBy(transactions.category),
+			db
+				.select()
+				.from(savingsGoals)
+				.where(eq(savingsGoals.userId, userId))
+				.orderBy(desc(savingsGoals.id)),
+			db.select().from(budgets).where(eq(budgets.userId, userId)).orderBy(desc(budgets.id)),
+			db
+				.selectDistinct({ category: transactions.category })
+				.from(transactions)
+				.where(eq(transactions.userId, userId))
+		]);
 
+	const summary = summaryRows[0];
 	const allTransactions = transactionRows.map((row) => {
 		const { receiptFileName, receiptMimeType, receiptByteSize, ...transaction } = row;
 		return {
@@ -113,53 +159,23 @@ export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; ur
 		};
 	});
 
-	const [summary] = await db
-		.select({
-			totalIncome: sql<number>`COALESCE(SUM(CASE WHEN ${transactions.type} = 'income' THEN ${transactions.amount} ELSE 0 END), 0)`,
-			totalExpense: sql<number>`COALESCE(SUM(CASE WHEN ${transactions.type} = 'expense' THEN ${transactions.amount} ELSE 0 END), 0)`
-		})
-		.from(transactions)
-		.where(
-			and(
-				eq(transactions.userId, userId),
-				gte(transactions.date, monthStart),
-				lt(transactions.date, nextMonthStart)
-			)
-		);
-
-	const goals = await db
-		.select()
-		.from(savingsGoals)
-		.where(eq(savingsGoals.userId, userId))
-		.orderBy(desc(savingsGoals.id));
-
-	const userBudgets = await db
-		.select()
-		.from(budgets)
-		.where(eq(budgets.userId, userId))
-		.orderBy(desc(budgets.id));
-	const monthlySpending = await db
-		.select({
-			category: transactions.category,
-			spent: sql<number>`COALESCE(SUM(${transactions.amount}), 0)`
-		})
-		.from(transactions)
-		.where(
-			and(
-				eq(transactions.userId, userId),
-				eq(transactions.type, 'expense'),
-				gte(transactions.date, monthStart),
-				lt(transactions.date, nextMonthStart)
-			)
-		)
-		.groupBy(transactions.category);
 	const spendingByCategory = new Map(
-		monthlySpending.map(({ category, spent }) => [category, Number(spent)])
+		categorySpending.map(({ category, spent }) => [category, Number(spent)])
 	);
+	const categories = Array.from(
+		new Set([
+			'General',
+			...categoryRows.map(({ category }) => category),
+			...userBudgets.map((budget) => budget.category)
+		])
+	).sort((a, b) => a.localeCompare(b));
 
 	return {
 		month,
+		today,
+		timezone,
 		transactions: allTransactions,
+		categories,
 		summary: {
 			totalIncome: Number(summary?.totalIncome ?? 0),
 			totalExpense: Number(summary?.totalExpense ?? 0)
@@ -168,7 +184,10 @@ export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; ur
 		budgets: userBudgets.map((budget) => ({
 			...budget,
 			spent: spendingByCategory.get(budget.category) ?? 0
-		}))
+		})),
+		expenseByCategory: categorySpending
+			.map(({ category, spent }) => ({ category, amount: Number(spent) }))
+			.sort((a, b) => b.amount - a.amount)
 	};
 };
 
@@ -186,7 +205,7 @@ export const actions = {
 		const category = data.has('newCategory')
 			? getFormString(data, 'newCategory').trim()
 			: getFormString(data, 'category').trim() || 'General';
-		const date = getFormString(data, 'date') || getLocalDateString();
+		const date = getFormString(data, 'date') || getDateStringInTimeZone(locals.user.timezone);
 
 		const type: TransactionType | undefined =
 			rawType === 'income' || rawType === 'expense' ? rawType : undefined;
@@ -301,7 +320,7 @@ export const actions = {
 		const removeReceipt = getFormString(data, 'removeReceipt') !== '';
 
 		const [existingTransaction] = await db
-			.select({ id: transactions.id })
+			.select()
 			.from(transactions)
 			.where(and(eq(transactions.id, id), eq(transactions.userId, locals.user.id)));
 		if (!existingTransaction) {
@@ -327,35 +346,51 @@ export const actions = {
 			return fail(404, { error: 'Transaction not found.' });
 		}
 
-		if (receipt) {
-			await db
-				.insert(transactionReceipts)
-				.values({
-					transactionId: id,
-					userId: locals.user.id,
-					mimeType: receipt.mimeType,
-					fileName: receipt.fileName,
-					byteSize: receipt.byteSize,
-					data: receipt.data
-				})
-				.onConflictDoUpdate({
-					target: transactionReceipts.transactionId,
-					set: {
+		try {
+			if (receipt) {
+				await db
+					.insert(transactionReceipts)
+					.values({
+						transactionId: id,
+						userId: locals.user.id,
 						mimeType: receipt.mimeType,
 						fileName: receipt.fileName,
 						byteSize: receipt.byteSize,
 						data: receipt.data
-					}
-				});
-		} else if (removeReceipt) {
+					})
+					.onConflictDoUpdate({
+						target: transactionReceipts.transactionId,
+						set: {
+							mimeType: receipt.mimeType,
+							fileName: receipt.fileName,
+							byteSize: receipt.byteSize,
+							data: receipt.data
+						}
+					});
+			} else if (removeReceipt) {
+				await db
+					.delete(transactionReceipts)
+					.where(
+						and(
+							eq(transactionReceipts.transactionId, id),
+							eq(transactionReceipts.userId, locals.user.id)
+						)
+					);
+			}
+		} catch {
+			// The transaction row is updated before the receipt. Revert it so a
+			// failed receipt write cannot leave the request half-applied.
 			await db
-				.delete(transactionReceipts)
-				.where(
-					and(
-						eq(transactionReceipts.transactionId, id),
-						eq(transactionReceipts.userId, locals.user.id)
-					)
-				);
+				.update(transactions)
+				.set({
+					title: existingTransaction.title,
+					amount: existingTransaction.amount,
+					type: existingTransaction.type,
+					category: existingTransaction.category,
+					date: existingTransaction.date
+				})
+				.where(and(eq(transactions.id, id), eq(transactions.userId, locals.user.id)));
+			return fail(500, { error: 'Could not save the receipt. Please try again.' });
 		}
 
 		return { success: true };
@@ -519,9 +554,22 @@ export const actions = {
 			return fail(400, { error: 'Invalid savings goal ID.' });
 		}
 
-		await db
+		const [deleted] = await db
 			.delete(savingsGoals)
-			.where(and(eq(savingsGoals.id, id), eq(savingsGoals.userId, locals.user.id)));
+			.where(
+				and(
+					eq(savingsGoals.id, id),
+					eq(savingsGoals.userId, locals.user.id),
+					// Match the UI: only a fully funded goal can be removed.
+					sql`${savingsGoals.savedAmount} >= ${savingsGoals.targetAmount}`
+				)
+			)
+			.returning({ id: savingsGoals.id });
+
+		if (!deleted) {
+			return fail(400, { error: 'Only completed savings goals can be removed.' });
+		}
+
 		return { success: true };
 	},
 

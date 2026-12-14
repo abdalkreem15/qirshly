@@ -3,6 +3,7 @@ import { and, desc, eq, gte, lt } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { transactions, type Transaction } from '#lib/server/db/schema.js';
 import { ensureBaseIncomePosted } from '#lib/server/base-income.js';
+import { getDateStringInTimeZone, normalizeTimeZone } from '#lib/date.js';
 import { MAX_CATEGORY_LENGTH, MAX_TRANSACTION_TITLE_LENGTH } from '#lib/server/input-validation.js';
 
 type ReportPeriod = 'week' | 'month' | 'year';
@@ -21,17 +22,14 @@ interface TrendPoint {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-const getCurrentMonth = () => {
-	const now = new Date();
-	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
-};
+const getCurrentMonth = (today: string) => today.slice(0, 7);
 
 const getNextMonthStart = (month: string) => {
 	const [year, monthNumber] = month.split('-').map(Number);
 	return new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
 };
 
-const getCurrentYear = () => String(new Date().getFullYear());
+const getCurrentYear = (today: string) => today.slice(0, 4);
 
 const isValidMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 
@@ -74,7 +72,7 @@ const getISOWeekStart = (value: string) => {
 	return getISOWeekKey(start) === value ? start : null;
 };
 
-const getCurrentWeek = () => getISOWeekKey(new Date());
+const getCurrentWeek = (today: string) => getISOWeekKey(new Date(`${today}T00:00:00Z`));
 
 const formatDateKey = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -119,21 +117,27 @@ export const load: ServerLoad = async ({ locals, url }) => {
 		throw redirect(303, '/sign-in');
 	}
 
-	await ensureBaseIncomePosted({
-		userId: locals.user.id,
-		baseIncome: locals.user.baseIncome,
-		monthlyIncomeDay: locals.user.monthlyIncomeDay
-	});
+	const timezone = normalizeTimeZone(locals.user.timezone);
+	const today = getDateStringInTimeZone(timezone);
+
+	await ensureBaseIncomePosted(
+		{
+			userId: locals.user.id,
+			baseIncome: locals.user.baseIncome,
+			monthlyIncomeDay: locals.user.monthlyIncomeDay
+		},
+		timezone
+	);
 
 	const rawPeriod = url.searchParams.get('period');
 	const period: ReportPeriod = rawPeriod === 'year' || rawPeriod === 'week' ? rawPeriod : 'month';
-	const requestedMonth = url.searchParams.get('month') ?? getCurrentMonth();
-	const requestedYear = url.searchParams.get('year') ?? getCurrentYear();
-	const requestedWeek = url.searchParams.get('week') ?? getCurrentWeek();
-	const month = isValidMonth(requestedMonth) ? requestedMonth : getCurrentMonth();
-	const year = isValidYear(requestedYear) ? requestedYear : getCurrentYear();
+	const requestedMonth = url.searchParams.get('month') ?? getCurrentMonth(today);
+	const requestedYear = url.searchParams.get('year') ?? getCurrentYear(today);
+	const requestedWeek = url.searchParams.get('week') ?? getCurrentWeek(today);
+	const month = isValidMonth(requestedMonth) ? requestedMonth : getCurrentMonth(today);
+	const year = isValidYear(requestedYear) ? requestedYear : getCurrentYear(today);
 	const requestedWeekStart = getISOWeekStart(requestedWeek);
-	const week = requestedWeekStart ? requestedWeek : getCurrentWeek();
+	const week = requestedWeekStart ? requestedWeek : getCurrentWeek(today);
 	const weekStart = requestedWeekStart ?? getISOWeekStart(week)!;
 	const weekEndDate = new Date(weekStart);
 	weekEndDate.setUTCDate(weekEndDate.getUTCDate() + 6);

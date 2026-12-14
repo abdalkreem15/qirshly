@@ -7,10 +7,10 @@ import { checkAuthRateLimit } from '#lib/server/auth-rate-limit.js';
 import { isUniqueViolation } from '#lib/server/db/errors.js';
 import { getBaseIncomePostDate } from '#lib/base-income.js';
 import { markBaseIncomeMonthPosted } from '#lib/server/base-income.js';
+import { getDateStringInTimeZone, normalizeTimeZone } from '#lib/date.js';
 import {
 	MAX_FINANCIAL_AMOUNT,
 	MAX_NAME_LENGTH,
-	getLocalDateString,
 	getPasswordPolicyError,
 	isValidEmail,
 	normalizeEmail,
@@ -43,6 +43,7 @@ export const actions = {
 		const monthlyIncomeDay = Number(data.get('monthlyIncomeDay'));
 		const currentBalanceValue = getFormString(data, 'currentBalance').trim();
 		const currentBalance = currentBalanceValue === '' ? 0 : Number(currentBalanceValue);
+		const timezone = normalizeTimeZone(getFormString(data, 'timezone'));
 
 		if (name.length < 2 || name.length > MAX_NAME_LENGTH) {
 			return fail(400, {
@@ -127,7 +128,8 @@ export const actions = {
 						email,
 						passwordHash: hashPassword(password),
 						baseIncome,
-						monthlyIncomeDay
+						monthlyIncomeDay,
+						timezone
 					})
 					.returning({ id: users.id });
 				return created.id;
@@ -141,7 +143,7 @@ export const actions = {
 			return fail(400, { error: 'That name or email is already in use.', name, email });
 		}
 
-		const today = getLocalDateString();
+		const today = getDateStringInTimeZone(timezone);
 		const month = today.slice(0, 7);
 
 		if (currentBalance > 0) {

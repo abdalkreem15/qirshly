@@ -6,7 +6,6 @@ import {
 	type TransactionType
 } from '#lib/server/db/schema.js';
 import {
-	getLocalDateString,
 	isValidDate,
 	isValidUuid,
 	MAX_CATEGORY_LENGTH,
@@ -16,6 +15,7 @@ import {
 	MAX_TRANSACTIONS_PER_USER,
 	readFormData
 } from '#lib/server/input-validation.js';
+import { getDateStringInTimeZone } from '#lib/date.js';
 import { fail, redirect, type RequestEvent, type ServerLoad } from '@sveltejs/kit';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { buildCashFlowForecast, getNextOccurrenceDate, isForecastHorizon } from '#lib/recurring.js';
@@ -48,7 +48,7 @@ export const load: ServerLoad = async ({ locals, url }: { locals: App.Locals; ur
 
 	const requestedHorizon = Number(url.searchParams.get('forecast'));
 	const forecastHorizon = isForecastHorizon(requestedHorizon) ? requestedHorizon : 30;
-	const today = getLocalDateString();
+	const today = getDateStringInTimeZone(locals.user.timezone);
 
 	return {
 		rules,
@@ -143,7 +143,7 @@ export const actions = {
 			.where(
 				and(eq(recurringTransactions.id, id), eq(recurringTransactions.userId, locals.user.id))
 			);
-		const today = getLocalDateString();
+		const today = getDateStringInTimeZone(locals.user.timezone);
 		if (
 			!rule ||
 			!rule.isActive ||

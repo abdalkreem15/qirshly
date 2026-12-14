@@ -17,7 +17,10 @@
 
 	interface PageData {
 		month: string;
+		today: string;
+		timezone: string;
 		transactions: TransactionWithReceipt[];
+		categories: string[];
 		summary: {
 			totalIncome: number;
 			totalExpense: number;
@@ -29,6 +32,7 @@
 			monthlyLimit: number;
 			spent: number;
 		}[];
+		expenseByCategory: { category: string; amount: number }[];
 	}
 
 	interface ActionFormResult {
@@ -51,22 +55,22 @@
 	);
 
 	let categories = $derived(
-		Array.from(
-			new Set([
-				'General',
-				...data.transactions.map((transaction) => transaction.category),
-				...data.budgets.map((budget) => budget.category)
-			])
-		).sort((a, b) => a.localeCompare(b))
+		data.categories.length > 0
+			? Array.from(new Set(['General', ...data.categories])).sort((a, b) => a.localeCompare(b))
+			: ['General']
 	);
 
 	let todayLabel = $derived(
 		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
 			weekday: 'long',
 			month: 'long',
-			day: 'numeric'
+			day: 'numeric',
+			timeZone: data.timezone
 		}).format(new Date())
 	);
+
+	let selectedMonthIsCurrent = $derived(data.month === data.today.slice(0, 7));
+	let defaultTransactionDate = $derived(selectedMonthIsCurrent ? data.today : `${data.month}-01`);
 
 	let transactionDateFormatter = $derived(
 		new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
@@ -120,6 +124,9 @@
 	$effect(() => {
 		if (!editingTransactionId) return;
 
+		const previousOverflow = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+
 		modalElement?.querySelector<HTMLElement>('input, select, button')?.focus();
 
 		function onKey(event: KeyboardEvent) {
@@ -153,6 +160,7 @@
 
 		return () => {
 			window.removeEventListener('keydown', onKey);
+			document.body.style.overflow = previousOverflow;
 		};
 	});
 
@@ -177,6 +185,11 @@
 		showAddForm = false;
 		quickAddType = null;
 	}
+
+	const quickActionClass =
+		'group flex min-h-11 min-w-0 cursor-pointer touch-manipulation items-center gap-2.5 rounded-xl border border-slate-700/65 bg-slate-950/55 p-2.5 text-start text-xs font-medium text-slate-300 transition-colors duration-200 select-none hover:bg-slate-900 hover:text-white focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-indigo-400 active:bg-slate-800 sm:flex-col sm:justify-center sm:gap-2 sm:p-4 sm:text-center sm:text-sm';
+	const quickActionIconClass =
+		'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xl transition-transform duration-200 group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:transform-none';
 </script>
 
 <div class="space-y-5 sm:space-y-6">
@@ -235,6 +248,13 @@
 		>
 			{t(form.error)}
 		</div>
+	{:else if form?.success}
+		<div
+			role="status"
+			class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
+		>
+			{t('Changes saved.')}
+		</div>
 	{/if}
 
 	<!-- Financial overview -->
@@ -246,89 +266,98 @@
 	/>
 
 	<!-- Quick Actions -->
-	<section class="space-y-4 rounded-xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-6">
-		<div class="mb-3 flex items-center justify-between">
-			<h2 class="text-lg font-semibold text-slate-100">
+	<section
+		class="space-y-3 rounded-xl border border-slate-800/90 bg-slate-900/70 p-3.5 sm:space-y-4 sm:p-6"
+	>
+		<div class="flex items-center justify-between">
+			<h2 class="text-base font-semibold text-slate-100 sm:text-lg">
 				{t('Quick Actions')}
 			</h2>
 		</div>
 
-		<div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3">
-			<!-- Add Expense -->
+		<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
 			<button
 				type="button"
 				aria-controls="quick-add-transaction"
 				aria-expanded={showAddForm && quickAddType === 'expense'}
-				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-rose-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(244,63,94,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				class="{quickActionClass} hover:border-rose-400/40"
 				onclick={() => openAddTransaction('expense')}
 			>
-				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-500/10 text-2xl text-rose-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
-				>
-					−
-				</span>
-				{t('Add Expense')}
+				<span class="{quickActionIconClass} bg-rose-500/10 text-rose-400">−</span>
+				<span class="min-w-0 leading-tight">{t('Add Expense')}</span>
 			</button>
 
-			<!-- Add Income -->
 			<button
 				type="button"
 				aria-controls="quick-add-transaction"
 				aria-expanded={showAddForm && quickAddType === 'income'}
-				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(16,185,129,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				class="{quickActionClass} hover:border-emerald-400/40"
 				onclick={() => openAddTransaction('income')}
 			>
-				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-2xl text-emerald-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
-				>
-					+
-				</span>
-				{t('Add Income')}
+				<span class="{quickActionIconClass} bg-emerald-500/10 text-emerald-400">+</span>
+				<span class="min-w-0 leading-tight">{t('Add Income')}</span>
 			</button>
 
-			<!-- View Transactions -->
 			<a
 				href={resolve('/reports#transactions')}
-				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				class="{quickActionClass} no-underline hover:border-indigo-400/40"
 			>
-				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl text-indigo-400 transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
-				>
-					↗
+				<span class="{quickActionIconClass} bg-indigo-500/10 text-indigo-400">
+					<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+						<path
+							d="M7 17 17 7m0 0H9m8 0v8"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						/>
+					</svg>
 				</span>
-				{t('View Transactions')}
+				<span class="min-w-0 leading-tight">{t('View Transactions')}</span>
 			</a>
 
-			<!-- Manage Budgets -->
-			<a
-				href="#budgets"
-				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
-			>
-				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
-				>
-					📋
+			<a href="#budgets" class="{quickActionClass} no-underline hover:border-indigo-400/40">
+				<span class="{quickActionIconClass} bg-indigo-500/10 text-indigo-300">
+					<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+						<path
+							d="M9 5h6M9 5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M10 11h4M10 15h4"
+							stroke="currentColor"
+							stroke-width="1.6"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						/>
+					</svg>
 				</span>
-				{t('Manage Budgets')}
+				<span class="min-w-0 leading-tight">{t('Manage Budgets')}</span>
 			</a>
 
-			<!-- View Reports -->
 			<a
 				href={resolve('/reports')}
-				class="group relative flex min-w-0 cursor-pointer touch-manipulation items-center justify-start gap-3 overflow-hidden rounded-[14px] border border-slate-700/65 bg-slate-950/55 p-4 text-start text-sm font-medium text-slate-300 no-underline transition-all duration-300 ease-in-out select-none hover:-translate-y-1 hover:border-indigo-400/40 hover:bg-slate-900/90 hover:text-white hover:shadow-[0_8px_30px_-12px_rgba(99,102,241,0.2)] focus-visible:outline focus-visible:outline-offset-[3px] focus-visible:outline-indigo-400 active:translate-y-0 active:scale-[0.97] active:border-slate-500 active:bg-slate-800/90 active:text-white active:shadow-inner active:duration-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none min-[420px]:col-span-2 sm:col-span-2 sm:flex-col sm:justify-center sm:gap-2.5 sm:text-center"
+				class="{quickActionClass} col-span-2 no-underline hover:border-indigo-400/40 sm:col-span-2"
 			>
-				<span
-					class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-2xl transition-all duration-300 ease-in-out group-hover:scale-[1.08] group-hover:shadow-[0_0_20px_currentColor] group-active:scale-90 group-active:duration-100 motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-active:transform-none"
-				>
-					📊
+				<span class="{quickActionIconClass} bg-indigo-500/10 text-indigo-300">
+					<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+						<path
+							d="M5 19V5m0 14h14M9 16v-4m4 4V8m4 8v-6"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						/>
+					</svg>
 				</span>
-				{t('View Reports')}
+				<span class="min-w-0 leading-tight">{t('View Reports')}</span>
 			</a>
 		</div>
 
 		<div id="quick-add-transaction" class="scroll-mt-24" class:mt-4={showAddForm && quickAddType}>
 			{#if showAddForm && quickAddType}
-				<TransactionForm {categories} defaultType={quickAddType} />
+				<TransactionForm
+					{categories}
+					timezone={data.timezone}
+					defaultDate={defaultTransactionDate}
+					defaultType={quickAddType}
+				/>
 
 				<button
 					type="button"
@@ -448,7 +477,7 @@
 									<button
 										type="button"
 										aria-label={`${t('Edit')} ${tx.title}`}
-										class="cursor-pointer rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:bg-indigo-500/10 hover:text-indigo-300 sm:px-2.5 sm:py-1.5"
+										class="min-h-11 cursor-pointer rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:bg-indigo-500/10 hover:text-indigo-300 sm:min-h-0 sm:px-2.5 sm:py-1.5"
 										onclick={() => startEditing(tx)}
 									>
 										{t('Edit')}
@@ -460,7 +489,7 @@
 										<button
 											type="submit"
 											aria-label={`${t('Delete')} ${tx.title}`}
-											class="cursor-pointer rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 sm:px-2.5 sm:py-1.5"
+											class="min-h-11 cursor-pointer rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 sm:min-h-0 sm:px-2.5 sm:py-1.5"
 										>
 											{t('Delete')}
 										</button>
@@ -482,7 +511,7 @@
 		<!-- Spending Overview -->
 		<div class="min-w-0 lg:col-span-2 lg:row-start-2">
 			<BudgetCharts
-				transactions={data.transactions}
+				expenseByCategory={data.expenseByCategory}
 				totalIncome={data.summary.totalIncome}
 				totalExpense={data.summary.totalExpense}
 			/>
