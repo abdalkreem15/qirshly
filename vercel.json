@@ -4,6 +4,10 @@
 		{
 			"path": "/api/cron/base-income",
 			"schedule": "5 0 * * *"
+		},
+		{
+			"path": "/api/cron/contact-notifications",
+			"schedule": "0 * * * *"
 		}
 	]
 }

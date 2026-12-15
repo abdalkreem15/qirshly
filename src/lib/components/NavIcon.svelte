@@ -27,6 +27,14 @@
 			stroke-linecap="round"
 			stroke-linejoin="round"
 		/>
+	{:else if name === 'contact'}
+		<path
+			d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v6.8A2.5 2.5 0 0 1 17 15.8h-5.8L7 19.5v-3.7h-.1a2.5 2.5 0 0 1-2.4-2.5z"
+			stroke="currentColor"
+			stroke-width="1.7"
+			stroke-linejoin="round"
+		/>
+		<path d="M8 8.8h8M8 12h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
 	{:else}
 		<circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7" />
 		<path

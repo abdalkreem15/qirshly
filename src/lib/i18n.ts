@@ -9,9 +9,11 @@ export const LOCALE_COOKIE_NAME = 'qirshly_locale';
 export const isLocale = (value: string | null | undefined): value is Locale =>
 	value === 'ar' || value === 'en';
 
+export type TranslationParams = Record<string, string | number>;
+
 export interface Localization {
 	readonly locale: Locale;
-	t: (text: string) => string;
+	t: (text: string, params?: TranslationParams) => string;
 	formatCurrency: (amount: number) => string;
 }
 
@@ -373,11 +375,78 @@ const arabicTranslations: Record<string, string> = {
 	'Loading chart…': 'جارٍ تحميل الرسم البياني…',
 	Previous: 'السابق',
 	Next: 'التالي',
-	Page: 'صفحة'
+	Page: 'صفحة',
+	'Contact Developer': 'تواصل مع المطوّر',
+	Contact: 'تواصل',
+	'Get in touch': 'تواصل معنا',
+	'We’d love to hear from you': 'يسعدنا أن نسمع منك',
+	'Found a bug, have an idea, or just want to say hi? Send a message and it will go straight to the developer.':
+		'وجدت خطأً، أو لديك فكرة، أو تريد فقط إلقاء التحية؟ أرسل رسالة وستصل مباشرةً إلى المطوّر.',
+	'You can get in touch about:': 'يمكنك التواصل بخصوص:',
+	'Bug reports': 'الإبلاغ عن الأخطاء',
+	'Something is not working as expected.': 'شيء لا يعمل كما هو متوقع.',
+	'Feature requests and suggestions': 'طلبات الميزات والاقتراحات',
+	'Ideas that would make qirshly more useful.': 'أفكار تجعل قرشلي أكثر فائدة.',
+	'General inquiries': 'استفسارات عامة',
+	'Questions about qirshly or how it works.': 'أسئلة حول قرشلي أو طريقة عمله.',
+	'Feedback about qirshly': 'ملاحظات حول قرشلي',
+	'Tell me what you like or what could be better.': 'أخبرني بما يعجبك أو بما يمكن تحسينه.',
+	'Or just to say hi!': 'أو ألقِ التحية فقط!',
+	'A friendly hello is always welcome.': 'التحية الودودة مرحّب بها دائمًا.',
+	'Send a message': 'أرسل رسالة',
+	Subject: 'الموضوع',
+	'Choose a subject': 'اختر الموضوع',
+	'Bug Report': 'الإبلاغ عن خطأ',
+	'Feature Request': 'طلب ميزة',
+	'General Inquiry': 'استفسار عام',
+	Message: 'الرسالة',
+	'Tell me what happened, what you would like to see, or anything else on your mind…':
+		'أخبرني بما حدث، أو بما تود رؤيته، أو بأي شيء آخر يدور في ذهنك…',
+	'At least {{min}} characters.': '{{min}} حرفًا على الأقل.',
+	'{{count}} / {{max}} characters': '{{count}} / {{max}} حرفًا',
+	'Reply email': 'بريد الرد',
+	'We prefilled your account email. Replace it if you would rather get a reply somewhere else.':
+		'ملأنا بريد حسابك مسبقًا. يمكنك استبداله إذا كنت تفضّل أن يصلك الرد على عنوان آخر.',
+	'Leave this field empty if you do not need a reply.':
+		'اترك هذا الحقل فارغًا إذا لم تكن بحاجة إلى رد.',
+	'Please do not include passwords or sensitive financial details.':
+		'يرجى عدم تضمين كلمات المرور أو التفاصيل المالية الحساسة.',
+	'Send message': 'إرسال الرسالة',
+	'Sending…': 'جارٍ الإرسال…',
+	'Message received': 'تم استلام الرسالة',
+	'Thank you for getting in touch. Your message has been saved and the developer will see it.':
+		'شكرًا لتواصلك. تم حفظ رسالتك وسيطّلع عليها المطوّر.',
+	'You can try again {{when}}.': 'يمكنك المحاولة مرة أخرى {{when}}.',
+	'Choose a valid subject.': 'اختر موضوعًا صالحًا.',
+	'Enter a message.': 'أدخل رسالة.',
+	'Message must be at least 20 characters.': 'يجب ألا تقل الرسالة عن 20 حرفًا.',
+	'Message must be at most 2000 characters.': 'يجب ألا تزيد الرسالة عن 2000 حرف.',
+	'Message contains characters that are not allowed.': 'تحتوي الرسالة على أحرف غير مسموح بها.',
+	'Enter a valid email address or leave this field empty.':
+		'أدخل عنوان بريد إلكتروني صالحًا أو اترك هذا الحقل فارغًا.',
+	'The form submission could not be read. Please try again.':
+		'تعذرت قراءة النموذج. يرجى المحاولة مرة أخرى.',
+	'Your message is too large to submit. Please shorten it and try again.':
+		'رسالتك كبيرة جدًا للإرسال. يرجى تقصيرها والمحاولة مرة أخرى.',
+	'You have reached the message limit. Please try again later.':
+		'لقد وصلت إلى الحد الأقصى للرسائل. يرجى المحاولة لاحقًا.',
+	'Messages cannot be sent right now. Please try again later.':
+		'تعذر إرسال الرسائل حاليًا. يرجى المحاولة لاحقًا.',
+	'Could not send your message. Check your connection and try again.':
+		'تعذر إرسال رسالتك. تحقق من اتصالك وحاول مرة أخرى.',
+	'Something went wrong and your message was not sent. Please try again.':
+		'حدث خطأ ولم تُرسل رسالتك. يرجى المحاولة مرة أخرى.'
 };
 
-export const translate = (locale: Locale, text: string): string =>
-	locale === 'ar' ? (arabicTranslations[text] ?? text) : text;
+const interpolate = (text: string, params?: TranslationParams): string =>
+	params
+		? text.replace(/\{\{(\w+)\}\}/g, (placeholder, name: string) =>
+				Object.hasOwn(params, name) ? String(params[name]) : placeholder
+			)
+		: text;
+
+export const translate = (locale: Locale, text: string, params?: TranslationParams): string =>
+	interpolate(locale === 'ar' ? (arabicTranslations[text] ?? text) : text, params);
 
 export const formatCurrency = (amount: number, locale: Locale): string =>
 	new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {

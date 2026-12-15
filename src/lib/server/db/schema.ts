@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { ContactCategory, ContactNotificationStatus } from '#lib/contact.js';
 import {
 	pgTable,
 	uuid,
@@ -180,6 +181,61 @@ export const recurringTransactions = pgTable(
 	]
 );
 
+export const contactMessages = pgTable(
+	'contact_messages',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		category: text('category').$type<ContactCategory>().notNull(),
+		message: text('message').notNull(),
+		replyEmail: text('reply_email'),
+		userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+		notificationStatus: text('notification_status')
+			.$type<ContactNotificationStatus>()
+			.default('disabled')
+			.notNull(),
+		notificationAttempts: integer('notification_attempts').default(0).notNull(),
+		notificationClaimToken: uuid('notification_claim_token'),
+		notificationClaimedUntil: timestamp('notification_claimed_until', { withTimezone: true }),
+		notificationLastAttemptAt: timestamp('notification_last_attempt_at', { withTimezone: true }),
+		notificationSentAt: timestamp('notification_sent_at', { withTimezone: true }),
+		notificationLastError: text('notification_last_error')
+	},
+	(table) => [
+		index('contact_messages_created_at_idx').on(table.createdAt),
+		index('contact_messages_user_id_idx').on(table.userId),
+		index('contact_messages_notification_retry_idx').on(
+			table.notificationStatus,
+			table.notificationClaimedUntil,
+			table.createdAt
+		),
+		check(
+			'contact_messages_category_valid',
+			sql`${table.category} IN ('bug_report', 'feature_request', 'general_inquiry')`
+		),
+		check(
+			'contact_messages_message_length',
+			sql`char_length(${table.message}) BETWEEN 20 AND 2000 AND btrim(${table.message}) <> ''`
+		),
+		check(
+			'contact_messages_reply_email_valid',
+			sql`${table.replyEmail} IS NULL OR (char_length(${table.replyEmail}) BETWEEN 1 AND 254 AND ${table.replyEmail} !~ '[[:cntrl:]]')`
+		),
+		check(
+			'contact_messages_notification_status_valid',
+			sql`${table.notificationStatus} IN ('pending', 'sent', 'failed', 'disabled')`
+		),
+		check(
+			'contact_messages_notification_attempts_nonnegative',
+			sql`${table.notificationAttempts} >= 0`
+		),
+		check(
+			'contact_messages_notification_error_length',
+			sql`${table.notificationLastError} IS NULL OR char_length(${table.notificationLastError}) <= 64`
+		)
+	]
+);
+
 export const authRateLimits = pgTable(
 	'auth_rate_limits',
 	{
@@ -213,3 +269,4 @@ export type TransactionReceipt = typeof transactionReceipts.$inferSelect;
 export type SavingsGoal = typeof savingsGoals.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
 export type RecurringTransaction = typeof recurringTransactions.$inferSelect;
+export type ContactMessage = typeof contactMessages.$inferSelect;

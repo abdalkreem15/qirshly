@@ -8,7 +8,37 @@ const MAX_ATTEMPTS = 10;
 const ENTRY_RETENTION_MS = 24 * 60 * 60 * 1000;
 const MAX_ACCOUNT_FAILURES = 10;
 
+// Contact submissions use fixed windows anchored at the first successful
+// submission after the previous window expires. Rejected attempts do not
+// extend a window or consume either allowance. The atomic check and increment
+// happen in the submit_contact_message database function.
+export const CONTACT_IP_RATE_LIMIT = {
+	scope: 'contact-ip',
+	limit: 3,
+	windowSeconds: 60 * 60
+} as const;
+export const CONTACT_ACCOUNT_RATE_LIMIT = {
+	scope: 'contact-account',
+	limit: 5,
+	windowSeconds: 24 * 60 * 60
+} as const;
+
 type AuthAction = 'sign-in' | 'sign-up' | 'delete-account';
+
+export interface ContactRateLimitKeys {
+	ipKey: string;
+	accountKey: string | null;
+}
+
+export function createContactRateLimitKeys(
+	clientAddress: string,
+	userId: string | null
+): ContactRateLimitKeys {
+	return {
+		ipKey: createAuthRateLimitKey(CONTACT_IP_RATE_LIMIT.scope, clientAddress),
+		accountKey: userId ? createAuthRateLimitKey(CONTACT_ACCOUNT_RATE_LIMIT.scope, userId) : null
+	};
+}
 
 export async function checkAuthRateLimit(action: AuthAction, clientAddress: string) {
 	const now = new Date();

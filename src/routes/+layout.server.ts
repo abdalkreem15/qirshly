@@ -6,8 +6,9 @@ import type { LayoutServerLoad } from './$types';
 export const load: LayoutServerLoad = ({ locals, url, cookies }) => {
 	const user = locals.user;
 	const isAuthRoute = url.pathname === '/sign-in' || url.pathname === '/sign-up';
+	const isPublicRoute = url.pathname === '/contact';
 
-	if (!user && !isAuthRoute) {
+	if (!user && !isAuthRoute && !isPublicRoute) {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/sign-in');
 	}

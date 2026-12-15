@@ -1,0 +1,67 @@
+export const CONTACT_CATEGORIES = ['bug_report', 'feature_request', 'general_inquiry'] as const;
+
+export type ContactCategory = (typeof CONTACT_CATEGORIES)[number];
+
+export type ContactField = 'category' | 'message' | 'replyEmail';
+
+export type ContactNotificationStatus = 'pending' | 'sent' | 'failed' | 'disabled';
+
+export const CONTACT_FIELD_NAMES = ['category', 'message', 'replyEmail', 'website'] as const;
+
+export const CONTACT_HONEYPOT_FIELD = 'website';
+
+export const CONTACT_MESSAGE_MIN_LENGTH = 20;
+export const CONTACT_MESSAGE_MAX_LENGTH = 2000;
+export const CONTACT_REPLY_EMAIL_MAX_LENGTH = 254;
+export const CONTACT_REQUEST_MAX_BYTES = 16 * 1024;
+
+export const CONTACT_CATEGORY_LABEL_KEYS: Record<ContactCategory, string> = {
+	bug_report: 'Bug Report',
+	feature_request: 'Feature Request',
+	general_inquiry: 'General Inquiry'
+};
+
+export const CONTACT_CATEGORY_EMAIL_LABELS: Record<ContactCategory, string> = {
+	bug_report: 'Bug report',
+	feature_request: 'Feature request',
+	general_inquiry: 'General inquiry'
+};
+
+export const isContactCategory = (value: string): value is ContactCategory =>
+	(CONTACT_CATEGORIES as readonly string[]).includes(value);
+
+// PostgreSQL char_length counts Unicode code points. Counting code points here
+// keeps the live counter, server validation, and database constraint aligned
+// for messages containing emoji or other supplementary characters.
+export const countContactCharacters = (value: string): number => Array.from(value).length;
+
+export type ContactErrorCode =
+	| 'contact.errors.category'
+	| 'contact.errors.messageRequired'
+	| 'contact.errors.messageTooShort'
+	| 'contact.errors.messageTooLong'
+	| 'contact.errors.messageInvalid'
+	| 'contact.errors.email'
+	| 'contact.errors.invalidRequest'
+	| 'contact.errors.tooLarge'
+	| 'contact.errors.rateLimited'
+	| 'contact.errors.unavailable'
+	| 'contact.errors.network'
+	| 'contact.errors.unexpected';
+
+export const CONTACT_ERROR_MESSAGES: Record<ContactErrorCode, string> = {
+	'contact.errors.category': 'Choose a valid subject.',
+	'contact.errors.messageRequired': 'Enter a message.',
+	'contact.errors.messageTooShort': `Message must be at least ${CONTACT_MESSAGE_MIN_LENGTH} characters.`,
+	'contact.errors.messageTooLong': `Message must be at most ${CONTACT_MESSAGE_MAX_LENGTH} characters.`,
+	'contact.errors.messageInvalid': 'Message contains characters that are not allowed.',
+	'contact.errors.email': 'Enter a valid email address or leave this field empty.',
+	'contact.errors.invalidRequest': 'The form submission could not be read. Please try again.',
+	'contact.errors.tooLarge':
+		'Your message is too large to submit. Please shorten it and try again.',
+	'contact.errors.rateLimited': 'You have reached the message limit. Please try again later.',
+	'contact.errors.unavailable': 'Messages cannot be sent right now. Please try again later.',
+	'contact.errors.network': 'Could not send your message. Check your connection and try again.',
+	'contact.errors.unexpected':
+		'Something went wrong and your message was not sent. Please try again.'
+};

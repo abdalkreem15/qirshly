@@ -28,6 +28,8 @@
 				return resolve('/reports');
 			case '/recurring':
 				return resolve('/recurring');
+			case '/contact':
+				return resolve('/contact');
 			case '/profile':
 				return resolve('/profile');
 		}

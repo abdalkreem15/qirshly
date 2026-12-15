@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount, setContext, untrack } from 'svelte';
 	import MobileNav from '#lib/components/MobileNav.svelte';
+	import NavIcon from '#lib/components/NavIcon.svelte';
 	import SidebarNav from '#lib/components/SidebarNav.svelte';
 	import {
 		formatCurrency as formatMoney,
@@ -26,7 +27,8 @@
 	let mobileMenuOpen = $state(false);
 	let headerHeight = $state(68);
 
-	const t = (text: string) => translate(locale, text);
+	const t = (text: string, params?: Record<string, string | number>) =>
+		translate(locale, text, params);
 
 	setContext(I18N_CONTEXT, {
 		get locale() {
@@ -248,7 +250,7 @@
 		class="min-h-dvh bg-slate-950 bg-[radial-gradient(circle_at_top,rgba(79,70,229,0.16),transparent_38rem)] text-slate-100"
 	>
 		<header
-			class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 sm:px-6 sm:pt-[calc(1.25rem+env(safe-area-inset-top))] sm:pb-5"
+			class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 sm:flex-nowrap sm:px-6 sm:pt-[calc(1.25rem+env(safe-area-inset-top))] sm:pb-5"
 		>
 			<a
 				href={resolve('/')}
@@ -262,7 +264,20 @@
 				</span>
 				<span class="text-lg font-bold text-white">qirshly</span>
 			</a>
-			<nav class="flex items-center gap-2 text-sm" aria-label={t('Account navigation')}>
+			<nav
+				class="flex flex-wrap items-center justify-end gap-2 text-sm"
+				aria-label={t('Account navigation')}
+			>
+				<a
+					href={resolve('/contact')}
+					class="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-2.5"
+					aria-current={pathname === '/contact' ? 'page' : undefined}
+				>
+					<span class="grid h-5 w-5 place-items-center text-indigo-300">
+						<NavIcon name="contact" />
+					</span>
+					<span>{t('Contact')}</span>
+				</a>
 				<button
 					type="button"
 					class="cursor-pointer rounded-lg border border-slate-700 px-2.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3"
