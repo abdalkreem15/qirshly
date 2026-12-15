@@ -39,7 +39,13 @@ const contactPageStrings = [
 	'Message received',
 	'Thank you for getting in touch. Your message has been saved and the developer will see it.',
 	'You can try again {{when}}.',
-	'Optional'
+	'Optional',
+	'Notification delivery',
+	'Pending and failed contact email notifications are retried automatically. You can retry them now if you need an immediate attempt.',
+	'Retrying…',
+	'Retry notifications now',
+	'No eligible pending or failed notifications were found to retry.',
+	'Contact notifications: {{claimed}} claimed, {{sent}} sent, {{failed}} failed, {{errors}} errors.'
 ];
 
 describe('contact localization', () => {

@@ -23,5 +23,10 @@ export const variables = defineEnvVars({
 	CONTACT_EMAIL_TO: {
 		description: 'Optional comma-separated recipient list for contact notifications.',
 		schema: (value) => value ?? ''
+	},
+	CONTACT_ADMIN_EMAILS: {
+		description:
+			'Optional comma-separated account emails allowed to retry notifications in the app. Defaults to CONTACT_EMAIL_TO recipients.',
+		schema: (value) => value ?? ''
 	}
 });

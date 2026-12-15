@@ -1,6 +1,12 @@
-import { CONTACT_EMAIL_FROM, CONTACT_EMAIL_TO, RESEND_API_KEY } from '$app/env/private';
+import {
+	CONTACT_ADMIN_EMAILS,
+	CONTACT_EMAIL_FROM,
+	CONTACT_EMAIL_TO,
+	RESEND_API_KEY
+} from '$app/env/private';
 import { sql } from 'drizzle-orm';
 import { isContactCategory } from '#lib/contact.js';
+import { isContactRetryAdmin } from '#lib/server/contact-admin.js';
 import {
 	parseContactEmailConfig,
 	sendContactEmail,
@@ -36,6 +42,14 @@ export interface ContactNotificationRetryResult {
 }
 
 let invalidConfigWarningShown = false;
+
+/**
+ * True for signed-in operator accounts allowed to trigger notification
+ * retries from the contact page. Matches CONTACT_ADMIN_EMAILS when set, or
+ * otherwise the notification recipients in CONTACT_EMAIL_TO.
+ */
+export const isContactNotificationAdmin = (email: string | null | undefined): boolean =>
+	isContactRetryAdmin(email, CONTACT_ADMIN_EMAILS, CONTACT_EMAIL_TO);
 
 /**
  * Returns the Resend configuration, or null when notifications are disabled.
@@ -161,14 +175,15 @@ export const processContactNotification = async (
  * while its lease is held.
  */
 export const retryContactNotifications = async (
-	limit = 10
+	limit = 10,
+	messageId: string | null = null
 ): Promise<ContactNotificationRetryResult> => {
 	const config = getContactNotificationConfig();
 	if (!config) {
 		return { configured: false, claimed: 0, sent: 0, failed: 0, errors: 0 };
 	}
 
-	const entries = await claimContactNotifications(limit, null);
+	const entries = await claimContactNotifications(limit, messageId);
 	const outcomes = await Promise.all(
 		entries.map(async (entry) => {
 			try {

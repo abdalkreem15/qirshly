@@ -99,7 +99,7 @@ qirshly is in maintenance mode for now. New features are paused; only bug fixes,
 - Send bug reports, feature requests, general inquiries, feedback, or a friendly hello without creating an account.
 - Signed-in users get their account email prefilled as the reply address and can replace or clear it before sending.
 - Messages are stored in the database as the authoritative inbox and can be reviewed with `npm run db:studio` or SQL.
-- Rate limits allow three successful submissions per IP per hour and five per signed-in account per day. Inactive fields, oversized bodies, malformed input, and honeypot submissions never reach the inbox.
+- Rate limits allow 25 successful submissions per IP per hour and five per signed-in account per day. Inactive fields, oversized bodies, malformed input, and honeypot submissions never reach the inbox.
 - Optional Resend email notifications include a retry-safe outbox. A failed notification is recorded as `failed` and never turns an already-stored message into a failed submission.
 
 ### 📱 Responsive Design
@@ -277,7 +277,7 @@ AUTH_SECRET="paste-a-generated-secret-here"
 CRON_SECRET="paste-another-generated-secret-here"
 ```
 
-On Vercel, the included `vercel.json` schedules `GET /api/cron/base-income` once a day and `GET /api/cron/contact-notifications` hourly. Vercel sends your `CRON_SECRET` automatically as a bearer token. On other hosts, call the same endpoints from your own scheduler with an `Authorization: Bearer $CRON_SECRET` header. Leaving `CRON_SECRET` empty disables the endpoints outside development; the dashboard and reports still post base income when opened on or after the payday.
+On Vercel, the included `vercel.json` schedules `GET /api/cron/base-income` once a day and `GET /api/cron/contact-notifications` once a day at 02:15 UTC, which works on the Hobby plan. Vercel sends your `CRON_SECRET` automatically as a bearer token. On other hosts, call the same endpoints from your own scheduler with an `Authorization: Bearer $CRON_SECRET` header, or schedule the contact notification endpoint hourly if your scheduler supports it. Leaving `CRON_SECRET` empty disables the endpoints outside development; the dashboard and reports still post base income when opened on or after the payday.
 
 Contact email notifications are optional. The database inbox works without them. To enable notifications through [Resend](https://resend.com/), set all three values (never commit real credentials):
 
@@ -287,13 +287,19 @@ CONTACT_EMAIL_FROM="qirshly <contact@your-verified-domain.example>"
 CONTACT_EMAIL_TO="you@example.com"
 ```
 
-`CONTACT_EMAIL_TO` accepts a comma-separated list of recipients. `CONTACT_EMAIL_FROM` must use a sender address/domain verified in Resend. If only some of the three variables are set, notifications stay disabled and the server logs a configuration warning; contact submissions continue to work. A notification failure is recorded on the message and retried by the hourly job or manually:
+`CONTACT_EMAIL_TO` accepts a comma-separated list of recipients. `CONTACT_EMAIL_FROM` must use a sender address/domain verified in Resend. If only some of the three variables are set, notifications stay disabled and the server logs a configuration warning; contact submissions continue to work. Notifications are attempted immediately when a message is submitted; a failure is recorded on the message and retried by the daily job or manually.
+
+Signed-in operators whose account email matches `CONTACT_ADMIN_EMAILS` (or matches a `CONTACT_EMAIL_TO` recipient when `CONTACT_ADMIN_EMAILS` is unset) also see a **Retry notifications now** button on `/contact`. It retries up to 10 pending or failed notifications immediately without exposing the cron secret. Set `CONTACT_ADMIN_EMAILS` to a comma-separated allowlist if the operator's qirshly account email differs from the notification recipients.
+
+The developer CLI reuses `CRON_SECRET` to call the protected retry endpoint:
 
 ```bash
-APP_URL="https://your-qirshly-deployment.example" npm run contact:notify
+APP_URL="https://your-qirshly-deployment.example" npm run contact:notify -- --help
+APP_URL="https://your-qirshly-deployment.example" npm run contact:notify -- --limit 20
+APP_URL="https://your-qirshly-deployment.example" npm run contact:notify -- --message 00000000-0000-0000-0000-000000000000
 ```
 
-The command reuses `CRON_SECRET` and calls the protected retry endpoint. In Resend, the sender domain must be verified before live email delivery can succeed. Notification emails include the message, subject category, and optional reply address; no IP address, account name, or password is included.
+`--limit` accepts 1–50 (default 10), and `--message` restricts the retry to one contact message UUID. In Resend, the sender domain must be verified before live email delivery can succeed. Notification emails include the message, subject category, and optional reply address; no IP address, account name, or password is included.
 
 **Important:** Never commit your `.env` file or expose database credentials and session secrets in your repository.
 If an earlier deployment ever used a built-in or otherwise exposed session secret, replace it immediately; doing so invalidates existing sessions.
@@ -368,7 +374,7 @@ Apply the contact-messages migration:
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0008_contact_messages.sql
 ```
 
-This adds `contact_messages` and three database functions: an atomic submission function that enforces the IP and account rate limits before inserting, an atomic notification-claim function that leases work to one worker at a time, and a token-checked completion function. Apply this migration before deploying the contact page or the hourly notification cron.
+This adds `contact_messages` and three database functions: an atomic submission function that enforces the IP and account rate limits before inserting, an atomic notification-claim function that leases work to one worker at a time, and a token-checked completion function. Apply this migration before deploying the contact page or the notification cron.
 
 For a migration-based workflow, generate and apply migrations instead:
 
@@ -391,22 +397,22 @@ http://localhost:5173
 
 ## 📜 Available Scripts
 
-| Command                  | Description                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm run dev`            | Starts the development server.                                                                    |
-| `npm run build`          | Builds the application for production.                                                            |
-| `npm run preview`        | Previews the production build locally.                                                            |
-| `npm run prepare`        | Syncs SvelteKit-generated types and files.                                                        |
-| `npm run check`          | Runs Svelte and TypeScript checks.                                                                |
-| `npm run check:watch`    | Runs Svelte and TypeScript checks in watch mode.                                                  |
-| `npm run lint`           | Checks formatting and lint rules.                                                                 |
-| `npm run test`           | Runs unit tests for CSV, duplicates, dates, recurring forecasts, receipts, and base income dates. |
-| `npm run format`         | Formats project files.                                                                            |
-| `npm run db:push`        | Applies the schema directly to the database.                                                      |
-| `npm run db:generate`    | Generates database migration files.                                                               |
-| `npm run db:migrate`     | Applies generated database migrations.                                                            |
-| `npm run db:studio`      | Opens Drizzle Studio.                                                                             |
-| `npm run contact:notify` | Calls the protected contact-notification retry endpoint using `APP_URL` and `CRON_SECRET`.        |
+| Command                  | Description                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`            | Starts the development server.                                                                                                 |
+| `npm run build`          | Builds the application for production.                                                                                         |
+| `npm run preview`        | Previews the production build locally.                                                                                         |
+| `npm run prepare`        | Syncs SvelteKit-generated types and files.                                                                                     |
+| `npm run check`          | Runs Svelte and TypeScript checks.                                                                                             |
+| `npm run check:watch`    | Runs Svelte and TypeScript checks in watch mode.                                                                               |
+| `npm run lint`           | Checks formatting and lint rules.                                                                                              |
+| `npm run test`           | Runs unit tests for CSV, duplicates, dates, recurring forecasts, receipts, and base income dates.                              |
+| `npm run format`         | Formats project files.                                                                                                         |
+| `npm run db:push`        | Applies the schema directly to the database.                                                                                   |
+| `npm run db:generate`    | Generates database migration files.                                                                                            |
+| `npm run db:migrate`     | Applies generated database migrations.                                                                                         |
+| `npm run db:studio`      | Opens Drizzle Studio.                                                                                                          |
+| `npm run contact:notify` | Calls the protected contact-notification retry endpoint using `APP_URL` and `CRON_SECRET`; supports `--limit` and `--message`. |
 
 ## 🔒 Security & Data Privacy
 
@@ -419,7 +425,7 @@ qirshly is designed with user data privacy and isolation in mind:
 - The server requires a strong `AUTH_SECRET` and does not use a built-in fallback.
 - Session cookies use `HttpOnly`, `SameSite=Lax`, and `Secure` in production.
 - Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window. Failed sign-in attempts are additionally throttled per account **and** client IP, so a single source cannot lock a legitimate account out for everyone. Shared counters are stored in PostgreSQL.
-- Contact submissions are limited to three successful messages per client IP per hour and five per signed-in account per day. Rate-limit keys are HMACed, concurrent submissions are serialized with PostgreSQL advisory locks, and invalid or rate-limited requests consume no allowance. Raw IP addresses are not stored with contact messages.
+- Contact submissions are limited to 25 successful messages per client IP per hour and five per signed-in account per day. The generous IP limit supports multiple users sharing a router or carrier NAT. Rate-limit keys are HMACed, concurrent submissions are serialized with PostgreSQL advisory locks, and invalid or rate-limited requests consume no allowance. Raw IP addresses are not stored with contact messages.
 - Contact forms accept only an explicit field allowlist, trim and validate input server-side, reject oversized bodies, files, duplicate fields, unknown fields, and client-supplied user IDs, and derive the account link exclusively from the server session. A concealed honeypot is submitted normally but hidden from keyboard and assistive-technology users.
 - Contact messages are authoritative in PostgreSQL. Optional Resend notifications are attempted after the message commits; notification states are `pending`, `sent`, `failed`, and `disabled`. Retries use atomic database claims with leases and idempotency keys, so concurrent workers do not send the same notification at once. Notification failures never change a successful message submission into an error.
 - Apply the schema with `npm run db:push` before deploying session storage changes; existing stateless session cookies will require users to sign in again.

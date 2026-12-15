@@ -435,7 +435,22 @@ const arabicTranslations: Record<string, string> = {
 	'Could not send your message. Check your connection and try again.':
 		'تعذر إرسال رسالتك. تحقق من اتصالك وحاول مرة أخرى.',
 	'Something went wrong and your message was not sent. Please try again.':
-		'حدث خطأ ولم تُرسل رسالتك. يرجى المحاولة مرة أخرى.'
+		'حدث خطأ ولم تُرسل رسالتك. يرجى المحاولة مرة أخرى.',
+	'Sign in to retry notifications.': 'سجّل الدخول لإعادة محاولة إرسال الإشعارات.',
+	'You do not have permission to retry notifications.':
+		'ليس لديك إذن لإعادة محاولة إرسال الإشعارات.',
+	'Email notifications are not configured.': 'إشعارات البريد الإلكتروني غير مهيأة.',
+	'Could not retry notifications. Please try again later.':
+		'تعذرت إعادة محاولة إرسال الإشعارات. يرجى المحاولة لاحقًا.',
+	'Notification delivery': 'تسليم الإشعارات',
+	'Pending and failed contact email notifications are retried automatically. You can retry them now if you need an immediate attempt.':
+		'تُعاد محاولة إرسال إشعارات البريد الإلكتروني المعلقة والفاشلة تلقائيًا. يمكنك إعادة محاولتها الآن إذا كنت بحاجة إلى محاولة فورية.',
+	'Retrying…': 'جارٍ إعادة المحاولة…',
+	'Retry notifications now': 'إعادة محاولة الإشعارات الآن',
+	'No eligible pending or failed notifications were found to retry.':
+		'لم يتم العثور على إشعارات معلقة أو فاشلة مؤهلة لإعادة المحاولة.',
+	'Contact notifications: {{claimed}} claimed, {{sent}} sent, {{failed}} failed, {{errors}} errors.':
+		'إشعارات التواصل: {{claimed}} قيد المعالجة، {{sent}} أُرسلت، {{failed}} فشلت، {{errors}} أخطاء.'
 };
 
 const interpolate = (text: string, params?: TranslationParams): string =>

@@ -25,19 +25,44 @@
 		retryAfterSeconds?: number;
 	}
 
+	interface ContactRetryResult {
+		configured: boolean;
+		claimed: number;
+		sent: number;
+		failed: number;
+		errors: number;
+	}
+
+	interface ContactRetryActionData {
+		scope: 'retryNotifications';
+		retryError?: ContactErrorCode;
+		retryResult?: ContactRetryResult;
+	}
+
+	type ContactFormResult = (ContactActionData & { scope?: undefined }) | ContactRetryActionData;
+
 	interface ContactPageData {
 		accountEmail: string;
 		isAuthenticated: boolean;
+		canRetryNotifications: boolean;
 		sent: boolean;
 	}
 
-	let { data, form }: { data: ContactPageData; form: ContactActionData | null } = $props();
+	let {
+		data,
+		form
+	}: {
+		data: ContactPageData;
+		form: ContactFormResult | null;
+	} = $props();
 
 	const localization = getLocalization();
 	const { t } = localization;
 	let locale = $derived(localization.locale);
 
-	const initialValues = untrack(() => form?.values);
+	const submitForm = $derived(form && form.scope !== 'retryNotifications' ? form : null);
+	const retryForm = $derived(form && form.scope === 'retryNotifications' ? form : null);
+	const initialValues = untrack(() => submitForm?.values);
 	const initialAccountEmail = untrack(() => data.accountEmail);
 	let category = $state<ContactCategory | ''>(initialValues?.category ?? '');
 	let message = $state(initialValues?.message ?? '');
@@ -47,6 +72,14 @@
 	let localError = $state<ContactErrorCode | null>(null);
 	let successPanel = $state<HTMLDivElement>();
 	let errorPanel = $state<HTMLDivElement>();
+	let retrying = $state(false);
+	let retryClientError = $state<ContactErrorCode | null>(null);
+	const retryErrorCode = $derived(
+		retrying ? null : (retryClientError ?? retryForm?.retryError ?? null)
+	);
+	const retryResult = $derived(
+		retrying || retryClientError ? null : (retryForm?.retryResult ?? null)
+	);
 
 	let handledSent = false;
 
@@ -101,8 +134,8 @@
 		})
 	);
 
-	const fieldErrors = $derived(submitting || localError ? {} : (form?.fieldErrors ?? {}));
-	const topErrorCode = $derived(submitting ? null : (localError ?? form?.formError ?? null));
+	const fieldErrors = $derived(submitting || localError ? {} : (submitForm?.fieldErrors ?? {}));
+	const topErrorCode = $derived(submitting ? null : (localError ?? submitForm?.formError ?? null));
 
 	const formatRetryAfter = (seconds: number): string => {
 		let value: number;
@@ -133,10 +166,10 @@
 		if (
 			code === 'contact.errors.rateLimited' &&
 			!localError &&
-			form?.retryAfterSeconds !== undefined
+			submitForm?.retryAfterSeconds !== undefined
 		) {
 			return `${base} ${t('You can try again {{when}}.', {
-				when: formatRetryAfter(form.retryAfterSeconds)
+				when: formatRetryAfter(submitForm.retryAfterSeconds)
 			})}`;
 		}
 
@@ -175,6 +208,95 @@
 			)}
 		</p>
 	</header>
+
+	{#if data.canRetryNotifications}
+		<section
+			class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6"
+			aria-labelledby="contact-notification-delivery-heading"
+		>
+			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+				<div class="max-w-2xl">
+					<h2
+						id="contact-notification-delivery-heading"
+						class="text-base font-semibold text-slate-100"
+					>
+						{t('Notification delivery')}
+					</h2>
+					<p class="mt-1 text-sm leading-5 text-slate-400">
+						{t(
+							'Pending and failed contact email notifications are retried automatically. You can retry them now if you need an immediate attempt.'
+						)}
+					</p>
+				</div>
+				<form
+					method="POST"
+					action="?/retryNotifications"
+					use:enhance={({ cancel }) => {
+						if (retrying) {
+							cancel();
+							return;
+						}
+
+						retrying = true;
+						retryClientError = null;
+
+						return async ({ result, update }) => {
+							try {
+								if (result.type === 'error') {
+									retryClientError = 'contact.errors.unexpected';
+								} else {
+									await update();
+								}
+							} catch {
+								retryClientError = 'contact.errors.network';
+							} finally {
+								retrying = false;
+							}
+						};
+					}}
+				>
+					<button
+						type="submit"
+						disabled={retrying}
+						aria-busy={retrying}
+						class="inline-flex w-full cursor-pointer items-center justify-center rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-indigo-500/60 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:min-w-48"
+					>
+						{retrying ? t('Retrying…') : t('Retry notifications now')}
+					</button>
+				</form>
+			</div>
+
+			{#if retryErrorCode}
+				<div
+					role="alert"
+					class="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm leading-5 text-rose-200"
+				>
+					{t(CONTACT_ERROR_MESSAGES[retryErrorCode])}
+				</div>
+			{/if}
+
+			{#if retryResult}
+				<div
+					role="status"
+					class="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm leading-5 text-emerald-200"
+				>
+					{#if retryResult.claimed === 0}
+						{t('No eligible pending or failed notifications were found to retry.')}
+					{:else}
+						{t(
+							'Contact notifications: {{claimed}} claimed, {{sent}} sent, {{failed}} failed, {{errors}} errors.',
+							{
+								claimed: retryResult.claimed,
+								sent: retryResult.sent,
+								failed: retryResult.failed,
+								errors: retryResult.errors
+							}
+						)}
+					{/if}
+				</div>
+			{/if}
+		</section>
+	{/if}
 
 	<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-6">
 		<aside class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6">

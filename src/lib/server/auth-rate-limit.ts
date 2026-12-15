@@ -14,7 +14,10 @@ const MAX_ACCOUNT_FAILURES = 10;
 // happen in the submit_contact_message database function.
 export const CONTACT_IP_RATE_LIMIT = {
 	scope: 'contact-ip',
-	limit: 3,
+	// Shared routers and carrier NAT can put many legitimate users behind one
+	// IP, so keep the per-IP ceiling generous while the per-account daily cap
+	// still limits signed-in abuse.
+	limit: 25,
 	windowSeconds: 60 * 60
 } as const;
 export const CONTACT_ACCOUNT_RATE_LIMIT = {

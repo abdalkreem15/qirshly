@@ -47,7 +47,11 @@ export type ContactErrorCode =
 	| 'contact.errors.rateLimited'
 	| 'contact.errors.unavailable'
 	| 'contact.errors.network'
-	| 'contact.errors.unexpected';
+	| 'contact.errors.unexpected'
+	| 'contact.errors.authenticationRequired'
+	| 'contact.errors.forbidden'
+	| 'contact.errors.notificationsDisabled'
+	| 'contact.errors.retryFailed';
 
 export const CONTACT_ERROR_MESSAGES: Record<ContactErrorCode, string> = {
 	'contact.errors.category': 'Choose a valid subject.',
@@ -63,5 +67,9 @@ export const CONTACT_ERROR_MESSAGES: Record<ContactErrorCode, string> = {
 	'contact.errors.unavailable': 'Messages cannot be sent right now. Please try again later.',
 	'contact.errors.network': 'Could not send your message. Check your connection and try again.',
 	'contact.errors.unexpected':
-		'Something went wrong and your message was not sent. Please try again.'
+		'Something went wrong and your message was not sent. Please try again.',
+	'contact.errors.authenticationRequired': 'Sign in to retry notifications.',
+	'contact.errors.forbidden': 'You do not have permission to retry notifications.',
+	'contact.errors.notificationsDisabled': 'Email notifications are not configured.',
+	'contact.errors.retryFailed': 'Could not retry notifications. Please try again later.'
 };

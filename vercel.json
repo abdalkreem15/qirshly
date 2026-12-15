@@ -7,7 +7,7 @@
 		},
 		{
 			"path": "/api/cron/contact-notifications",
-			"schedule": "0 * * * *"
+			"schedule": "15 2 * * *"
 		}
 	]
 }

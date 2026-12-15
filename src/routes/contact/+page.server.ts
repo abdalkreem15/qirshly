@@ -3,7 +3,9 @@ import { fail, redirect, type Actions, type ServerLoad } from '@sveltejs/kit';
 import { CONTACT_REQUEST_MAX_BYTES } from '#lib/contact.js';
 import {
 	getContactNotificationConfig,
-	processContactNotification
+	isContactNotificationAdmin,
+	processContactNotification,
+	retryContactNotifications
 } from '#lib/server/contact-notification.js';
 import { submitContactMessage } from '#lib/server/contact-submissions.js';
 import { validateContactForm } from '#lib/server/contact-validation.js';
@@ -27,6 +29,7 @@ export const load: ServerLoad = ({ locals, cookies, setHeaders }) => {
 	return {
 		accountEmail: locals.user?.email ?? '',
 		isAuthenticated: Boolean(locals.user),
+		canRetryNotifications: locals.user ? isContactNotificationAdmin(locals.user.email) : false,
 		sent
 	};
 };
@@ -122,5 +125,44 @@ export const actions: Actions = {
 
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw redirect(303, '/contact');
+	},
+
+	retryNotifications: async ({ locals }) => {
+		if (!locals.user) {
+			return fail(401, {
+				scope: 'retryNotifications' as const,
+				retryError: 'contact.errors.authenticationRequired' as const
+			});
+		}
+
+		if (!isContactNotificationAdmin(locals.user.email)) {
+			return fail(403, {
+				scope: 'retryNotifications' as const,
+				retryError: 'contact.errors.forbidden' as const
+			});
+		}
+
+		try {
+			const result = await retryContactNotifications(10);
+			if (!result.configured) {
+				return fail(503, {
+					scope: 'retryNotifications' as const,
+					retryError: 'contact.errors.notificationsDisabled' as const
+				});
+			}
+
+			return {
+				scope: 'retryNotifications' as const,
+				retryResult: result
+			};
+		} catch (caught) {
+			console.error('Manual contact notification retry failed.', {
+				errorName: caught instanceof Error ? caught.name : 'unknown'
+			});
+			return fail(500, {
+				scope: 'retryNotifications' as const,
+				retryError: 'contact.errors.retryFailed' as const
+			});
+		}
 	}
 };
