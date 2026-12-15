@@ -10,7 +10,7 @@ export const CONTACT_FIELD_NAMES = ['category', 'message', 'replyEmail', 'websit
 
 export const CONTACT_HONEYPOT_FIELD = 'website';
 
-export const CONTACT_MESSAGE_MIN_LENGTH = 20;
+export const CONTACT_MESSAGE_MIN_LENGTH = 5;
 export const CONTACT_MESSAGE_MAX_LENGTH = 2000;
 export const CONTACT_REPLY_EMAIL_MAX_LENGTH = 254;
 export const CONTACT_REQUEST_MAX_BYTES = 16 * 1024;

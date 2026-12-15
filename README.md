@@ -376,6 +376,12 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0008_contact_messages.sql
 
 This adds `contact_messages` and three database functions: an atomic submission function that enforces the IP and account rate limits before inserting, an atomic notification-claim function that leases work to one worker at a time, and a token-checked completion function. Apply this migration before deploying the contact page or the notification cron.
 
+If your database already has the contact messages table, also lower the minimum message length to 5 characters:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0009_contact_message_min_length.sql
+```
+
 For a migration-based workflow, generate and apply migrations instead:
 
 ```bash

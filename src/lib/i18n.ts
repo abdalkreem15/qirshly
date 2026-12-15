@@ -419,7 +419,7 @@ const arabicTranslations: Record<string, string> = {
 	'You can try again {{when}}.': 'يمكنك المحاولة مرة أخرى {{when}}.',
 	'Choose a valid subject.': 'اختر موضوعًا صالحًا.',
 	'Enter a message.': 'أدخل رسالة.',
-	'Message must be at least 20 characters.': 'يجب ألا تقل الرسالة عن 20 حرفًا.',
+	'Message must be at least 5 characters.': 'يجب ألا تقل الرسالة عن 5 أحرف.',
 	'Message must be at most 2000 characters.': 'يجب ألا تزيد الرسالة عن 2000 حرف.',
 	'Message contains characters that are not allowed.': 'تحتوي الرسالة على أحرف غير مسموح بها.',
 	'Enter a valid email address or leave this field empty.':

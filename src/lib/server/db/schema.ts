@@ -215,7 +215,7 @@ export const contactMessages = pgTable(
 		),
 		check(
 			'contact_messages_message_length',
-			sql`char_length(${table.message}) BETWEEN 20 AND 2000 AND btrim(${table.message}) <> ''`
+			sql`char_length(${table.message}) BETWEEN 5 AND 2000 AND btrim(${table.message}) <> ''`
 		),
 		check(
 			'contact_messages_reply_email_valid',

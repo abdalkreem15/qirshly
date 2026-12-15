@@ -47,6 +47,13 @@ describe('validateContactForm', () => {
 		expect(result.value.replyEmail).toBe(null);
 	});
 
+	it('accepts a short greeting such as hello', () => {
+		const result = validateContactForm(makeForm({ message: 'hello' }));
+		expect(result.kind).toBe('valid');
+		if (result.kind !== 'valid') return;
+		expect(result.value.message).toBe('hello');
+	});
+
 	it('counts Unicode code points instead of UTF-16 code units', () => {
 		const message = '😀'.repeat(CONTACT_MESSAGE_MIN_LENGTH);
 		expect(message.length).toBeGreaterThan(CONTACT_MESSAGE_MIN_LENGTH);
@@ -68,7 +75,9 @@ describe('validateContactForm', () => {
 			expect(blank.fieldErrors.message).toBe('contact.errors.messageRequired');
 		}
 
-		const short = validateContactForm(makeForm({ message: 'a'.repeat(19) }));
+		const short = validateContactForm(
+			makeForm({ message: 'a'.repeat(CONTACT_MESSAGE_MIN_LENGTH - 1) })
+		);
 		expect(short.kind).toBe('invalid');
 		if (short.kind === 'invalid') {
 			expect(short.fieldErrors.message).toBe('contact.errors.messageTooShort');

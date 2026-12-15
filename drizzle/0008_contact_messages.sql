@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS contact_messages (
 		category IN ('bug_report', 'feature_request', 'general_inquiry')
 	),
 	CONSTRAINT contact_messages_message_length CHECK (
-		char_length(message) BETWEEN 20 AND 2000 AND btrim(message) <> ''
+		char_length(message) BETWEEN 5 AND 2000 AND btrim(message) <> ''
 	),
 	CONSTRAINT contact_messages_reply_email_valid CHECK (
 		reply_email IS NULL
