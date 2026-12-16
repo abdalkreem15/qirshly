@@ -1,6 +1,5 @@
 import { dev } from '$app/env';
 import { CRON_SECRET } from '$app/env/private';
-import { cleanupContactEmailVerifications } from '#lib/server/contact-email-verification.js';
 import { retryContactNotifications } from '#lib/server/contact-notification.js';
 import { isCronRequestAuthorized } from '#lib/server/cron-auth.js';
 import { isValidUuid } from '#lib/server/input-validation.js';
@@ -13,14 +12,6 @@ export const GET: RequestHandler = async ({ request, url }) => {
 	if (!dev && !isCronRequestAuthorized(request, CRON_SECRET)) {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw error(401, 'Unauthorized');
-	}
-
-	try {
-		await cleanupContactEmailVerifications();
-	} catch (caught) {
-		console.error('Expired contact verification cleanup failed.', {
-			errorName: caught instanceof Error ? caught.name : 'unknown'
-		});
 	}
 
 	const limitParam = url.searchParams.get('limit');

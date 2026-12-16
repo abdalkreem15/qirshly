@@ -11,7 +11,6 @@ export interface SubmitContactMessageInput {
 	category: ContactCategory;
 	message: string;
 	replyEmail: string | null;
-	replyEmailProofHash: string | null;
 	userId: string | null;
 	clientAddress: string;
 	notificationPending: boolean;
@@ -19,8 +18,7 @@ export interface SubmitContactMessageInput {
 
 export type SubmitContactMessageResult =
 	| { outcome: 'accepted'; messageId: string }
-	| { outcome: 'rate_limited'; retryAfterSeconds: number }
-	| { outcome: 'email_unverified' };
+	| { outcome: 'rate_limited'; retryAfterSeconds: number };
 
 interface SubmitContactMessageRow {
 	outcome: string;
@@ -52,8 +50,7 @@ export const submitContactMessage = async (
 			${CONTACT_IP_RATE_LIMIT.windowSeconds},
 			${CONTACT_ACCOUNT_RATE_LIMIT.limit},
 			${CONTACT_ACCOUNT_RATE_LIMIT.windowSeconds},
-			${input.notificationPending},
-			${input.replyEmailProofHash}
+			${input.notificationPending}
 		)
 	`);
 
@@ -65,10 +62,6 @@ export const submitContactMessage = async (
 			outcome: 'rate_limited',
 			retryAfterSeconds: Math.max(1, Number(row.retry_after_seconds) || 1)
 		};
-	}
-
-	if (row.outcome === 'email_unverified') {
-		return { outcome: 'email_unverified' };
 	}
 
 	if (row.outcome === 'accepted' && row.message_id) {

@@ -25,27 +25,12 @@ export const CONTACT_ACCOUNT_RATE_LIMIT = {
 	limit: 5,
 	windowSeconds: 24 * 60 * 60
 } as const;
-export const CONTACT_EMAIL_VERIFICATION_IP_RATE_LIMIT = {
-	scope: 'contact-verify-ip',
-	limit: 10,
-	windowSeconds: 60 * 60
-} as const;
-export const CONTACT_EMAIL_VERIFICATION_EMAIL_RATE_LIMIT = {
-	scope: 'contact-verify-email',
-	limit: 3,
-	windowSeconds: 15 * 60
-} as const;
 
 type AuthAction = 'sign-in' | 'sign-up' | 'delete-account';
 
 export interface ContactRateLimitKeys {
 	ipKey: string;
 	accountKey: string | null;
-}
-
-export interface ContactVerificationRateLimitKeys {
-	ipKey: string;
-	emailKey: string;
 }
 
 export function createContactRateLimitKeys(
@@ -55,16 +40,6 @@ export function createContactRateLimitKeys(
 	return {
 		ipKey: createAuthRateLimitKey(CONTACT_IP_RATE_LIMIT.scope, clientAddress),
 		accountKey: userId ? createAuthRateLimitKey(CONTACT_ACCOUNT_RATE_LIMIT.scope, userId) : null
-	};
-}
-
-export function createContactVerificationRateLimitKeys(
-	clientAddress: string,
-	email: string
-): ContactVerificationRateLimitKeys {
-	return {
-		ipKey: createAuthRateLimitKey(CONTACT_EMAIL_VERIFICATION_IP_RATE_LIMIT.scope, clientAddress),
-		emailKey: createAuthRateLimitKey(CONTACT_EMAIL_VERIFICATION_EMAIL_RATE_LIMIT.scope, email)
 	};
 }
 

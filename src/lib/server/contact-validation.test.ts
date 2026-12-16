@@ -9,6 +9,7 @@ const makeForm = (overrides: Record<string, string | File> = {}): FormData => {
 		category: 'bug_report',
 		message: validMessage,
 		replyEmail: '',
+		replyEmailConfirmed: '',
 		website: '',
 		...overrides
 	};
@@ -26,7 +27,8 @@ describe('validateContactForm', () => {
 			makeForm({
 				category: ' feature_request ',
 				message: `  ${validMessage}  `,
-				replyEmail: '  Person@Example.COM '
+				replyEmail: '  Person@Example.COM ',
+				replyEmailConfirmed: '1'
 			})
 		);
 
@@ -40,8 +42,20 @@ describe('validateContactForm', () => {
 		});
 	});
 
-	it('accepts an empty optional reply email', () => {
-		const result = validateContactForm(makeForm({ replyEmail: '   ' }));
+	it('requires confirmation when a reply email is provided', () => {
+		for (const replyEmailConfirmed of ['', '0', 'true']) {
+			const result = validateContactForm(
+				makeForm({ replyEmail: 'person@example.com', replyEmailConfirmed })
+			);
+
+			expect(result.kind).toBe('invalid');
+			if (result.kind !== 'invalid') return;
+			expect(result.fieldErrors.replyEmailConfirmed).toBe('contact.errors.emailConfirmRequired');
+		}
+	});
+
+	it('accepts an empty optional reply email without confirmation', () => {
+		const result = validateContactForm(makeForm({ replyEmail: '   ', replyEmailConfirmed: '1' }));
 		expect(result.kind).toBe('valid');
 		if (result.kind !== 'valid') return;
 		expect(result.value.replyEmail).toBe(null);

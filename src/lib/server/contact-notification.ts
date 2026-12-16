@@ -9,10 +9,8 @@ import { isContactCategory } from '#lib/contact.js';
 import { isContactRetryAdmin } from '#lib/server/contact-admin.js';
 import {
 	parseContactEmailConfig,
-	parseContactEmailSenderConfig,
 	sendContactEmail,
-	type ContactEmailConfig,
-	type ContactEmailSenderConfig
+	type ContactEmailConfig
 } from '#lib/server/contact-email.js';
 import { db } from '#lib/server/db/index.js';
 
@@ -22,7 +20,6 @@ interface ClaimedContactNotificationRow {
 	category: string;
 	message: string;
 	reply_email: string | null;
-	reply_email_verified_at: string | null;
 	user_id: string | null;
 	attempts: number | string;
 }
@@ -33,7 +30,6 @@ interface ClaimedContactNotification {
 	category: string;
 	message: string;
 	replyEmail: string | null;
-	replyEmailVerified: boolean;
 	userId: string | null;
 }
 
@@ -46,7 +42,6 @@ export interface ContactNotificationRetryResult {
 }
 
 let invalidConfigWarningShown = false;
-let invalidVerificationConfigWarningShown = false;
 
 /**
  * True for signed-in operator accounts allowed to trigger notification
@@ -81,36 +76,12 @@ export const getContactNotificationConfig = (): ContactEmailConfig | null => {
 	return parsed.config;
 };
 
-/**
- * Returns the Resend sender configuration for reply-email verification emails,
- * or null when email delivery is not configured. Verification only needs the
- * API key and sender; notification recipients are not required for it.
- */
-export const getContactVerificationEmailConfig = (): ContactEmailSenderConfig | null => {
-	const parsed = parseContactEmailSenderConfig({
-		apiKey: RESEND_API_KEY,
-		from: CONTACT_EMAIL_FROM
-	});
-
-	if (parsed.status === 'disabled') return null;
-
-	if (parsed.status === 'invalid') {
-		if (!invalidVerificationConfigWarningShown) {
-			invalidVerificationConfigWarningShown = true;
-			console.error(`Contact email verification is disabled: ${parsed.message}`);
-		}
-		return null;
-	}
-
-	return parsed.config;
-};
-
 const claimContactNotifications = async (
 	limit: number,
 	messageId: string | null
 ): Promise<ClaimedContactNotification[]> => {
 	const result = await db.execute(sql`
-		SELECT id, claim_token, category, message, reply_email, reply_email_verified_at, user_id, attempts
+		SELECT id, claim_token, category, message, reply_email, user_id, attempts
 		FROM claim_contact_notifications(${limit}, ${messageId}::uuid)
 	`);
 
@@ -120,7 +91,6 @@ const claimContactNotifications = async (
 		category: row.category,
 		message: row.message,
 		replyEmail: row.reply_email,
-		replyEmailVerified: row.reply_email_verified_at !== null,
 		userId: row.user_id
 	}));
 };
@@ -156,7 +126,6 @@ const deliverClaimedNotification = async (
 		category: entry.category,
 		message: entry.message,
 		replyEmail: entry.replyEmail,
-		replyEmailVerified: entry.replyEmailVerified,
 		userId: entry.userId
 	});
 

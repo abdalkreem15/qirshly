@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { neon } from '@neondatabase/serverless';
@@ -83,33 +83,9 @@ describe.skipIf(!sql)('contact database functions', () => {
 		ipLimit?: number;
 		accountLimit?: number;
 		replyEmail?: string | null;
-		proofHash?: string | null;
 		userId?: string | null;
 		notificationPending?: boolean;
 	}) => {
-		let proofHash = options.proofHash ?? null;
-		if (options.replyEmail && options.proofHash === undefined) {
-			proofHash = randomBytes(32).toString('hex');
-			await db`
-				insert into contact_email_verifications (
-					email,
-					token_hash,
-					expires_at,
-					consumed_at,
-					proof_hash,
-					proof_expires_at
-				)
-				values (
-					${options.replyEmail},
-					${randomBytes(32).toString('hex')},
-					now() + interval '10 minutes',
-					now(),
-					${proofHash},
-					now() + interval '10 minutes'
-				)
-			`;
-		}
-
 		const rows = await rowsOf<SubmissionRow>(db`
 			select outcome, message_id, retry_after_seconds
 			from submit_contact_message(
@@ -123,8 +99,7 @@ describe.skipIf(!sql)('contact database functions', () => {
 				${3600},
 				${options.accountLimit ?? 5},
 				${86400},
-				${options.notificationPending ?? false},
-				${proofHash}
+				${options.notificationPending ?? false}
 			)
 		`);
 
@@ -140,7 +115,6 @@ describe.skipIf(!sql)('contact database functions', () => {
 		}
 		for (const email of createdReplyEmails) {
 			await db`delete from contact_messages where reply_email = ${email}`;
-			await db`delete from contact_email_verifications where email = ${email}`;
 		}
 		for (const key of rateLimitKeys) {
 			await db`delete from auth_rate_limits where key = ${key}`;

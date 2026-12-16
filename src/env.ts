@@ -28,10 +28,5 @@ export const variables = defineEnvVars({
 		description:
 			'Optional comma-separated account emails allowed to retry notifications in the app. Defaults to CONTACT_EMAIL_TO recipients.',
 		schema: (value) => value ?? ''
-	},
-	APP_URL: {
-		description:
-			'Optional canonical public origin used in contact reply-email verification links (for example https://your-qirshly-deployment.example).',
-		schema: (value) => value ?? ''
 	}
 });

@@ -34,6 +34,7 @@ export interface ContactFormValues {
 	category: ContactCategory | '';
 	message: string;
 	replyEmail: string;
+	replyEmailConfirmed: boolean;
 }
 
 export type ContactFieldErrors = Partial<Record<ContactField, ContactErrorCode>>;
@@ -56,7 +57,12 @@ export type ContactFormValidation =
 			};
 	  };
 
-const emptyValues = (): ContactFormValues => ({ category: '', message: '', replyEmail: '' });
+const emptyValues = (): ContactFormValues => ({
+	category: '',
+	message: '',
+	replyEmail: '',
+	replyEmailConfirmed: false
+});
 
 const normalizeLineEndings = (value: string): string => value.replace(/\r\n?/g, '\n');
 
@@ -87,24 +93,6 @@ const readCheckedFields = (
 	return { ok: true, fields };
 };
 
-export type ContactReplyEmailResult = { ok: true; email: string | null } | { ok: false };
-
-export const parseContactReplyEmail = (rawValue: string): ContactReplyEmailResult => {
-	const raw = rawValue.trim();
-	if (!raw) return { ok: true, email: null };
-
-	const email = normalizeEmail(raw);
-	if (
-		email.length > Math.min(MAX_EMAIL_LENGTH, CONTACT_REPLY_EMAIL_MAX_LENGTH) ||
-		hasControlCharacters(raw) ||
-		!isValidEmail(email)
-	) {
-		return { ok: false };
-	}
-
-	return { ok: true, email };
-};
-
 export const validateContactForm = (data: FormData): ContactFormValidation => {
 	const checked = readCheckedFields(data);
 	if (!checked.ok) {
@@ -125,12 +113,18 @@ export const validateContactForm = (data: FormData): ContactFormValidation => {
 	const rawCategory = (checked.fields.get('category') ?? '').trim();
 	const rawMessage = normalizeLineEndings(checked.fields.get('message') ?? '').trim();
 	const rawReplyEmail = (checked.fields.get('replyEmail') ?? '').trim();
+	const rawReplyEmailConfirmed = checked.fields.get('replyEmailConfirmed') ?? '';
 
 	const category: ContactCategory | '' = isContactCategory(rawCategory) ? rawCategory : '';
-	const replyEmailResult = parseContactReplyEmail(rawReplyEmail);
 	const replyEmail = rawReplyEmail ? normalizeEmail(rawReplyEmail) : '';
+	const replyEmailConfirmed = rawReplyEmailConfirmed === '1';
 
-	const values: ContactFormValues = { category, message: rawMessage, replyEmail };
+	const values: ContactFormValues = {
+		category,
+		message: rawMessage,
+		replyEmail,
+		replyEmailConfirmed
+	};
 	const fieldErrors: ContactFieldErrors = {};
 
 	if (!isContactCategory(rawCategory)) {
@@ -148,8 +142,18 @@ export const validateContactForm = (data: FormData): ContactFormValidation => {
 		fieldErrors.message = 'contact.errors.messageTooLong';
 	}
 
-	if (rawReplyEmail && !replyEmailResult.ok) {
-		fieldErrors.replyEmail = 'contact.errors.email';
+	if (rawReplyEmail) {
+		if (
+			replyEmail.length > Math.min(MAX_EMAIL_LENGTH, CONTACT_REPLY_EMAIL_MAX_LENGTH) ||
+			hasControlCharacters(rawReplyEmail) ||
+			!isValidEmail(replyEmail)
+		) {
+			fieldErrors.replyEmail = 'contact.errors.email';
+		}
+
+		if (!replyEmailConfirmed) {
+			fieldErrors.replyEmailConfirmed = 'contact.errors.emailConfirmRequired';
+		}
 	}
 
 	if (Object.keys(fieldErrors).length > 0) {

@@ -451,49 +451,9 @@ const arabicTranslations: Record<string, string> = {
 		'لم يتم العثور على إشعارات معلقة أو فاشلة مؤهلة لإعادة المحاولة.',
 	'Contact notifications: {{claimed}} claimed, {{sent}} sent, {{failed}} failed, {{errors}} errors.':
 		'إشعارات التواصل: {{claimed}} قيد المعالجة، {{sent}} أُرسلت، {{failed}} فشلت، {{errors}} أخطاء.',
-	'Reply email status': 'حالة بريد الرد',
-	'No reply email provided': 'لم يتم تقديم بريد للرد',
-	'Not verified': 'غير محقق',
-	Verified: 'محقق',
-	'Verify email': 'تحقق من البريد الإلكتروني',
-	'Resend verification email': 'إعادة إرسال بريد التحقق',
-	'Sending verification…': 'جارٍ إرسال التحقق…',
-	'Verification email sent': 'تم إرسال بريد التحقق',
-	'Verification email sent to {{email}}.': 'تم إرسال بريد التحقق إلى {{email}}.',
-	'Check your inbox and open the verification link in the same browser where you are sending this message. The link and browser verification expire after 30 minutes and can only be used once.':
-		'تحقق من بريدك الوارد وافتح رابط التحقق في المتصفح نفسه الذي تكتب فيه رسالتك. ينتهي صلاحية الرابط والتحقق في المتصفح بعد 30 دقيقة ولا يمكن استخدامه إلا مرة واحدة.',
-	'Verification must be completed and the message sent in the same browser.':
-		'يجب إكمال التحقق وإرسال الرسالة في المتصفح نفسه.',
-	'This address is verified for replies. Finish your message and send it in this browser.':
-		'هذا العنوان محقق لاستلام الرد. أكمل رسالتك وأرسلها في هذا المتصفح.',
-	'Your account email is not automatically verified for replies. Verify it to receive a response, or clear this field.':
-		'بريد حسابك غير محقق تلقائيًا لاستلام الرد. تحقق منه لتلقي رد، أو امسح هذا الحقل.',
-	'Email verification is unavailable right now. Leave this field empty to send without a reply address.':
-		'التحقق من البريد الإلكتروني غير متاح حاليًا. اترك هذا الحقل فارغًا للإرسال دون عنوان رد.',
-	'Verify reply email': 'تحقق من بريد الرد',
-	'Confirm that this address belongs to you so the developer can reply to it.':
-		'أكّد أن هذا العنوان يخصك حتى يتمكن المطوّر من الرد عليه.',
-	'Complete verification in the same browser where you are writing your message. Return to the contact page after verifying.':
-		'أكمل التحقق في المتصفح نفسه الذي تكتب فيه رسالتك. عد إلى صفحة التواصل بعد التحقق.',
-	'Verify email address': 'تحقق من عنوان البريد الإلكتروني',
-	'Verifying…': 'جارٍ التحقق…',
-	'Back to Contact Developer': 'العودة إلى التواصل مع المطوّر',
-	'Verify this email address before sending, or leave the field empty to send without a reply address.':
-		'تحقق من عنوان البريد الإلكتروني قبل الإرسال، أو اترك الحقل فارغًا للإرسال دون عنوان رد.',
-	'Email verification is unavailable right now. Leave the reply email empty to send without a reply address.':
-		'التحقق من البريد الإلكتروني غير متاح حاليًا. اترك بريد الرد فارغًا للإرسال دون عنوان رد.',
-	'Too many verification emails were requested. Please try again later.':
-		'تم طلب رسائل تحقق كثيرة جدًا. يرجى المحاولة لاحقًا.',
-	'Could not send the verification email. Please try again later, or leave the email field empty.':
-		'تعذر إرسال بريد التحقق. يرجى المحاولة لاحقًا، أو اترك حقل البريد الإلكتروني فارغًا.',
-	'This verification link is invalid or has expired. Request a new verification email from the contact page.':
-		'رابط التحقق هذا غير صالح أو منتهي الصلاحية. اطلب بريد تحقق جديدًا من صفحة التواصل.',
-	'Could not verify your email. Check your connection and try again.':
-		'تعذر التحقق من بريدك الإلكتروني. تحقق من اتصالك وحاول مرة أخرى.',
-	'Something went wrong and your email could not be verified. Please try again.':
-		'حدث خطأ وتعذر التحقق من بريدك الإلكتروني. يرجى المحاولة مرة أخرى.',
-	'This request could not be verified. Refresh the page and try again.':
-		'تعذر التحقق من صحة هذا الطلب. حدّث الصفحة وحاول مرة أخرى.'
+	'This is my email address': 'هذا هو بريدي الإلكتروني',
+	'Confirm that this is your email address, or leave the field empty.':
+		'أكّد أن هذا بريدك الإلكتروني، أو اترك الحقل فارغًا.'
 };
 
 const interpolate = (text: string, params?: TranslationParams): string =>
