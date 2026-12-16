@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { tick, untrack } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { onMount, tick, untrack } from 'svelte';
 	import {
 		CONTACT_CATEGORIES,
 		CONTACT_CATEGORY_LABEL_KEYS,
@@ -23,6 +24,7 @@
 			replyEmail: string;
 		};
 		retryAfterSeconds?: number;
+		proofRejected?: boolean;
 	}
 
 	interface ContactRetryResult {
@@ -39,13 +41,26 @@
 		retryResult?: ContactRetryResult;
 	}
 
-	type ContactFormResult = (ContactActionData & { scope?: undefined }) | ContactRetryActionData;
+	interface ContactVerificationActionData {
+		scope: 'verification';
+		verificationError?: ContactErrorCode;
+		verificationSent?: boolean;
+		retryAfterSeconds?: number;
+		values?: { replyEmail: string };
+	}
+
+	type ContactFormResult =
+		| (ContactActionData & { scope?: undefined })
+		| ContactRetryActionData
+		| ContactVerificationActionData;
 
 	interface ContactPageData {
 		accountEmail: string;
 		isAuthenticated: boolean;
 		canRetryNotifications: boolean;
 		sent: boolean;
+		verifiedReplyEmail: string | null;
+		emailVerificationAvailable: boolean;
 	}
 
 	let {
@@ -60,14 +75,19 @@
 	const { t } = localization;
 	let locale = $derived(localization.locale);
 
-	const submitForm = $derived(form && form.scope !== 'retryNotifications' ? form : null);
+	const submitForm = $derived(form && form.scope === undefined ? form : null);
 	const retryForm = $derived(form && form.scope === 'retryNotifications' ? form : null);
+	const verificationForm = $derived(form && form.scope === 'verification' ? form : null);
 	const initialValues = untrack(() => submitForm?.values);
 	const initialAccountEmail = untrack(() => data.accountEmail);
+	const initialVerifiedEmail = untrack(() => data.verifiedReplyEmail);
 	let category = $state<ContactCategory | ''>(initialValues?.category ?? '');
 	let message = $state(initialValues?.message ?? '');
-	let replyEmail = $state(initialValues?.replyEmail ?? initialAccountEmail);
+	let replyEmail = $state(initialValues?.replyEmail ?? initialVerifiedEmail ?? initialAccountEmail);
 	let submitting = $state(false);
+	let verifyingEmail = $state(false);
+	let verificationError = $state<ContactErrorCode | null>(null);
+	let verificationCleared = $state(false);
 	let showSuccess = $state(untrack(() => data.sent));
 	let localError = $state<ContactErrorCode | null>(null);
 	let successPanel = $state<HTMLDivElement>();
@@ -82,6 +102,22 @@
 	);
 
 	let handledSent = false;
+	let previousVerifiedEmail = untrack(() => data.verifiedReplyEmail);
+	let verifiedEmail = $state<string | null>(untrack(() => data.verifiedReplyEmail));
+
+	$effect(() => {
+		const verified = data.verifiedReplyEmail;
+		if (verified === previousVerifiedEmail) return;
+		previousVerifiedEmail = verified;
+		verifiedEmail = verified;
+
+		if (verified) {
+			replyEmail = verified;
+			verificationError = null;
+			verificationCleared = true;
+			showSuccess = false;
+		}
+	});
 
 	$effect(() => {
 		const sent = data.sent;
@@ -96,6 +132,8 @@
 		message = '';
 		replyEmail = data.accountEmail;
 		localError = null;
+		verificationError = null;
+		verificationCleared = true;
 		showSuccess = true;
 		void tick().then(() => successPanel?.focus());
 	});
@@ -136,6 +174,25 @@
 
 	const fieldErrors = $derived(submitting || localError ? {} : (submitForm?.fieldErrors ?? {}));
 	const topErrorCode = $derived(submitting ? null : (localError ?? submitForm?.formError ?? null));
+	const normalizedReplyEmail = $derived(replyEmail.trim().toLowerCase());
+	const isReplyEmailVerified = $derived(
+		Boolean(normalizedReplyEmail) && normalizedReplyEmail === verifiedEmail
+	);
+	const verificationErrorCode = $derived.by(() => {
+		if (verifyingEmail) return null;
+		if (verificationError) return verificationError;
+		if (verificationCleared) return null;
+		return verificationForm?.verificationError ?? null;
+	});
+	const verificationSent = $derived(
+		!verifyingEmail &&
+			!verificationErrorCode &&
+			!verificationCleared &&
+			verificationForm?.verificationSent === true
+	);
+	const verificationSentEmail = $derived(
+		verificationForm?.values?.replyEmail ?? normalizedReplyEmail
+	);
 
 	const formatRetryAfter = (seconds: number): string => {
 		let value: number;
@@ -182,6 +239,31 @@
 	const clearTransientFeedback = () => {
 		showSuccess = false;
 	};
+
+	const handleReplyEmailInput = () => {
+		clearTransientFeedback();
+		verificationError = null;
+		verificationCleared = true;
+	};
+
+	onMount(() => {
+		// A verification link may be opened in another tab of the same browser
+		// session. Refresh the proof state when the user returns to this tab so
+		// the status badge and prefill stay accurate.
+		const refreshProof = () => {
+			if (document.visibilityState !== 'visible') return;
+			if (!normalizedReplyEmail || isReplyEmailVerified) return;
+			if (submitting || verifyingEmail) return;
+			void invalidateAll().catch(() => {});
+		};
+
+		window.addEventListener('focus', refreshProof);
+		document.addEventListener('visibilitychange', refreshProof);
+		return () => {
+			window.removeEventListener('focus', refreshProof);
+			document.removeEventListener('visibilitychange', refreshProof);
+		};
+	});
 </script>
 
 <svelte:head>
@@ -354,8 +436,37 @@
 				action="?/submit"
 				class="relative mt-5 space-y-5"
 				aria-busy={submitting}
-				use:enhance={({ cancel }) => {
-					if (submitting) {
+				use:enhance={({ action, cancel }) => {
+					if (action.href.includes('/requestVerification')) {
+						if (verifyingEmail || submitting) {
+							cancel();
+							return;
+						}
+
+						verifyingEmail = true;
+						verificationError = null;
+						verificationCleared = false;
+						showSuccess = false;
+
+						return async ({ result, update }) => {
+							try {
+								if (result.type === 'failure') {
+									await update({ reset: false });
+									await tick();
+								} else if (result.type === 'error') {
+									verificationError = 'contact.errors.verificationUnexpected';
+								} else {
+									await update({ reset: false });
+								}
+							} catch {
+								verificationError = 'contact.errors.verificationNetwork';
+							} finally {
+								verifyingEmail = false;
+							}
+						};
+					}
+
+					if (submitting || verifyingEmail) {
 						cancel();
 						return;
 					}
@@ -368,6 +479,14 @@
 						try {
 							if (result.type === 'failure') {
 								await update({ reset: false });
+								if (
+									result.data &&
+									typeof result.data === 'object' &&
+									'proofRejected' in result.data &&
+									result.data.proofRejected === true
+								) {
+									verifiedEmail = null;
+								}
 								await tick();
 								errorPanel?.focus();
 							} else if (result.type === 'error') {
@@ -472,11 +591,24 @@
 				</div>
 
 				<div>
-					<div class="mb-2 flex items-center justify-between gap-3">
+					<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
 						<label for="contact-reply-email" class="text-sm font-medium text-slate-300">
 							{t('Reply email')}
 						</label>
-						<span class="text-xs text-slate-500">{t('Optional')}</span>
+						<div class="flex items-center gap-2">
+							<span class="text-xs text-slate-500">{t('Optional')}</span>
+							{#if normalizedReplyEmail}
+								<span
+									class={isReplyEmailVerified
+										? 'inline-flex items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-200'
+										: 'inline-flex items-center rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300'}
+								>
+									{isReplyEmailVerified ? t('Verified') : t('Not verified')}
+								</span>
+							{:else}
+								<span class="text-xs text-slate-500">{t('No reply email provided')}</span>
+							{/if}
+						</div>
 					</div>
 					<input
 						id="contact-reply-email"
@@ -494,26 +626,91 @@
 						aria-describedby="contact-reply-email-help{fieldError('replyEmail')
 							? ' contact-reply-email-error'
 							: ''}"
-						oninput={clearTransientFeedback}
+						oninput={handleReplyEmailInput}
 						class="block w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-start text-sm text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none aria-invalid:border-rose-500/70"
 					/>
 					<p id="contact-reply-email-help" class="mt-2 text-xs leading-5 text-slate-500">
-						{data.isAuthenticated
-							? t(
-									'We prefilled your account email. Replace it if you would rather get a reply somewhere else.'
-								)
-							: t('Leave this field empty if you do not need a reply.')}
+						{#if normalizedReplyEmail}
+							{#if isReplyEmailVerified}
+								{t(
+									'This address is verified for replies. Finish your message and send it in this browser.'
+								)}
+							{:else if !data.emailVerificationAvailable}
+								{t(
+									'Email verification is unavailable right now. Leave this field empty to send without a reply address.'
+								)}
+							{:else if data.isAuthenticated && normalizedReplyEmail === data.accountEmail
+										.trim()
+										.toLowerCase()}
+								{t(
+									'Your account email is not automatically verified for replies. Verify it to receive a response, or clear this field.'
+								)}
+							{:else}
+								{t('Verification must be completed and the message sent in the same browser.')}
+							{/if}
+						{:else if data.isAuthenticated}
+							{t(
+								'We prefilled your account email. Replace it if you would rather get a reply somewhere else.'
+							)}
+						{:else}
+							{t('Leave this field empty if you do not need a reply.')}
+						{/if}
 					</p>
 					{#if fieldError('replyEmail')}
 						<p id="contact-reply-email-error" class="mt-2 text-sm text-rose-300">
 							{fieldError('replyEmail')}
 						</p>
 					{/if}
+
+					{#if normalizedReplyEmail && !isReplyEmailVerified && data.emailVerificationAvailable}
+						<button
+							type="submit"
+							formaction="?/requestVerification"
+							formmethod="POST"
+							formnovalidate
+							disabled={verifyingEmail || submitting}
+							class="mt-3 inline-flex w-full cursor-pointer items-center justify-center rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-4 py-2.5 text-sm font-semibold text-indigo-200 transition hover:border-indigo-400/70 hover:bg-indigo-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:min-w-40"
+						>
+							{#if verifyingEmail}
+								{t('Sending verification…')}
+							{:else if verificationSent}
+								{t('Resend verification email')}
+							{:else}
+								{t('Verify email')}
+							{/if}
+						</button>
+					{/if}
+
+					{#if verificationErrorCode}
+						<p role="alert" class="mt-2 text-sm text-rose-300">
+							{t(CONTACT_ERROR_MESSAGES[verificationErrorCode])}
+						</p>
+					{/if}
+
+					{#if verificationSent}
+						<div
+							role="status"
+							aria-live="polite"
+							class="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm leading-5 text-emerald-200"
+						>
+							<p class="font-semibold">{t('Verification email sent')}</p>
+							<p class="mt-1 text-emerald-300/80">
+								{t('Verification email sent to {{email}}.', {
+									email: verificationSentEmail
+								})}
+							</p>
+							<p class="mt-1 text-emerald-300/80">
+								{t(
+									'Check your inbox and open the verification link in the same browser where you are sending this message. The link and browser verification expire after 30 minutes and can only be used once.'
+								)}
+							</p>
+						</div>
+					{/if}
 				</div>
 
 				<button
 					type="submit"
-					disabled={submitting}
+					disabled={submitting || verifyingEmail}
 					class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-950/30 transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:min-w-40"
 				>
 					{#if submitting}

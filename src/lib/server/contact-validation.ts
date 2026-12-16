@@ -87,6 +87,24 @@ const readCheckedFields = (
 	return { ok: true, fields };
 };
 
+export type ContactReplyEmailResult = { ok: true; email: string | null } | { ok: false };
+
+export const parseContactReplyEmail = (rawValue: string): ContactReplyEmailResult => {
+	const raw = rawValue.trim();
+	if (!raw) return { ok: true, email: null };
+
+	const email = normalizeEmail(raw);
+	if (
+		email.length > Math.min(MAX_EMAIL_LENGTH, CONTACT_REPLY_EMAIL_MAX_LENGTH) ||
+		hasControlCharacters(raw) ||
+		!isValidEmail(email)
+	) {
+		return { ok: false };
+	}
+
+	return { ok: true, email };
+};
+
 export const validateContactForm = (data: FormData): ContactFormValidation => {
 	const checked = readCheckedFields(data);
 	if (!checked.ok) {
@@ -109,6 +127,7 @@ export const validateContactForm = (data: FormData): ContactFormValidation => {
 	const rawReplyEmail = (checked.fields.get('replyEmail') ?? '').trim();
 
 	const category: ContactCategory | '' = isContactCategory(rawCategory) ? rawCategory : '';
+	const replyEmailResult = parseContactReplyEmail(rawReplyEmail);
 	const replyEmail = rawReplyEmail ? normalizeEmail(rawReplyEmail) : '';
 
 	const values: ContactFormValues = { category, message: rawMessage, replyEmail };
@@ -129,14 +148,8 @@ export const validateContactForm = (data: FormData): ContactFormValidation => {
 		fieldErrors.message = 'contact.errors.messageTooLong';
 	}
 
-	if (rawReplyEmail) {
-		if (
-			replyEmail.length > Math.min(MAX_EMAIL_LENGTH, CONTACT_REPLY_EMAIL_MAX_LENGTH) ||
-			hasControlCharacters(rawReplyEmail) ||
-			!isValidEmail(replyEmail)
-		) {
-			fieldErrors.replyEmail = 'contact.errors.email';
-		}
+	if (rawReplyEmail && !replyEmailResult.ok) {
+		fieldErrors.replyEmail = 'contact.errors.email';
 	}
 
 	if (Object.keys(fieldErrors).length > 0) {

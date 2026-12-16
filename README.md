@@ -97,9 +97,12 @@ qirshly is in maintenance mode for now. New features are paused; only bug fixes,
 
 - Open **Contact Developer** from the sidebar or the anonymous header at `/contact`.
 - Send bug reports, feature requests, general inquiries, feedback, or a friendly hello without creating an account.
-- Signed-in users get their account email prefilled as the reply address and can replace or clear it before sending.
+- Reply email is optional. Omitting it never depends on Resend or email verification availability, and the message submits through the same database inbox path.
+- When a reply email is provided, it must be verified first in the same browser session that sends the message. Verification links expire after 30 minutes, are single-use, and are stored only as SHA-256 hashes. The browser proof also expires after 30 minutes and is cleared after the message is submitted.
+- Signed-in users get their account email prefilled as a starting value, but registration emails are not automatically trusted for replies; the prefilled address must be verified or cleared before sending.
+- Messages store the verified timestamp alongside the reply email. Notification emails only set `reply_to` for verified addresses; older or unverified rows are shown as unverified and never presented as confirmed reply addresses.
 - Messages are stored in the database as the authoritative inbox and can be reviewed with `npm run db:studio` or SQL.
-- Rate limits allow 25 successful submissions per IP per hour and five per signed-in account per day. Inactive fields, oversized bodies, malformed input, and honeypot submissions never reach the inbox.
+- Rate limits allow 25 successful submissions per IP per hour and five per signed-in account per day. Reply-email verification requests allow 10 per IP per hour and three per address per 15 minutes. Inactive fields, oversized bodies, malformed input, and honeypot submissions never reach the inbox.
 - Optional Resend email notifications include a retry-safe outbox. A failed notification is recorded as `failed` and never turns an already-stored message into a failed submission.
 
 ### 📱 Responsive Design
@@ -279,15 +282,20 @@ CRON_SECRET="paste-another-generated-secret-here"
 
 On Vercel, the included `vercel.json` schedules `GET /api/cron/base-income` once a day and `GET /api/cron/contact-notifications` once a day at 02:15 UTC, which works on the Hobby plan. Vercel sends your `CRON_SECRET` automatically as a bearer token. On other hosts, call the same endpoints from your own scheduler with an `Authorization: Bearer $CRON_SECRET` header, or schedule the contact notification endpoint hourly if your scheduler supports it. Leaving `CRON_SECRET` empty disables the endpoints outside development; the dashboard and reports still post base income when opened on or after the payday.
 
-Contact email notifications are optional. The database inbox works without them. To enable notifications through [Resend](https://resend.com/), set all three values (never commit real credentials):
+Contact email verification and notifications are optional. The database inbox and the no-email submission path work without them. To enable reply-email verification through [Resend](https://resend.com/), set the API key and sender address (never commit real credentials):
 
 ```env
 RESEND_API_KEY="re_..."
 CONTACT_EMAIL_FROM="qirshly <contact@your-verified-domain.example>"
+```
+
+To also enable developer notifications, add the recipient list:
+
+```env
 CONTACT_EMAIL_TO="you@example.com"
 ```
 
-`CONTACT_EMAIL_TO` accepts a comma-separated list of recipients. `CONTACT_EMAIL_FROM` must use a sender address/domain verified in Resend. If only some of the three variables are set, notifications stay disabled and the server logs a configuration warning; contact submissions continue to work. Notifications are attempted immediately when a message is submitted; a failure is recorded on the message and retried by the daily job or manually.
+`CONTACT_EMAIL_FROM` must use a sender address/domain verified in Resend. Verification only needs `RESEND_API_KEY` and `CONTACT_EMAIL_FROM`; notifications additionally need `CONTACT_EMAIL_TO`. If verification settings are missing or invalid, reply-email verification is unavailable and users can still submit without an email. If notification variables are partial, notifications stay disabled and the server logs a configuration warning; contact submissions continue to work. Notifications are attempted immediately when a message is submitted; a failure is recorded on the message and retried by the daily job or manually. Optionally set `APP_URL` to the canonical public origin for verification links; when empty, the request origin is used.
 
 Signed-in operators whose account email matches `CONTACT_ADMIN_EMAILS` (or matches a `CONTACT_EMAIL_TO` recipient when `CONTACT_ADMIN_EMAILS` is unset) also see a **Retry notifications now** button on `/contact`. It retries up to 10 pending or failed notifications immediately without exposing the cron secret. Set `CONTACT_ADMIN_EMAILS` to a comma-separated allowlist if the operator's qirshly account email differs from the notification recipients.
 
@@ -382,6 +390,14 @@ If your database already has the contact messages table, also lower the minimum 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0009_contact_message_min_length.sql
 ```
 
+Apply the reply-email verification migration:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0010_contact_email_verification.sql
+```
+
+This adds `contact_email_verifications`, `contact_messages.reply_email_verified_at`, atomic verification issuance/verification/cleanup functions, an updated submission function that requires and consumes a browser proof for email submissions, and an updated notification-claim function that exposes the verified timestamp. Apply it before deploying the updated contact page or notification worker.
+
 For a migration-based workflow, generate and apply migrations instead:
 
 ```bash
@@ -432,6 +448,8 @@ qirshly is designed with user data privacy and isolation in mind:
 - Session cookies use `HttpOnly`, `SameSite=Lax`, and `Secure` in production.
 - Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window. Failed sign-in attempts are additionally throttled per account **and** client IP, so a single source cannot lock a legitimate account out for everyone. Shared counters are stored in PostgreSQL.
 - Contact submissions are limited to 25 successful messages per client IP per hour and five per signed-in account per day. The generous IP limit supports multiple users sharing a router or carrier NAT. Rate-limit keys are HMACed, concurrent submissions are serialized with PostgreSQL advisory locks, and invalid or rate-limited requests consume no allowance. Raw IP addresses are not stored with contact messages.
+- Contact reply-email verification uses 256-bit random tokens stored only as SHA-256 hashes. Links are single-use, expire after 30 minutes, and are consumed only by a same-origin POST on `/contact/verify`; opening the link with GET does not consume it. Browser proof tokens are carried in `HttpOnly`, `SameSite=Lax`, production-`Secure` session cookies scoped to `/contact` and stored server-side only as hashes. Proofs expire after 30 minutes, are consumed atomically with the message insert, and are cleared after use. Expired or consumed verification rows are removed opportunistically and by the daily contact cron.
+- Contact verification and submission actions explicitly validate the request origin. Verification emails are rate-limited per IP and per address using HMACed keys, and verification tokens are never written to application logs. Reply emails are used only for delivery of replies to the message, never for marketing, authentication, or password recovery, and the existing registration email flow remains unchanged and unverified.
 - Contact forms accept only an explicit field allowlist, trim and validate input server-side, reject oversized bodies, files, duplicate fields, unknown fields, and client-supplied user IDs, and derive the account link exclusively from the server session. A concealed honeypot is submitted normally but hidden from keyboard and assistive-technology users.
 - Contact messages are authoritative in PostgreSQL. Optional Resend notifications are attempted after the message commits; notification states are `pending`, `sent`, `failed`, and `disabled`. Retries use atomic database claims with leases and idempotency keys, so concurrent workers do not send the same notification at once. Notification failures never change a successful message submission into an error.
 - Apply the schema with `npm run db:push` before deploying session storage changes; existing stateless session cookies will require users to sign in again.

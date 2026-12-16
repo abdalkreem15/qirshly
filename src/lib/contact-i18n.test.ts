@@ -45,7 +45,26 @@ const contactPageStrings = [
 	'Retrying…',
 	'Retry notifications now',
 	'No eligible pending or failed notifications were found to retry.',
-	'Contact notifications: {{claimed}} claimed, {{sent}} sent, {{failed}} failed, {{errors}} errors.'
+	'Contact notifications: {{claimed}} claimed, {{sent}} sent, {{failed}} failed, {{errors}} errors.',
+	'No reply email provided',
+	'Not verified',
+	'Verified',
+	'Verify email',
+	'Resend verification email',
+	'Sending verification…',
+	'Verification email sent',
+	'Verification email sent to {{email}}.',
+	'Check your inbox and open the verification link in the same browser where you are sending this message. The link and browser verification expire after 30 minutes and can only be used once.',
+	'Verification must be completed and the message sent in the same browser.',
+	'This address is verified for replies. Finish your message and send it in this browser.',
+	'Your account email is not automatically verified for replies. Verify it to receive a response, or clear this field.',
+	'Email verification is unavailable right now. Leave this field empty to send without a reply address.',
+	'Verify reply email',
+	'Confirm that this address belongs to you so the developer can reply to it.',
+	'Complete verification in the same browser where you are writing your message. Return to the contact page after verifying.',
+	'Verify email address',
+	'Verifying…',
+	'Back to Contact Developer'
 ];
 
 describe('contact localization', () => {

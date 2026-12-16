@@ -188,6 +188,7 @@ export const contactMessages = pgTable(
 		category: text('category').$type<ContactCategory>().notNull(),
 		message: text('message').notNull(),
 		replyEmail: text('reply_email'),
+		replyEmailVerifiedAt: timestamp('reply_email_verified_at', { withTimezone: true }),
 		userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
 		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 		notificationStatus: text('notification_status')
@@ -222,6 +223,10 @@ export const contactMessages = pgTable(
 			sql`${table.replyEmail} IS NULL OR (char_length(${table.replyEmail}) BETWEEN 1 AND 254 AND ${table.replyEmail} !~ '[[:cntrl:]]')`
 		),
 		check(
+			'contact_messages_reply_email_verified_requires_email',
+			sql`${table.replyEmailVerifiedAt} IS NULL OR ${table.replyEmail} IS NOT NULL`
+		),
+		check(
 			'contact_messages_notification_status_valid',
 			sql`${table.notificationStatus} IN ('pending', 'sent', 'failed', 'disabled')`
 		),
@@ -232,6 +237,52 @@ export const contactMessages = pgTable(
 		check(
 			'contact_messages_notification_error_length',
 			sql`${table.notificationLastError} IS NULL OR char_length(${table.notificationLastError}) <= 64`
+		)
+	]
+);
+
+export const contactEmailVerifications = pgTable(
+	'contact_email_verifications',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		email: text('email').notNull(),
+		tokenHash: text('token_hash').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		consumedAt: timestamp('consumed_at', { withTimezone: true }),
+		proofHash: text('proof_hash'),
+		proofExpiresAt: timestamp('proof_expires_at', { withTimezone: true }),
+		usedAt: timestamp('used_at', { withTimezone: true })
+	},
+	(table) => [
+		uniqueIndex('contact_email_verifications_token_hash_idx').on(table.tokenHash),
+		uniqueIndex('contact_email_verifications_proof_hash_idx')
+			.on(table.proofHash)
+			.where(sql`${table.proofHash} IS NOT NULL`),
+		index('contact_email_verifications_email_idx').on(table.email),
+		index('contact_email_verifications_expires_at_idx').on(table.expiresAt),
+		index('contact_email_verifications_proof_expires_at_idx')
+			.on(table.proofExpiresAt)
+			.where(sql`${table.proofExpiresAt} IS NOT NULL`),
+		check(
+			'contact_email_verifications_email_valid',
+			sql`char_length(${table.email}) BETWEEN 1 AND 254 AND ${table.email} = lower(${table.email}) AND ${table.email} !~ '[[:cntrl:]]' AND btrim(${table.email}) = ${table.email}`
+		),
+		check(
+			'contact_email_verifications_token_hash_format',
+			sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`
+		),
+		check(
+			'contact_email_verifications_proof_hash_format',
+			sql`${table.proofHash} IS NULL OR ${table.proofHash} ~ '^[0-9a-f]{64}$'`
+		),
+		check(
+			'contact_email_verifications_expiry_after_creation',
+			sql`${table.expiresAt} > ${table.createdAt}`
+		),
+		check(
+			'contact_email_verifications_consumed_consistent',
+			sql`(${table.consumedAt} IS NULL AND ${table.proofHash} IS NULL AND ${table.proofExpiresAt} IS NULL AND ${table.usedAt} IS NULL) OR (${table.consumedAt} IS NOT NULL AND ${table.proofHash} IS NOT NULL AND ${table.proofExpiresAt} IS NOT NULL AND ${table.proofExpiresAt} > ${table.consumedAt})`
 		)
 	]
 );
@@ -270,3 +321,4 @@ export type SavingsGoal = typeof savingsGoals.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
 export type RecurringTransaction = typeof recurringTransactions.$inferSelect;
 export type ContactMessage = typeof contactMessages.$inferSelect;
+export type ContactEmailVerification = typeof contactEmailVerifications.$inferSelect;
