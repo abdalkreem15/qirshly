@@ -15,13 +15,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.user = null;
 	}
 
+	const isContactVerifyRoute = event.url.pathname === '/contact/verify';
+
 	// The Content-Security-Policy, including its per-response nonce, is emitted
 	// by SvelteKit from the `csp` option in vite.config.ts. The static headers
 	// below are applied to every response, including non-HTML endpoints.
 	const headers: Record<string, string> = {
 		'X-Content-Type-Options': 'nosniff',
 		'X-Frame-Options': 'DENY',
-		'Referrer-Policy': 'strict-origin-when-cross-origin',
+		'Referrer-Policy': isContactVerifyRoute ? 'no-referrer' : 'strict-origin-when-cross-origin',
 		'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
 		'Cross-Origin-Opener-Policy': 'same-origin'
 	};
@@ -31,9 +33,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	// Financial pages must never be stored by shared caches or browser history.
+	// The verification page carries a link token and is always no-store.
 	if (event.locals.user) {
 		headers['Cache-Control'] = 'private, no-store';
 		headers.Vary = 'Cookie';
+	} else if (isContactVerifyRoute) {
+		headers['Cache-Control'] = 'no-store';
 	}
 
 	event.setHeaders(headers);

@@ -9,12 +9,7 @@ import { isSameOriginRequest } from '#lib/server/request-origin.js';
 
 const VERIFY_REQUEST_MAX_BYTES = 4096;
 
-export const load: ServerLoad = ({ url, setHeaders }) => {
-	setHeaders({
-		'Cache-Control': 'no-store',
-		'Referrer-Policy': 'no-referrer'
-	});
-
+export const load: ServerLoad = ({ url }) => {
 	const token = url.searchParams.get('token') ?? '';
 	const tokenValid = isValidContactVerificationSecret(token);
 	return {

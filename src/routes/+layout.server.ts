@@ -6,7 +6,7 @@ import type { LayoutServerLoad } from './$types';
 export const load: LayoutServerLoad = ({ locals, url, cookies }) => {
 	const user = locals.user;
 	const isAuthRoute = url.pathname === '/sign-in' || url.pathname === '/sign-up';
-	const isPublicRoute = url.pathname === '/contact';
+	const isPublicRoute = url.pathname === '/contact' || url.pathname === '/contact/verify';
 
 	if (!user && !isAuthRoute && !isPublicRoute) {
 		// eslint-disable-next-line @typescript-eslint/only-throw-error
