@@ -52,6 +52,11 @@ export const issueContactEmailVerification = async (input: {
 		input.email
 	);
 
+	// TEMPORARY local-testing bypass: verification requests are unlimited in
+	// development. Production continues to enforce the configured limits.
+	const ipLimit = dev ? 1_000_000 : CONTACT_EMAIL_VERIFICATION_IP_RATE_LIMIT.limit;
+	const emailLimit = dev ? 1_000_000 : CONTACT_EMAIL_VERIFICATION_EMAIL_RATE_LIMIT.limit;
+
 	const result = await db.execute(sql`
 		SELECT outcome, retry_after_seconds
 		FROM issue_contact_email_verification(
@@ -59,9 +64,9 @@ export const issueContactEmailVerification = async (input: {
 			${tokenHash},
 			${ipKey},
 			${emailKey},
-			${CONTACT_EMAIL_VERIFICATION_IP_RATE_LIMIT.limit},
+			${ipLimit},
 			${CONTACT_EMAIL_VERIFICATION_IP_RATE_LIMIT.windowSeconds},
-			${CONTACT_EMAIL_VERIFICATION_EMAIL_RATE_LIMIT.limit},
+			${emailLimit},
 			${CONTACT_EMAIL_VERIFICATION_EMAIL_RATE_LIMIT.windowSeconds},
 			${CONTACT_EMAIL_VERIFICATION_TTL_SECONDS}
 		)
