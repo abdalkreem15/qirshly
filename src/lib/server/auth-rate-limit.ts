@@ -25,6 +25,14 @@ export const CONTACT_ACCOUNT_RATE_LIMIT = {
 	limit: 5,
 	windowSeconds: 24 * 60 * 60
 } as const;
+export const CONTACT_UPLOAD_RATE_LIMIT = {
+	scope: 'contact-upload',
+	limit: 40,
+	windowSeconds: 60 * 60
+} as const;
+
+export const createContactUploadRateLimitKey = (clientAddress: string): string =>
+	createAuthRateLimitKey(CONTACT_UPLOAD_RATE_LIMIT.scope, clientAddress);
 
 type AuthAction = 'sign-in' | 'sign-up' | 'delete-account';
 

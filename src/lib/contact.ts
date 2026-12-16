@@ -1,8 +1,15 @@
+import {
+	CONTACT_ATTACHMENT_FIELD,
+	CONTACT_UPLOAD_TOKEN_FIELD,
+	MAX_CONTACT_ATTACHMENT_BYTES
+} from './contact-attachment.js';
+
 export const CONTACT_CATEGORIES = ['bug_report', 'feature_request', 'general_inquiry'] as const;
 
 export type ContactCategory = (typeof CONTACT_CATEGORIES)[number];
 
-export type ContactField = 'category' | 'message' | 'replyEmail' | 'replyEmailConfirmed';
+export type ContactField =
+	'category' | 'message' | 'replyEmail' | 'replyEmailConfirmed' | 'attachment';
 
 export type ContactNotificationStatus = 'pending' | 'sent' | 'failed' | 'disabled';
 
@@ -11,6 +18,8 @@ export const CONTACT_FIELD_NAMES = [
 	'message',
 	'replyEmail',
 	'replyEmailConfirmed',
+	CONTACT_ATTACHMENT_FIELD,
+	CONTACT_UPLOAD_TOKEN_FIELD,
 	'website'
 ] as const;
 
@@ -19,7 +28,11 @@ export const CONTACT_HONEYPOT_FIELD = 'website';
 export const CONTACT_MESSAGE_MIN_LENGTH = 5;
 export const CONTACT_MESSAGE_MAX_LENGTH = 2000;
 export const CONTACT_REPLY_EMAIL_MAX_LENGTH = 254;
-export const CONTACT_REQUEST_MAX_BYTES = 16 * 1024;
+export const CONTACT_FIELDS_REQUEST_MAX_BYTES = 16 * 1024;
+// Leave bounded room for multipart boundaries and part headers so an
+// oversized image reaches validation and gets an image-specific error.
+export const CONTACT_REQUEST_MAX_BYTES =
+	CONTACT_FIELDS_REQUEST_MAX_BYTES + MAX_CONTACT_ATTACHMENT_BYTES + 64 * 1024;
 
 export const CONTACT_CATEGORY_LABEL_KEYS: Record<ContactCategory, string> = {
 	bug_report: 'Bug Report',
@@ -49,6 +62,12 @@ export type ContactErrorCode =
 	| 'contact.errors.messageInvalid'
 	| 'contact.errors.email'
 	| 'contact.errors.emailConfirmRequired'
+	| 'contact.errors.attachmentUnsupported'
+	| 'contact.errors.attachmentTooLarge'
+	| 'contact.errors.attachmentEmpty'
+	| 'contact.errors.attachmentMultiple'
+	| 'contact.errors.attachmentExpired'
+	| 'contact.errors.attachmentUpload'
 	| 'contact.errors.invalidRequest'
 	| 'contact.errors.tooLarge'
 	| 'contact.errors.rateLimited'
@@ -69,9 +88,17 @@ export const CONTACT_ERROR_MESSAGES: Record<ContactErrorCode, string> = {
 	'contact.errors.email': 'Enter a valid email address or leave this field empty.',
 	'contact.errors.emailConfirmRequired':
 		'Confirm that this is your email address, or leave the field empty.',
+	'contact.errors.attachmentUnsupported': 'Choose a JPEG, PNG, WebP, or GIF image.',
+	'contact.errors.attachmentTooLarge':
+		'The image is too large. Choose an image of 5 MB or smaller.',
+	'contact.errors.attachmentEmpty': 'The image file is empty. Choose another image.',
+	'contact.errors.attachmentMultiple': 'Attach only one image.',
+	'contact.errors.attachmentExpired': 'The image upload expired. Choose the image again.',
+	'contact.errors.attachmentUpload':
+		'Could not upload the image. Check your connection and try again.',
 	'contact.errors.invalidRequest': 'The form submission could not be read. Please try again.',
 	'contact.errors.tooLarge':
-		'Your message is too large to submit. Please shorten it and try again.',
+		'Your message or image is too large to submit. Choose a smaller image and try again.',
 	'contact.errors.rateLimited': 'You have reached the message limit. Please try again later.',
 	'contact.errors.unavailable': 'Messages cannot be sent right now. Please try again later.',
 	'contact.errors.network': 'Could not send your message. Check your connection and try again.',

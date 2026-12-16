@@ -8,6 +8,7 @@ import {
 	retryContactNotifications
 } from '#lib/server/contact-notification.js';
 import { submitContactMessage } from '#lib/server/contact-submissions.js';
+import { deleteContactUploadByHash, loadContactUpload } from '#lib/server/contact-upload.js';
 import { validateContactForm } from '#lib/server/contact-validation.js';
 import { readFormData } from '#lib/server/input-validation.js';
 
@@ -21,7 +22,9 @@ export const load: ServerLoad = ({ locals, cookies, setHeaders }) => {
 		setHeaders({ 'Cache-Control': 'no-store' });
 	}
 
-	const sent = cookies.get(CONTACT_SENT_COOKIE) === '1';
+	const sentCookie = cookies.get(CONTACT_SENT_COOKIE);
+	const sentWithAttachment = sentCookie === 'image';
+	const sent = sentCookie === '1' || sentWithAttachment;
 	if (sent) {
 		cookies.delete(CONTACT_SENT_COOKIE, { path: '/contact' });
 	}
@@ -30,7 +33,8 @@ export const load: ServerLoad = ({ locals, cookies, setHeaders }) => {
 		accountEmail: locals.user?.email ?? '',
 		isAuthenticated: Boolean(locals.user),
 		canRetryNotifications: locals.user ? isContactNotificationAdmin(locals.user.email) : false,
-		sent
+		sent,
+		sentWithAttachment
 	};
 };
 
@@ -48,7 +52,7 @@ export const actions: Actions = {
 			return fail(413, { formError: 'contact.errors.tooLarge' as const });
 		}
 
-		const validation = validateContactForm(data);
+		const validation = await validateContactForm(data);
 		if (validation.kind === 'invalid') {
 			return fail(400, {
 				formError: validation.formError,
@@ -72,7 +76,34 @@ export const actions: Actions = {
 		}
 
 		const values = validation.value.values;
+		let attachment = validation.value.attachment;
+		let uploadTokenHash: string | null = null;
+
+		if (validation.value.uploadToken) {
+			let loaded;
+			try {
+				loaded = await loadContactUpload(validation.value.uploadToken);
+			} catch (caught) {
+				console.error('Contact image upload could not be read.', {
+					errorName: caught instanceof Error ? caught.name : 'unknown'
+				});
+				return fail(500, {
+					formError: 'contact.errors.unavailable' as const,
+					values
+				});
+			}
+			if (!loaded.ok) {
+				return fail(400, {
+					fieldErrors: { attachment: loaded.errorCode },
+					values
+				});
+			}
+			attachment = loaded.attachment;
+			uploadTokenHash = loaded.tokenHash;
+		}
+
 		const notificationConfig = getContactNotificationConfig();
+		const hasAttachment = attachment !== null;
 
 		let submission;
 		try {
@@ -82,12 +113,33 @@ export const actions: Actions = {
 				replyEmail: validation.value.replyEmail,
 				userId: locals.user?.id ?? null,
 				clientAddress: getClientAddress(),
-				notificationPending: notificationConfig !== null
+				notificationPending: notificationConfig !== null,
+				attachment,
+				uploadTokenHash
 			});
 		} catch (caught) {
 			console.error('Contact message could not be stored.', caught);
 			return fail(500, {
 				formError: 'contact.errors.unavailable' as const,
+				values
+			});
+		}
+
+		if (submission.outcome === 'upload_expired' || submission.outcome === 'upload_invalid') {
+			if (uploadTokenHash) {
+				try {
+					await deleteContactUploadByHash(uploadTokenHash);
+				} catch {
+					// Expired uploads are also removed by normal cleanup.
+				}
+			}
+			return fail(400, {
+				fieldErrors: {
+					attachment:
+						submission.outcome === 'upload_expired'
+							? ('contact.errors.attachmentExpired' as const)
+							: ('contact.errors.attachmentUnsupported' as const)
+				},
 				values
 			});
 		}
@@ -115,7 +167,7 @@ export const actions: Actions = {
 			}
 		}
 
-		cookies.set(CONTACT_SENT_COOKIE, '1', {
+		cookies.set(CONTACT_SENT_COOKIE, hasAttachment ? 'image' : '1', {
 			path: '/contact',
 			httpOnly: true,
 			sameSite: 'lax',

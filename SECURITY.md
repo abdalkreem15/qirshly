@@ -73,10 +73,21 @@ data, stop and report it immediately.
 - Passwords are hashed with `scrypt`; sessions use opaque, rotated, hashed
   tokens.
 - Account deletion requires the current password, cascades through every owned
-  table, and removes all sessions immediately. Database backups use a finite
-  provider recovery window and expire automatically; deleted data is never
-  restored for individual accounts.
+  financial and session table, and removes all sessions immediately. Contact
+  messages and their private attachments are intentionally retained with their
+  account link cleared so the developer's inbox is not erased. Database backups
+  use a finite provider recovery window and expire automatically; deleted data is
+  never restored for individual accounts.
 - Authentication is rate-limited per client IP and per IP/account.
+- Contact messages are rate-limited per IP and account. Optional contact image
+  uploads are validated server-side for real JPEG/PNG/WebP/GIF structure, format
+  limits (5 MiB), and MIME consistency, stored privately in PostgreSQL with
+  server-generated filenames, and have no public retrieval route. Chunked upload
+  staging uses hashed single-use expiring tokens, same-origin checks, bounded
+  chunks, and a separate HMACed upload-start rate limit; expired staging rows are
+  cleaned automatically. Notification failures preserve the stored image and
+  remain retryable, and deleting an account unlinks but does not delete contact
+  messages or their attachments.
 - Production responses include a strict Content Security Policy and other
   security headers.
 - Authenticated responses use `Cache-Control: private, no-store`.

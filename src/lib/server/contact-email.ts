@@ -4,10 +4,14 @@ import {
 	isContactCategory,
 	type ContactCategory
 } from '#lib/contact.js';
+import {
+	getContactAttachmentExtension,
+	type ContactAttachmentMimeType
+} from '#lib/contact-attachment.js';
 import { MAX_EMAIL_LENGTH, isValidEmail } from '#lib/server/input-validation.js';
 
 export const RESEND_EMAIL_ENDPOINT = 'https://api.resend.com/emails';
-export const CONTACT_EMAIL_TIMEOUT_MS = 8000;
+export const CONTACT_EMAIL_TIMEOUT_MS = 30_000;
 
 const hasControlCharacters = (value: string): boolean => {
 	for (const character of value) {
@@ -29,16 +33,28 @@ export type ContactEmailConfigResult =
 	| { status: 'invalid'; message: string }
 	| { status: 'configured'; config: ContactEmailConfig };
 
+export interface ContactEmailAttachment {
+	mimeType: ContactAttachmentMimeType;
+	byteSize: number;
+	/** Base64-encoded bytes. */
+	data: string;
+}
+
 export interface ContactEmailMessage {
 	id: string;
 	category: ContactCategory;
 	message: string;
 	replyEmail: string | null;
 	userId: string | null;
+	attachment?: ContactEmailAttachment | null;
 }
 
 export type ContactEmailSendResult =
-	{ ok: true } | { ok: false; errorCode: 'timeout' | 'network_error' | `http_${number}` };
+	| { ok: true }
+	| {
+			ok: false;
+			errorCode: 'timeout' | 'network_error' | 'invalid_response' | `http_${number}`;
+	  };
 
 const isValidFromAddress = (value: string): boolean => {
 	if (!value || value.length > 320 || hasControlCharacters(value)) return false;
@@ -102,17 +118,32 @@ export const buildContactEmailRequest = (
 		throw new Error('Cannot notify for an invalid contact category.');
 	}
 
-	const text = [
+	const textLines = [
 		'New contact message from qirshly',
 		'',
 		`Subject: ${CONTACT_CATEGORY_EMAIL_LABELS[entry.category]}`,
 		`Message ID: ${entry.id}`,
 		`Reply email: ${entry.replyEmail ?? 'Not provided'}`,
-		`Signed-in submission: ${entry.userId ? 'yes' : 'no'}`,
-		'',
-		'Message:',
-		entry.message
-	].join('\n');
+		`Signed-in submission: ${entry.userId ? 'yes' : 'no'}`
+	];
+
+	let attachmentPayload: {
+		filename: string;
+		content: string;
+		content_type: ContactAttachmentMimeType;
+	} | null = null;
+	if (entry.attachment) {
+		const fileName = `contact-${entry.id}.${getContactAttachmentExtension(entry.attachment.mimeType)}`;
+		attachmentPayload = {
+			filename: fileName,
+			content: entry.attachment.data,
+			content_type: entry.attachment.mimeType
+		};
+		textLines.push(`Attachment: ${fileName} (${entry.attachment.byteSize} bytes)`);
+	}
+
+	textLines.push('', 'Message:', entry.message);
+	const text = textLines.join('\n');
 
 	const body: Record<string, unknown> = {
 		from: config.from,
@@ -123,6 +154,9 @@ export const buildContactEmailRequest = (
 
 	if (entry.replyEmail) {
 		body.reply_to = entry.replyEmail;
+	}
+	if (attachmentPayload) {
+		body.attachments = [attachmentPayload];
 	}
 
 	return {
@@ -161,6 +195,20 @@ export const sendContactEmail = async (
 
 	if (!response.ok) {
 		return { ok: false, errorCode: `http_${response.status}` };
+	}
+
+	let payload: unknown;
+	try {
+		payload = await response.json();
+	} catch {
+		return { ok: false, errorCode: 'invalid_response' };
+	}
+	const providerId =
+		payload && typeof payload === 'object' && 'id' in payload
+			? (payload as { id?: unknown }).id
+			: null;
+	if (typeof providerId !== 'string' || providerId.trim() === '') {
+		return { ok: false, errorCode: 'invalid_response' };
 	}
 
 	return { ok: true };

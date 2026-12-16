@@ -4,15 +4,18 @@ import {
 	CONTACT_EMAIL_TO,
 	RESEND_API_KEY
 } from '$app/env/private';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { isContactCategory } from '#lib/contact.js';
+import type { ContactAttachmentMimeType } from '#lib/contact-attachment.js';
 import { isContactRetryAdmin } from '#lib/server/contact-admin.js';
+import { validateContactAttachmentBase64 } from '#lib/server/contact-attachment.js';
 import {
 	parseContactEmailConfig,
 	sendContactEmail,
 	type ContactEmailConfig
 } from '#lib/server/contact-email.js';
 import { db } from '#lib/server/db/index.js';
+import { contactMessageAttachments } from '#lib/server/db/schema.js';
 
 interface ClaimedContactNotificationRow {
 	id: string;
@@ -112,6 +115,53 @@ const completeContactNotification = async (
 	return result.rows[0]?.completed === true;
 };
 
+type NotificationAttachmentResult =
+	| {
+			ok: true;
+			attachment: {
+				mimeType: ContactAttachmentMimeType;
+				byteSize: number;
+				data: string;
+			} | null;
+	  }
+	| { ok: false };
+
+const loadNotificationAttachment = async (
+	messageId: string
+): Promise<NotificationAttachmentResult> => {
+	try {
+		const [row] = await db
+			.select({
+				mimeType: contactMessageAttachments.mimeType,
+				byteSize: contactMessageAttachments.byteSize,
+				data: contactMessageAttachments.data
+			})
+			.from(contactMessageAttachments)
+			.where(eq(contactMessageAttachments.contactMessageId, messageId))
+			.limit(1);
+
+		if (!row) return { ok: true, attachment: null };
+		const validation = validateContactAttachmentBase64(row.data, row.mimeType);
+		if (!validation.ok || validation.attachment.byteSize !== row.byteSize) {
+			return { ok: false };
+		}
+		return {
+			ok: true,
+			attachment: {
+				mimeType: validation.attachment.mimeType,
+				byteSize: validation.attachment.byteSize,
+				data: validation.attachment.data
+			}
+		};
+	} catch (error) {
+		console.error('Contact notification attachment could not be loaded.', {
+			messageId,
+			errorName: error instanceof Error ? error.name : 'unknown'
+		});
+		return { ok: false };
+	}
+};
+
 const deliverClaimedNotification = async (
 	config: ContactEmailConfig,
 	entry: ClaimedContactNotification
@@ -121,12 +171,19 @@ const deliverClaimedNotification = async (
 		return 'failed';
 	}
 
+	const attachmentResult = await loadNotificationAttachment(entry.id);
+	if (!attachmentResult.ok) {
+		await finalizeClaim(entry, 'failed', 'attachment_unavailable');
+		return 'failed';
+	}
+
 	const result = await sendContactEmail(config, {
 		id: entry.id,
 		category: entry.category,
 		message: entry.message,
 		replyEmail: entry.replyEmail,
-		userId: entry.userId
+		userId: entry.userId,
+		attachment: attachmentResult.attachment
 	});
 
 	if (result.ok) {

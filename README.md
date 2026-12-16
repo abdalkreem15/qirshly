@@ -99,9 +99,12 @@ qirshly is in maintenance mode for now. New features are paused; only bug fixes,
 - Send bug reports, feature requests, general inquiries, feedback, or a friendly hello without creating an account.
 - Signed-in users get their account email prefilled as the reply address and can replace or clear it before sending.
 - A reply email is optional. When one is entered, the sender must check the **This is my email address** box to confirm it before the message can be sent. Leaving the field empty requires no confirmation and does not depend on Resend.
+- Attach one optional private image (JPEG, PNG, WebP, or GIF, up to 5 MiB). The field label follows the selected subject, previews the chosen file with its original name and localized size, and lets the sender replace, remove, or retry the upload.
+- The server checks the image's real structure, byte size, and MIME consistency when the form is submitted and generates the stored filename from the message UUID and detected format. Stored images have no public URL or retrieval route; they are kept with the message in PostgreSQL so notification failures and account deletion do not remove them.
+- Browser uploads are split into bounded chunks staged through the app under a single-use expiring token, keeping each Vercel Hobby request under its request-body cap. Upload starts have a separate per-IP rate limit and never consume the message allowance. The form also supports normal multipart submission without JavaScript where the platform request-body limit permits.
 - Messages are stored in the database as the authoritative inbox and can be reviewed with `npm run db:studio` or SQL.
-- Rate limits allow 25 successful submissions per IP per hour and five per signed-in account per day. Inactive fields, oversized bodies, malformed input, and honeypot submissions never reach the inbox.
-- Optional Resend email notifications include a retry-safe outbox. A failed notification is recorded as `failed` and never turns an already-stored message into a failed submission.
+- Rate limits allow 25 successful submissions per IP per hour and five per signed-in account per day. Inactive fields, oversized bodies, malformed input, invalid or expired uploads, and honeypot submissions never reach the inbox or consume message allowance.
+- Optional Resend email notifications include the stored image as an attachment using its generated filename and detected MIME type. Notifications use a retry-safe outbox: a failed provider response is recorded as `failed` and never turns an already-stored message or image into a failed submission. The message is marked `sent` only after Resend accepts it with a provider message ID; failed delivery remains retryable.
 
 ### 📱 Responsive Design
 
@@ -118,19 +121,19 @@ qirshly is in maintenance mode for now. New features are paused; only bug fixes,
 
 ## 🛠️ Tech Stack
 
-| Technology                                                | Purpose                                          |
-| --------------------------------------------------------- | ------------------------------------------------ |
-| [SvelteKit](https://svelte.dev/docs/kit)                  | Full-stack application framework                 |
-| [Svelte 5](https://svelte.dev/)                           | Reactive user interface                          |
-| [TypeScript](https://www.typescriptlang.org/)             | Type safety                                      |
-| [Tailwind CSS](https://tailwindcss.com/)                  | Styling and responsive design                    |
-| [PostgreSQL](https://www.postgresql.org/)                 | Relational database and receipt storage          |
-| [Neon](https://neon.com/)                                 | Serverless PostgreSQL hosting                    |
-| [Drizzle ORM](https://orm.drizzle.team/)                  | Type-safe database queries and schema management |
-| [Drizzle Kit](https://orm.drizzle.team/docs/kit-overview) | Database migrations                              |
-| [Chart.js](https://www.chartjs.org/)                      | Interactive financial charts                     |
-| [csv-parse](https://csv.js.org/parse/)                    | RFC 4180-compliant CSV parsing                   |
-| [Vitest](https://vitest.dev/)                             | Unit tests for CSV and deduplication logic       |
+| Technology                                                | Purpose                                                      |
+| --------------------------------------------------------- | ------------------------------------------------------------ |
+| [SvelteKit](https://svelte.dev/docs/kit)                  | Full-stack application framework                             |
+| [Svelte 5](https://svelte.dev/)                           | Reactive user interface                                      |
+| [TypeScript](https://www.typescriptlang.org/)             | Type safety                                                  |
+| [Tailwind CSS](https://tailwindcss.com/)                  | Styling and responsive design                                |
+| [PostgreSQL](https://www.postgresql.org/)                 | Relational database, receipt, and contact attachment storage |
+| [Neon](https://neon.com/)                                 | Serverless PostgreSQL hosting                                |
+| [Drizzle ORM](https://orm.drizzle.team/)                  | Type-safe database queries and schema management             |
+| [Drizzle Kit](https://orm.drizzle.team/docs/kit-overview) | Database migrations                                          |
+| [Chart.js](https://www.chartjs.org/)                      | Interactive financial charts                                 |
+| [csv-parse](https://csv.js.org/parse/)                    | RFC 4180-compliant CSV parsing                               |
+| [Vitest](https://vitest.dev/)                             | Unit tests for CSV and deduplication logic                   |
 
 ## 📁 Project Structure
 
@@ -235,6 +238,11 @@ src/
 | `src/lib/receipts.ts`                     | Defines receipt limits and compresses large receipt images in the browser before upload.                                                                 |
 | `src/lib/server/receipts.ts`              | Validates receipt signatures, sanitizes filenames, and encodes verified image bytes for storage.                                                         |
 | `src/routes/transactions/[id]/receipt/`   | Streams a receipt image to its authenticated owner with private, no-store headers.                                                                       |
+| `src/lib/contact-attachment.ts`           | Defines contact image limits, accepted MIME types, category-specific labels, chunk sizing, and generated filenames.                                      |
+| `src/lib/server/image-content.ts`         | Validates contact image structure and signatures without trusting browser-declared MIME types.                                                           |
+| `src/lib/server/contact-upload.ts`        | Stages chunked contact image uploads, loads sealed uploads, validates reassembled bytes, and cleans expired sessions.                                    |
+| `src/routes/api/contact-upload/`          | Same-origin upload-start and chunk endpoints with bounded bodies and separate upload-start rate limiting.                                                |
+| `src/lib/server/contact-validation.ts`    | Validates the contact form allowlist, honeypot, reply-email confirmation, and one optional direct or staged attachment.                                  |
 | `src/lib/recurring.ts`                    | Computes recurring occurrence dates and projects upcoming cash flow from active schedules.                                                               |
 | `src/lib/base-income.ts`                  | Computes the monthly base income posting date, including last-day clamping for short months.                                                             |
 | `src/lib/server/base-income.ts`           | Posts base income once its payday has arrived, once per user and month, both for a single signed-in user and for every user from the daily job.          |
@@ -288,7 +296,7 @@ CONTACT_EMAIL_FROM="qirshly <contact@your-verified-domain.example>"
 CONTACT_EMAIL_TO="you@example.com"
 ```
 
-`CONTACT_EMAIL_TO` accepts a comma-separated list of recipients. `CONTACT_EMAIL_FROM` must use a sender address/domain verified in Resend. If only some of the three variables are set, notifications stay disabled and the server logs a configuration warning; contact submissions continue to work. Notifications are attempted immediately when a message is submitted; a failure is recorded on the message and retried by the daily job or manually.
+`CONTACT_EMAIL_TO` accepts a comma-separated list of recipients. `CONTACT_EMAIL_FROM` must use a sender address/domain verified in Resend. If only some of the three variables are set, notifications stay disabled and the server logs a configuration warning; contact submissions continue to work. Notifications are attempted immediately when a message is submitted; a failure is recorded on the message and retried by the daily job or manually. When a message has a stored image, the email includes it as a Resend attachment with a generated filename; the provider request timeout is 30 seconds to accommodate larger uploads.
 
 Signed-in operators whose account email matches `CONTACT_ADMIN_EMAILS` (or matches a `CONTACT_EMAIL_TO` recipient when `CONTACT_ADMIN_EMAILS` is unset) also see a **Retry notifications now** button on `/contact`. It retries up to 10 pending or failed notifications immediately without exposing the cron secret. Set `CONTACT_ADMIN_EMAILS` to a comma-separated allowlist if the operator's qirshly account email differs from the notification recipients.
 
@@ -389,6 +397,14 @@ If your database previously applied the experimental reply-email verification mi
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0010_remove_contact_email_verification.sql
 ```
 
+Apply the contact attachment and staged upload migration:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0011_contact_message_attachments.sql
+```
+
+This adds `contact_message_attachments` for private message images and temporary upload session/chunk tables, installs a separate per-IP upload-start rate limit, and replaces `submit_contact_message` with an atomic submission function that consumes a sealed staged upload, enforces both message rate limits, stores the message and optional image, and removes staged chunks in one transaction. Apply it before deploying the contact attachment UI and `/api/contact-upload` endpoint.
+
 For a migration-based workflow, generate and apply migrations instead:
 
 ```bash
@@ -440,15 +456,18 @@ qirshly is designed with user data privacy and isolation in mind:
 - Sign-in and sign-up are limited to 10 valid-form attempts per client IP per 15-minute window. Failed sign-in attempts are additionally throttled per account **and** client IP, so a single source cannot lock a legitimate account out for everyone. Shared counters are stored in PostgreSQL.
 - Contact submissions are limited to 25 successful messages per client IP per hour and five per signed-in account per day. The generous IP limit supports multiple users sharing a router or carrier NAT. Rate-limit keys are HMACed, concurrent submissions are serialized with PostgreSQL advisory locks, and invalid or rate-limited requests consume no allowance. Raw IP addresses are not stored with contact messages.
 - Reply email addresses are optional and only used as the reply-to target when the sender checks the **This is my email address** confirmation box. They are not verified against the address owner, and they are never used for marketing, authentication, or password recovery; the existing registration email flow remains unchanged.
-- Contact forms accept only an explicit field allowlist, trim and validate input server-side, reject oversized bodies, files, duplicate fields, unknown fields, and client-supplied user IDs, and derive the account link exclusively from the server session. A concealed honeypot is submitted normally but hidden from keyboard and assistive-technology users.
-- Contact messages are authoritative in PostgreSQL. Optional Resend notifications are attempted after the message commits; notification states are `pending`, `sent`, `failed`, and `disabled`. Retries use atomic database claims with leases and idempotency keys, so concurrent workers do not send the same notification at once. Notification failures never change a successful message submission into an error.
+- Contact forms accept only an explicit field allowlist, trim and validate input server-side, reject oversized bodies, duplicate or unknown fields, multiple attachments, and client-supplied user IDs, and derive the account link exclusively from the server session. A concealed honeypot is submitted normally but hidden from keyboard and assistive-technology users. One optional image is accepted only under the attachment field.
+- Contact images are limited to 5 MiB and JPEG, PNG, WebP, or GIF. The server validates the real file structure and MIME consistency rather than trusting the browser filename, content type, or declared size, generates the stored filename from the message UUID and detected format, and stores the base64 bytes privately in `contact_message_attachments`. There is no public URL or HTTP retrieval route; images are loaded only for the stored notification after its claim.
+- Chunked contact uploads use short-lived staging sessions (30-minute expiry) with SHA-256-hashed random tokens, same-origin and custom-header checks, sequential non-duplicated chunks of at most 768 KiB, and a separate HMACed per-IP start limit. Expired or abandoned staging rows are cleaned opportunistically and by the notification cron. Submission atomically consumes a sealed upload, enforces the message rate limits, inserts the message and attachment, and deletes staged chunks; invalid or expired uploads consume no message allowance.
+- Contact messages and their attachments are retained if notification delivery fails and remain associated if the submitting account is later deleted: deleting the account clears `contact_messages.user_id` rather than deleting the message or image. Notifications are attempted only for messages with a matching claim, load any stored image after claiming, and use atomic leases, completion tokens, and Resend idempotency keys. Only a successful provider response with a message ID marks a notification `sent`; a failure stays `failed` and retryable, and provider acceptance does not guarantee inbox delivery.
 - Apply the schema with `npm run db:push` before deploying session storage changes; existing stateless session cookies will require users to sign in again.
 - Rate limiting relies on the production adapter providing a trustworthy client IP address.
-- Form submissions are limited to 64 KiB. CSV imports are capped at 2 MiB and 5,000 rows. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 8–1024 characters and include at least one letter and one number.
+- Form submissions are limited to 64 KiB. Contact forms allow one optional image up to 5 MiB within a bounded multipart request; JavaScript uploads split the file into requests below 768 KiB, while direct non-JavaScript uploads remain subject to the hosting platform's request-body limit (about 4 MB on Vercel Hobby). CSV imports are capped at 2 MiB and 5,000 rows. Server-side validation caps names, email addresses, passwords, transaction/category/goal names, and financial amounts; passwords must be 8–1024 characters and include at least one letter and one number.
 - Responses set `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS in production, and a SvelteKit nonce-based Content Security Policy.
 - Authenticated responses are sent with `Cache-Control: private, no-store` so financial data is not retained by shared caches or browser history.
 - Per-user quotas cap transactions (10,000), savings goals (200), budgets (200), and recurring schedules (200). CSV export is capped at 50,000 rows.
 - Receipt images are limited to 1 MiB each and 50 MiB per account, validated by their file signature rather than the uploaded MIME type, stored in PostgreSQL, and served only through an authenticated owner-scoped route with `Cache-Control: private, no-store`.
+- Contact attachment, staged upload, and chunk tables are added by `drizzle/0011_contact_message_attachments.sql`; the migration also replaces the atomic contact-submission database function so message storage, attachment storage, staged-upload consumption, and message rate-limit updates commit or roll back together.
 - Security-hardening migration `drizzle/0003_security_hardening.sql` stores money as `numeric(12,2)`, adds check constraints and report indexes, and lower-cases emails with a unique index. Migration `drizzle/0004_case_insensitive_uniqueness.sql` enforces case-insensitive name and email uniqueness (and restores the lower-case email index if it was dropped).
 - A gitleaks pre-commit hook (`.pre-commit-config.yaml`) and CI workflow (`.github/workflows/security.yml`) scan for committed secrets. Enable **Secret scanning** and **Push protection** in the GitHub repository settings as well.
 - The same CI workflow runs a full `npm audit` on every push and weekly; dependency advisories are patched or pinned before release. Security reports are handled according to [`SECURITY.md`](./SECURITY.md).

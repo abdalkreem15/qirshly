@@ -1,6 +1,11 @@
 import { sql } from 'drizzle-orm';
 import type { ContactCategory, ContactNotificationStatus } from '#lib/contact.js';
 import {
+	CONTACT_ATTACHMENT_CHUNK_BYTES,
+	MAX_CONTACT_ATTACHMENT_BYTES,
+	MAX_CONTACT_ATTACHMENT_CHUNKS
+} from '#lib/contact-attachment.js';
+import {
 	pgTable,
 	uuid,
 	text,
@@ -236,6 +241,85 @@ export const contactMessages = pgTable(
 	]
 );
 
+export const contactMessageAttachments = pgTable(
+	'contact_message_attachments',
+	{
+		contactMessageId: uuid('contact_message_id')
+			.primaryKey()
+			.references(() => contactMessages.id, { onDelete: 'cascade' }),
+		mimeType: text('mime_type').notNull(),
+		byteSize: integer('byte_size').notNull(),
+		// Base64 image bytes. Kept out of contact_messages so message and
+		// notification claim queries never fetch the payload.
+		data: text('data').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+	},
+	(table) => [
+		check(
+			'contact_message_attachments_byte_size_range',
+			sql`${table.byteSize} > 0 AND ${table.byteSize} <= ${MAX_CONTACT_ATTACHMENT_BYTES}`
+		),
+		check(
+			'contact_message_attachments_mime_type_valid',
+			sql`${table.mimeType} IN ('image/jpeg', 'image/png', 'image/webp', 'image/gif')`
+		),
+		check('contact_message_attachments_data_not_empty', sql`${table.data} <> ''`)
+	]
+);
+
+export const contactUploadSessions = pgTable(
+	'contact_upload_sessions',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		tokenHash: text('token_hash').notNull().unique(),
+		expectedSize: integer('expected_size').notNull(),
+		chunkCount: integer('chunk_count').notNull(),
+		// Optional MIME type declared by the browser. Used only to reject
+		// mismatched content at validation time; never used for storage.
+		declaredMime: text('declared_mime'),
+		sealed: boolean('sealed').default(false).notNull(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+	},
+	(table) => [
+		index('contact_upload_sessions_expires_at_idx').on(table.expiresAt),
+		check(
+			'contact_upload_sessions_expected_size_range',
+			sql`${table.expectedSize} > 0 AND ${table.expectedSize} <= ${MAX_CONTACT_ATTACHMENT_BYTES}`
+		),
+		check(
+			'contact_upload_sessions_chunk_count_range',
+			sql`${table.chunkCount} > 0 AND ${table.chunkCount} <= ${MAX_CONTACT_ATTACHMENT_CHUNKS}`
+		),
+		check(
+			'contact_upload_sessions_declared_mime_valid',
+			sql`${table.declaredMime} IS NULL OR ${table.declaredMime} IN ('image/jpeg', 'image/png', 'image/webp', 'image/gif')`
+		)
+	]
+);
+
+export const contactUploadChunks = pgTable(
+	'contact_upload_chunks',
+	{
+		sessionId: uuid('session_id')
+			.notNull()
+			.references(() => contactUploadSessions.id, { onDelete: 'cascade' }),
+		chunkIndex: integer('chunk_index').notNull(),
+		byteLength: integer('byte_length').notNull(),
+		data: text('data').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.sessionId, table.chunkIndex] }),
+		check('contact_upload_chunks_index_nonnegative', sql`${table.chunkIndex} >= 0`),
+		check(
+			'contact_upload_chunks_byte_length_positive',
+			sql`${table.byteLength} > 0 AND ${table.byteLength} <= ${CONTACT_ATTACHMENT_CHUNK_BYTES}`
+		),
+		check('contact_upload_chunks_data_not_empty', sql`${table.data} <> ''`)
+	]
+);
+
 export const authRateLimits = pgTable(
 	'auth_rate_limits',
 	{
@@ -270,3 +354,6 @@ export type SavingsGoal = typeof savingsGoals.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
 export type RecurringTransaction = typeof recurringTransactions.$inferSelect;
 export type ContactMessage = typeof contactMessages.$inferSelect;
+export type ContactMessageAttachment = typeof contactMessageAttachments.$inferSelect;
+export type ContactUploadSession = typeof contactUploadSessions.$inferSelect;
+export type ContactUploadChunk = typeof contactUploadChunks.$inferSelect;

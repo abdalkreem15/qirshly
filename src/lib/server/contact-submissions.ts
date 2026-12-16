@@ -5,6 +5,7 @@ import {
 	CONTACT_IP_RATE_LIMIT,
 	createContactRateLimitKeys
 } from '#lib/server/auth-rate-limit.js';
+import type { ValidatedContactAttachment } from '#lib/server/contact-attachment.js';
 import { db } from '#lib/server/db/index.js';
 
 export interface SubmitContactMessageInput {
@@ -14,11 +15,16 @@ export interface SubmitContactMessageInput {
 	userId: string | null;
 	clientAddress: string;
 	notificationPending: boolean;
+	attachment: ValidatedContactAttachment | null;
+	/** SHA-256 hash of a staged upload token; null for direct/no attachments. */
+	uploadTokenHash: string | null;
 }
 
 export type SubmitContactMessageResult =
 	| { outcome: 'accepted'; messageId: string }
-	| { outcome: 'rate_limited'; retryAfterSeconds: number };
+	| { outcome: 'rate_limited'; retryAfterSeconds: number }
+	| { outcome: 'upload_expired' }
+	| { outcome: 'upload_invalid' };
 
 interface SubmitContactMessageRow {
 	outcome: string;
@@ -27,15 +33,16 @@ interface SubmitContactMessageRow {
 }
 
 /**
- * Atomically enforces both rate limits and stores the message. The database
- * function is the only write path, so the user ID always comes from the
- * server-side session and a rate-limited or failed insert cannot be observed
- * as a successful attempt.
+ * Atomically validates any staged upload, enforces both rate limits, and
+ * stores the message and attachment in one database statement. A failed or
+ * invalid insert rolls back the rate-limit updates with the rest of the work.
  */
 export const submitContactMessage = async (
 	input: SubmitContactMessageInput
 ): Promise<SubmitContactMessageResult> => {
 	const { ipKey, accountKey } = createContactRateLimitKeys(input.clientAddress, input.userId);
+	const stagedUpload = input.uploadTokenHash !== null;
+	const attachment = input.attachment;
 
 	const result = await db.execute(sql`
 		SELECT outcome, message_id, retry_after_seconds
@@ -50,7 +57,11 @@ export const submitContactMessage = async (
 			${CONTACT_IP_RATE_LIMIT.windowSeconds},
 			${CONTACT_ACCOUNT_RATE_LIMIT.limit},
 			${CONTACT_ACCOUNT_RATE_LIMIT.windowSeconds},
-			${input.notificationPending}
+			${input.notificationPending},
+			${attachment?.mimeType ?? null},
+			${attachment?.byteSize ?? null},
+			${stagedUpload ? null : (attachment?.data ?? null)},
+			${input.uploadTokenHash}
 		)
 	`);
 
@@ -63,6 +74,9 @@ export const submitContactMessage = async (
 			retryAfterSeconds: Math.max(1, Number(row.retry_after_seconds) || 1)
 		};
 	}
+
+	if (row.outcome === 'upload_expired') return { outcome: 'upload_expired' };
+	if (row.outcome === 'upload_invalid') return { outcome: 'upload_invalid' };
 
 	if (row.outcome === 'accepted' && row.message_id) {
 		return { outcome: 'accepted', messageId: row.message_id };

@@ -414,8 +414,11 @@ const arabicTranslations: Record<string, string> = {
 	'Send message': 'إرسال الرسالة',
 	'Sending…': 'جارٍ الإرسال…',
 	'Message received': 'تم استلام الرسالة',
+	'Message and image received': 'تم استلام الرسالة والصورة',
 	'Thank you for getting in touch. Your message has been saved and the developer will see it.':
 		'شكرًا لتواصلك. تم حفظ رسالتك وسيطّلع عليها المطوّر.',
+	'Thank you for getting in touch. Your message and image were saved and the developer will see them.':
+		'شكرًا لتواصلك. تم حفظ رسالتك وصورتك وسيطّلع عليهما المطوّر.',
 	'You can try again {{when}}.': 'يمكنك المحاولة مرة أخرى {{when}}.',
 	'Choose a valid subject.': 'اختر موضوعًا صالحًا.',
 	'Enter a message.': 'أدخل رسالة.',
@@ -428,6 +431,33 @@ const arabicTranslations: Record<string, string> = {
 		'تعذرت قراءة النموذج. يرجى المحاولة مرة أخرى.',
 	'Your message is too large to submit. Please shorten it and try again.':
 		'رسالتك كبيرة جدًا للإرسال. يرجى تقصيرها والمحاولة مرة أخرى.',
+	'Your message or image is too large to submit. Choose a smaller image and try again.':
+		'رسالتك أو صورتك كبيرة جدًا للإرسال. اختر صورة أصغر وحاول مرة أخرى.',
+	'Attach a screenshot of the problem (optional)': 'أرفق لقطة شاشة للمشكلة (اختياري)',
+	'Attach an example or reference image (optional)': 'أرفق صورة مثال أو مرجع (اختياري)',
+	'Attach an image (optional)': 'أرفق صورة (اختياري)',
+	'Accepted formats: JPEG, PNG, WebP, or GIF. Maximum size: 5 MB.':
+		'الصيغ المقبولة: JPEG أو PNG أو WebP أو GIF. الحد الأقصى للحجم: 5 ميجابايت.',
+	'Choose image': 'اختر صورة',
+	'Replace image': 'استبدل الصورة',
+	'Remove image': 'إزالة الصورة',
+	'Selected image': 'الصورة المحددة',
+	'Selected image preview': 'معاينة الصورة المحددة',
+	'Uploading image… {{current}} of {{total}}': 'جارٍ رفع الصورة… {{current}} من {{total}}',
+	'Image ready to attach.': 'الصورة جاهزة للإرفاق.',
+	'Try uploading again': 'حاول رفع الصورة مرة أخرى',
+	'{{size}} B': '{{size}} بايت',
+	'{{size}} KB': '{{size}} كيلوبايت',
+	'{{size}} MB': '{{size}} ميجابايت',
+	'Choose a JPEG, PNG, WebP, or GIF image.': 'اختر صورة بصيغة JPEG أو PNG أو WebP أو GIF.',
+	'The image is too large. Choose an image of 5 MB or smaller.':
+		'الصورة كبيرة جدًا. اختر صورة بحجم 5 ميجابايت أو أقل.',
+	'The image file is empty. Choose another image.': 'ملف الصورة فارغ. اختر صورة أخرى.',
+	'Attach only one image.': 'أرفق صورة واحدة فقط.',
+	'The image upload expired. Choose the image again.':
+		'انتهت صلاحية رفع الصورة. اختر الصورة مرة أخرى.',
+	'Could not upload the image. Check your connection and try again.':
+		'تعذر رفع الصورة. تحقق من اتصالك وحاول مرة أخرى.',
 	'You have reached the message limit. Please try again later.':
 		'لقد وصلت إلى الحد الأقصى للرسائل. يرجى المحاولة لاحقًا.',
 	'Messages cannot be sent right now. Please try again later.':
@@ -449,8 +479,8 @@ const arabicTranslations: Record<string, string> = {
 	'Retry notifications now': 'إعادة محاولة الإشعارات الآن',
 	'No eligible pending or failed notifications were found to retry.':
 		'لم يتم العثور على إشعارات معلقة أو فاشلة مؤهلة لإعادة المحاولة.',
-	'Contact notifications: {{claimed}} claimed, {{sent}} sent, {{failed}} failed, {{errors}} errors.':
-		'إشعارات التواصل: {{claimed}} قيد المعالجة، {{sent}} أُرسلت، {{failed}} فشلت، {{errors}} أخطاء.',
+	'Contact notifications: {{claimed}} claimed, {{sent}} accepted by email provider, {{failed}} failed, {{errors}} errors.':
+		'إشعارات التواصل: {{claimed}} قيد المعالجة، {{sent}} قبلها مزوّد البريد، {{failed}} فشلت، {{errors}} أخطاء.',
 	'This is my email address': 'هذا هو بريدي الإلكتروني',
 	'Confirm that this is your email address, or leave the field empty.':
 		'أكّد أن هذا بريدك الإلكتروني، أو اترك الحقل فارغًا.'

@@ -86,6 +86,39 @@ describe('buildContactEmailRequest', () => {
 		expect(request.body).not.toHaveProperty('reply_to');
 		expect(String(request.body.text)).toContain('Reply email: Not provided');
 	});
+
+	it('includes a server-named base64 attachment when present', () => {
+		const attachment = {
+			mimeType: 'image/png' as const,
+			byteSize: 6,
+			data: Buffer.from('abcdef').toString('base64')
+		};
+		const request = buildContactEmailRequest(config, { ...message, attachment });
+
+		expect(request.body.attachments).toEqual([
+			{
+				filename: `contact-${message.id}.png`,
+				content: attachment.data,
+				content_type: 'image/png'
+			}
+		]);
+		expect(String(request.body.text)).toContain(`Attachment: contact-${message.id}.png`);
+		expect(JSON.stringify(request.body)).not.toContain('person.png');
+	});
+
+	it('uses the detected attachment type for the generated extension', () => {
+		const request = buildContactEmailRequest(config, {
+			...message,
+			attachment: { mimeType: 'image/webp', byteSize: 4, data: 'YWJjZA==' }
+		});
+		expect(request.body.attachments).toEqual([
+			{
+				filename: `contact-${message.id}.webp`,
+				content: 'YWJjZA==',
+				content_type: 'image/webp'
+			}
+		]);
+	});
 });
 
 describe('sendContactEmail', () => {
@@ -119,6 +152,21 @@ describe('sendContactEmail', () => {
 
 		const result = await sendContactEmail(config, message, mocked);
 		expect(result).toEqual({ ok: false, errorCode: 'http_503' });
+	});
+
+	it('requires a successful response containing a provider message ID', async () => {
+		for (const response of [
+			new Response(JSON.stringify({}), { status: 200 }),
+			new Response(JSON.stringify({ id: '   ' }), { status: 200 }),
+			new Response('not-json', { status: 200 }),
+			new Response(null, { status: 200 })
+		]) {
+			const mocked = vi.fn<typeof fetch>(() => Promise.resolve(response.clone()));
+			await expect(sendContactEmail(config, message, mocked)).resolves.toEqual({
+				ok: false,
+				errorCode: 'invalid_response'
+			});
+		}
 	});
 
 	it('distinguishes timeouts from other network failures', async () => {

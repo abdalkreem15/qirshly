@@ -37,15 +37,31 @@ const contactPageStrings = [
 	'Send message',
 	'Sending…',
 	'Message received',
+	'Message and image received',
 	'Thank you for getting in touch. Your message has been saved and the developer will see it.',
+	'Thank you for getting in touch. Your message and image were saved and the developer will see them.',
 	'You can try again {{when}}.',
 	'Optional',
+	'Attach a screenshot of the problem (optional)',
+	'Attach an example or reference image (optional)',
+	'Attach an image (optional)',
+	'Accepted formats: JPEG, PNG, WebP, or GIF. Maximum size: 5 MB.',
+	'Replace image',
+	'Remove image',
+	'Selected image',
+	'Selected image preview',
+	'Uploading image… {{current}} of {{total}}',
+	'Image ready to attach.',
+	'Try uploading again',
+	'{{size}} B',
+	'{{size}} KB',
+	'{{size}} MB',
 	'Notification delivery',
 	'Pending and failed contact email notifications are retried automatically. You can retry them now if you need an immediate attempt.',
 	'Retrying…',
 	'Retry notifications now',
 	'No eligible pending or failed notifications were found to retry.',
-	'Contact notifications: {{claimed}} claimed, {{sent}} sent, {{failed}} failed, {{errors}} errors.',
+	'Contact notifications: {{claimed}} claimed, {{sent}} accepted by email provider, {{failed}} failed, {{errors}} errors.',
 	'This is my email address'
 ];
 
@@ -69,5 +85,11 @@ describe('contact localization', () => {
 		expect(translate('ar', '{{count}} / {{max}} characters', { count: '١٢', max: '٢٠٠٠' })).toBe(
 			'١٢ / ٢٠٠٠ حرفًا'
 		);
+		expect(
+			translate('ar', 'Uploading image… {{current}} of {{total}}', {
+				current: '٢',
+				total: '٧'
+			})
+		).toBe('جارٍ رفع الصورة… ٢ من ٧');
 	});
 });

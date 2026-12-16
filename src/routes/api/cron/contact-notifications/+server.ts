@@ -1,6 +1,7 @@
 import { dev } from '$app/env';
 import { CRON_SECRET } from '$app/env/private';
 import { retryContactNotifications } from '#lib/server/contact-notification.js';
+import { cleanupExpiredContactUploads } from '#lib/server/contact-upload.js';
 import { isCronRequestAuthorized } from '#lib/server/cron-auth.js';
 import { isValidUuid } from '#lib/server/input-validation.js';
 import { error, json, type RequestHandler } from '@sveltejs/kit';
@@ -36,8 +37,14 @@ export const GET: RequestHandler = async ({ request, url }) => {
 	}
 
 	try {
+		const cleanedUploads = await cleanupExpiredContactUploads().catch((caught) => {
+			console.error('Expired contact upload cleanup failed.', {
+				errorName: caught instanceof Error ? caught.name : 'unknown'
+			});
+			return 0;
+		});
 		const result = await retryContactNotifications(limit, messageId);
-		return json(result);
+		return json({ ...result, cleanedUploads });
 	} catch (caught) {
 		console.error('Contact notification retry batch failed.', {
 			errorName: caught instanceof Error ? caught.name : 'unknown'
