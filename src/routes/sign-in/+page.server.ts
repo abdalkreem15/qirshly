@@ -10,7 +10,7 @@ import {
 	clearSignInAccountFailures
 } from '#lib/server/auth-rate-limit.js';
 import {
-	MAX_NAME_LENGTH,
+	MAX_EMAIL_LENGTH,
 	MAX_PASSWORD_LENGTH,
 	readFormData
 } from '#lib/server/input-validation.js';
@@ -38,12 +38,12 @@ export const actions = {
 
 		if (
 			!name ||
-			name.length > MAX_NAME_LENGTH ||
+			name.length > MAX_EMAIL_LENGTH ||
 			!password ||
 			password.length > MAX_PASSWORD_LENGTH
 		) {
 			return fail(400, {
-				error: 'Please provide valid name and password values.',
+				error: 'Please provide a valid name or email and password.',
 				name
 			});
 		}
@@ -68,19 +68,29 @@ export const actions = {
 			});
 		}
 
-		const [user] = await db
+		const candidates = await db
 			.select({
 				id: users.id,
 				passwordHash: users.passwordHash
 			})
 			.from(users)
-			.where(sql`lower(${users.name}) = ${accountName}`);
+			.where(sql`lower(${users.name}) = ${accountName} OR lower(${users.email}) = ${accountName}`)
+			.limit(2);
 
-		const passwordValid = verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+		if (candidates.length === 0) {
+			verifyPassword(password, DUMMY_PASSWORD_HASH);
+		}
 
-		if (!user || !passwordValid) {
+		// A name can match another user's email, so only accept an unambiguous
+		// match instead of choosing an account arbitrarily.
+		const validUsers = candidates.filter((candidate) =>
+			verifyPassword(password, candidate.passwordHash)
+		);
+		const [user] = validUsers;
+
+		if (!user || validUsers.length !== 1) {
 			return fail(401, {
-				error: 'Invalid name or password.',
+				error: 'Invalid name, email, or password.',
 				name
 			});
 		}

@@ -77,7 +77,7 @@
 			<form method="POST" action="?/signin" use:enhance class="space-y-5">
 				<div>
 					<label for="signin-name" class="mb-2 block text-sm font-medium text-slate-300">
-						{t('Name')}
+						{t('Name or email')}
 					</label>
 					<input
 						id="signin-name"
@@ -89,7 +89,7 @@
 						autocapitalize="none"
 						autocorrect="off"
 						spellcheck="false"
-						placeholder={t('Your name')}
+						placeholder={t('Your name or email')}
 						class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
 					/>
 				</div>

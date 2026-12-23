@@ -255,6 +255,8 @@ const arabicTranslations: Record<string, string> = {
 	'Welcome back': 'مرحبًا بعودتك',
 	'Sign in to qirshly': 'سجّل الدخول إلى قرشلي',
 	'Your name': 'اسمك',
+	'Name or email': 'الاسم أو البريد الإلكتروني',
+	'Your name or email': 'اسمك أو بريدك الإلكتروني',
 	Password: 'كلمة المرور',
 	'Sign in': 'تسجيل الدخول',
 	"Don't have an account?": 'ليس لديك حساب؟',
@@ -313,7 +315,8 @@ const arabicTranslations: Record<string, string> = {
 	'Please sign in to add transactions.': 'يرجى تسجيل الدخول لإضافة المعاملات.',
 	'Please provide valid transaction details.': 'يرجى إدخال بيانات معاملة صحيحة.',
 	'Request body is too large.': 'حجم البيانات المرسلة كبير جدًا.',
-	'Please provide valid name and password values.': 'يرجى إدخال اسم وكلمة مرور صحيحين.',
+	'Please provide a valid name or email and password.':
+		'يرجى إدخال اسم أو بريد إلكتروني وكلمة مرور صحيحة.',
 	'Contribution exceeds the remaining target or the goal was not found.':
 		'مبلغ الإضافة يتجاوز المتبقي من الهدف أو أن الهدف غير موجود.',
 	'Please sign in to delete transactions.': 'يرجى تسجيل الدخول لحذف المعاملات.',
@@ -346,7 +349,7 @@ const arabicTranslations: Record<string, string> = {
 	'Invalid budget ID.': 'معرّف الميزانية غير صالح.',
 	'Too many authentication attempts. Please try again later.':
 		'عدد محاولات المصادقة كبير جدًا. يرجى المحاولة لاحقًا.',
-	'Invalid name or password.': 'الاسم أو كلمة المرور غير صحيحة.',
+	'Invalid name, email, or password.': 'الاسم أو البريد الإلكتروني أو كلمة المرور غير صحيحة.',
 	'Please provide a valid email address.': 'يرجى إدخال عنوان بريد إلكتروني صالح.',
 	'Base income must be a positive number.': 'يجب أن يكون الدخل الأساسي رقمًا موجبًا.',
 	'Base income must be a non-negative number.': 'يجب ألا يكون الدخل الأساسي رقمًا سالبًا.',
