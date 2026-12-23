@@ -1,4 +1,5 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
+import { normalizeContactMessageRetentionDays } from '#lib/contact-retention.js';
 
 export const variables = defineEnvVars({
 	DATABASE_URL: { description: 'The database connection string.' },
@@ -28,5 +29,10 @@ export const variables = defineEnvVars({
 		description:
 			'Optional comma-separated account emails allowed to retry notifications in the app. Defaults to CONTACT_EMAIL_TO recipients.',
 		schema: (value) => value ?? ''
+	},
+	CONTACT_MESSAGE_RETENTION_DAYS: {
+		description:
+			'Optional number of days to keep contact messages and their images (1-365). Defaults to 7.',
+		schema: (value) => normalizeContactMessageRetentionDays(value)
 	}
 });

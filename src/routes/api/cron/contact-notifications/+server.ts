@@ -1,6 +1,7 @@
 import { dev } from '$app/env';
-import { CRON_SECRET } from '$app/env/private';
+import { CONTACT_MESSAGE_RETENTION_DAYS, CRON_SECRET } from '$app/env/private';
 import { retryContactNotifications } from '#lib/server/contact-notification.js';
+import { cleanupExpiredContactMessages } from '#lib/server/contact-retention.js';
 import { cleanupExpiredContactUploads } from '#lib/server/contact-upload.js';
 import { isCronRequestAuthorized } from '#lib/server/cron-auth.js';
 import { isValidUuid } from '#lib/server/input-validation.js';
@@ -43,8 +44,16 @@ export const GET: RequestHandler = async ({ request, url }) => {
 			});
 			return 0;
 		});
+		const cleanedMessages = await cleanupExpiredContactMessages(
+			CONTACT_MESSAGE_RETENTION_DAYS
+		).catch((caught) => {
+			console.error('Expired contact message cleanup failed.', {
+				errorName: caught instanceof Error ? caught.name : 'unknown'
+			});
+			return 0;
+		});
 		const result = await retryContactNotifications(limit, messageId);
-		return json({ ...result, cleanedUploads });
+		return json({ ...result, cleanedUploads, cleanedMessages });
 	} catch (caught) {
 		console.error('Contact notification retry batch failed.', {
 			errorName: caught instanceof Error ? caught.name : 'unknown'
