@@ -637,6 +637,7 @@
 			<form
 				method="POST"
 				action="?/submit"
+				enctype="multipart/form-data"
 				class="relative mt-5 space-y-5"
 				aria-busy={submitting || attachmentUploading}
 				use:enhance={({ cancel }) => {
