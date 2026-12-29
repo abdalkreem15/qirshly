@@ -40,24 +40,32 @@ export const actions = {
 		const password = getFormString(data, 'password');
 		const baseIncomeValue = getFormString(data, 'baseIncome');
 		const baseIncome = Number(baseIncomeValue);
-		const monthlyIncomeDay = Number(data.get('monthlyIncomeDay'));
+		const monthlyIncomeDayValue = getFormString(data, 'monthlyIncomeDay');
+		const monthlyIncomeDay = Number(monthlyIncomeDayValue);
 		const currentBalanceValue = getFormString(data, 'currentBalance').trim();
 		const currentBalance = currentBalanceValue === '' ? 0 : Number(currentBalanceValue);
 		const timezone = normalizeTimeZone(getFormString(data, 'timezone'));
 
+		// Never send the password back, but keep the other fields so a failed
+		// submission does not wipe the form on mobile or with JavaScript disabled.
+		const draft = {
+			name,
+			email,
+			baseIncome: baseIncomeValue,
+			monthlyIncomeDay: monthlyIncomeDayValue,
+			currentBalance: currentBalanceValue
+		};
+		const failWithDraft = (status: number, error: string) => fail(status, { error, ...draft });
+
 		if (name.length < 2 || name.length > MAX_NAME_LENGTH) {
-			return fail(400, {
-				error: `Name must be between 2 and ${MAX_NAME_LENGTH} characters.`,
-				name,
-				email
-			});
+			return failWithDraft(400, `Name must be between 2 and ${MAX_NAME_LENGTH} characters.`);
 		}
 		if (!isValidEmail(email)) {
-			return fail(400, { error: 'Please provide a valid email address.', name, email });
+			return failWithDraft(400, 'Please provide a valid email address.');
 		}
 		const passwordError = getPasswordPolicyError(password);
 		if (passwordError) {
-			return fail(400, { error: passwordError, name, email });
+			return failWithDraft(400, passwordError);
 		}
 		if (
 			!baseIncomeValue.trim() ||
@@ -65,20 +73,10 @@ export const actions = {
 			baseIncome < 0 ||
 			baseIncome > MAX_FINANCIAL_AMOUNT
 		) {
-			return fail(400, {
-				error: 'Base income must be a non-negative number.',
-				name,
-				email,
-				baseIncome
-			});
+			return failWithDraft(400, 'Base income must be a non-negative number.');
 		}
 		if (!Number.isInteger(monthlyIncomeDay) || monthlyIncomeDay < 1 || monthlyIncomeDay > 31) {
-			return fail(400, {
-				error: 'Monthly income day must be between 1 and 31.',
-				name,
-				email,
-				baseIncome
-			});
+			return failWithDraft(400, 'Monthly income day must be between 1 and 31.');
 		}
 		if (
 			currentBalanceValue !== '' &&
@@ -86,22 +84,13 @@ export const actions = {
 				currentBalance < 0 ||
 				currentBalance > MAX_FINANCIAL_AMOUNT)
 		) {
-			return fail(400, {
-				error: 'Current balance must be a non-negative number.',
-				name,
-				email,
-				baseIncome
-			});
+			return failWithDraft(400, 'Current balance must be a non-negative number.');
 		}
 
 		const rateLimit = await checkAuthRateLimit('sign-up', event.getClientAddress());
 		if (!rateLimit.allowed) {
 			event.setHeaders({ 'Retry-After': String(rateLimit.retryAfterSeconds) });
-			return fail(429, {
-				error: 'Too many authentication attempts. Please try again later.',
-				name,
-				email
-			});
+			return failWithDraft(429, 'Too many authentication attempts. Please try again later.');
 		}
 
 		const [existingByName, existingByEmail] = await Promise.all([
@@ -116,7 +105,7 @@ export const actions = {
 		]);
 		if (existingByName.length > 0 || existingByEmail.length > 0) {
 			// Generic message so it does not reveal which field is already registered.
-			return fail(400, { error: 'That name or email is already in use.', name, email });
+			return failWithDraft(400, 'That name or email is already in use.');
 		}
 
 		const createdUserId = await (async (): Promise<string | null> => {
@@ -140,7 +129,7 @@ export const actions = {
 		})();
 
 		if (!createdUserId) {
-			return fail(400, { error: 'That name or email is already in use.', name, email });
+			return failWithDraft(400, 'That name or email is already in use.');
 		}
 
 		const today = getDateStringInTimeZone(timezone);

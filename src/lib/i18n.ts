@@ -263,6 +263,10 @@ const arabicTranslations: Record<string, string> = {
 	'Sign up': 'إنشاء حساب',
 	'Start your qirshly workspace': 'ابدأ مساحتك المالية في قرشلي',
 	'Create your account': 'أنشئ حسابك',
+	'Account details': 'بيانات الحساب',
+	'Income and balance': 'الدخل والرصيد',
+	'At least 8 characters, including a letter and a number.':
+		'8 أحرف على الأقل، تتضمن حرفًا واحدًا ورقمًا واحدًا على الأقل.',
 	'you@example.com': 'you@example.com',
 	'Create account': 'إنشاء الحساب',
 	'Already have an account?': 'لديك حساب بالفعل؟',
@@ -375,6 +379,7 @@ const arabicTranslations: Record<string, string> = {
 		'تُستخدم منطقتك الزمنية المحلية لتحديد التواريخ اليومية والدخل الأساسي والتقارير.',
 	'Expenses by category chart': 'رسم بياني للمصروفات حسب الفئة',
 	'Income vs. expenses chart': 'رسم بياني للدخل مقابل المصروفات',
+	'Loading…': 'جارٍ التحميل…',
 	'Loading chart…': 'جارٍ تحميل الرسم البياني…',
 	Previous: 'السابق',
 	Next: 'التالي',

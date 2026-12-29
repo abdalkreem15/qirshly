@@ -45,6 +45,37 @@ body {
 	}
 }
 
+.nav-progress {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: -40%;
+	width: 40%;
+	border-radius: 9999px;
+	background: linear-gradient(90deg, rgba(129, 140, 248, 0), #818cf8 55%, #a5b4fc);
+	box-shadow: 0 0 12px rgba(129, 140, 248, 0.65);
+	animation: nav-progress 1.05s ease-in-out infinite;
+}
+
+[dir='rtl'] .nav-progress {
+	background: linear-gradient(270deg, rgba(129, 140, 248, 0), #818cf8 55%, #a5b4fc);
+}
+
+@keyframes nav-progress {
+	0% {
+		inset-inline-start: -40%;
+	}
+	100% {
+		inset-inline-start: 105%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nav-progress {
+		inset-inline-start: 30%;
+		animation: none;
+	}
+}
+
 .brand-mark {
 	background: linear-gradient(145deg, #818cf8 0%, #6366f1 48%, #4f46e5 100%);
 	box-shadow:

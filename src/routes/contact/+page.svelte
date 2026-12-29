@@ -467,7 +467,7 @@
 	<title>{t('Contact Developer')} · qirshly</title>
 </svelte:head>
 
-<div class="mx-auto max-w-5xl space-y-6">
+<div class="mx-auto w-full max-w-5xl space-y-6">
 	<header class="max-w-3xl">
 		<p
 			class="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase"

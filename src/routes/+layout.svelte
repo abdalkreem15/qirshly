@@ -4,9 +4,12 @@
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { navigating, page } from '$app/state';
 	import { onMount, setContext, untrack } from 'svelte';
 	import MobileNav from '#lib/components/MobileNav.svelte';
 	import NavIcon from '#lib/components/NavIcon.svelte';
+	import NavigationProgress from '#lib/components/NavigationProgress.svelte';
+	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import SidebarNav from '#lib/components/SidebarNav.svelte';
 	import {
 		formatCurrency as formatMoney,
@@ -16,16 +19,31 @@
 		type Locale,
 		translate
 	} from '#lib/i18n.js';
+	import { SKELETON_DELAY_MS, SKELETON_MIN_DISPLAY_MS } from '#lib/loading.js';
 	import { SIDEBAR_COOKIE_NAME } from '#lib/navigation.js';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
 	let user = $derived(data.user);
 	let pathname = $derived(data.pathname);
+	let isSignInPage = $derived(pathname === '/sign-in');
+	let isSignUpPage = $derived(pathname === '/sign-up');
 	let locale = $state<Locale>(untrack(() => data.locale));
 	let sidebarCollapsed = $state<boolean>(untrack(() => data.sidebarCollapsed));
 	let mobileMenuOpen = $state(false);
 	let headerHeight = $state(68);
+
+	let targetPathname = $derived(navigating.to?.url.pathname ?? page.url.pathname);
+	let navigationPending = $derived(
+		navigating.type !== null &&
+			navigating.type !== 'leave' &&
+			navigating.to !== null &&
+			(navigating.from === null ||
+				navigating.from.url.pathname !== navigating.to.url.pathname ||
+				navigating.from.url.search !== navigating.to.url.search)
+	);
+	let showSkeleton = $state(false);
+	let skeletonShownAt = 0;
 
 	const t = (text: string, params?: Record<string, string | number>) =>
 		translate(locale, text, params);
@@ -67,6 +85,38 @@
 	});
 
 	$effect(() => {
+		let delayTimer: ReturnType<typeof setTimeout> | undefined;
+		let minimumTimer: ReturnType<typeof setTimeout> | undefined;
+
+		if (navigationPending) {
+			mobileMenuOpen = false;
+
+			if (!showSkeleton) {
+				delayTimer = setTimeout(() => {
+					skeletonShownAt = Date.now();
+					showSkeleton = true;
+				}, SKELETON_DELAY_MS);
+			}
+		} else if (showSkeleton) {
+			const elapsed = Date.now() - skeletonShownAt;
+			const remaining = Math.max(0, SKELETON_MIN_DISPLAY_MS - elapsed);
+
+			if (remaining === 0) {
+				showSkeleton = false;
+			} else {
+				minimumTimer = setTimeout(() => {
+					showSkeleton = false;
+				}, remaining);
+			}
+		}
+
+		return () => {
+			clearTimeout(delayTimer);
+			clearTimeout(minimumTimer);
+		};
+	});
+
+	$effect(() => {
 		document.documentElement.lang = locale === 'ar' ? 'ar' : 'en';
 		document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
 	});
@@ -79,10 +129,23 @@
 	let collapseIconFlipped = $derived((locale === 'ar') !== sidebarCollapsed);
 </script>
 
+{#snippet pageContent()}
+	{#if showSkeleton}
+		<PageSkeleton pathname={targetPathname} />
+	{:else}
+		{@render children()}
+	{/if}
+{/snippet}
+
 <svelte:head>
 	<title>qirshly</title>
 	<link rel="icon" href={favicon} />
 </svelte:head>
+
+<span class="sr-only" role="status" aria-live="polite">
+	{showSkeleton ? t('Loading…') : ''}
+</span>
+<NavigationProgress active={navigationPending} />
 
 {#if user}
 	<div
@@ -238,70 +301,87 @@
 
 		<main
 			class="min-w-0 overflow-x-clip px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:min-h-dvh lg:px-8 lg:pt-8 lg:pb-8"
+			aria-busy={showSkeleton}
 		>
-			<div class="mx-auto max-w-6xl">
-				{@render children()}
+			<div class="mx-auto w-full max-w-6xl">
+				{@render pageContent()}
 			</div>
 		</main>
 	</div>
 {:else}
 	<div
 		dir={locale === 'ar' ? 'rtl' : 'ltr'}
-		class="min-h-dvh bg-slate-950 bg-[radial-gradient(circle_at_top,rgba(79,70,229,0.16),transparent_38rem)] text-slate-100"
+		class="flex min-h-dvh flex-col bg-slate-950 bg-[radial-gradient(circle_at_top,rgba(79,70,229,0.16),transparent_38rem)] text-slate-100"
 	>
 		<header
-			class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 sm:flex-nowrap sm:px-6 sm:pt-[calc(1.25rem+env(safe-area-inset-top))] sm:pb-5"
+			class="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-2 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 sm:gap-3 sm:px-6 sm:pt-[calc(1.25rem+env(safe-area-inset-top))] sm:pb-5"
 		>
 			<a
 				href={resolve('/')}
-				class="flex min-w-0 shrink-0 items-center gap-3"
+				class="flex min-w-0 shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 sm:gap-3"
 				aria-label={t('qirshly home')}
 			>
 				<span
-					class="brand-mark flex h-10 w-10 items-center justify-center rounded-[13px] text-base font-black text-white"
+					class="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black text-white sm:h-10 sm:w-10 sm:rounded-[13px] sm:text-base"
 				>
 					Q
 				</span>
-				<span class="text-lg font-bold text-white">qirshly</span>
+				<span class="text-base font-bold text-white sm:text-lg">qirshly</span>
 			</a>
 			<nav
-				class="flex flex-wrap items-center justify-end gap-2 text-sm"
+				class="flex items-center justify-end gap-1 text-sm sm:gap-2"
 				aria-label={t('Account navigation')}
 			>
 				<a
 					href={resolve('/contact')}
-					class="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-2.5"
+					class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 sm:h-auto sm:w-auto sm:gap-1.5 sm:px-2.5 sm:py-2"
+					aria-label={t('Contact')}
 					aria-current={pathname === '/contact' ? 'page' : undefined}
 				>
 					<span class="grid h-5 w-5 place-items-center text-indigo-300">
 						<NavIcon name="contact" />
 					</span>
-					<span>{t('Contact')}</span>
+					<span class="hidden sm:inline">{t('Contact')}</span>
 				</a>
 				<button
 					type="button"
-					class="cursor-pointer rounded-lg border border-slate-700 px-2.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3"
+					class="inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-700 px-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 sm:h-auto sm:min-w-0 sm:px-3 sm:py-2"
 					aria-label={locale === 'en' ? 'العربية' : 'English'}
 					onclick={toggleLocale}
 				>
-					{locale === 'en' ? 'العربية' : 'English'}
+					<span class="sm:hidden">{locale === 'en' ? 'AR' : 'EN'}</span>
+					<span class="hidden sm:inline">{locale === 'en' ? 'العربية' : 'English'}</span>
 				</button>
-				<a
-					href={resolve('/sign-in')}
-					class="hidden text-slate-400 transition hover:text-white sm:inline"
-				>
-					{t('Sign in')}
-				</a>
-				<a
-					href={resolve('/sign-up')}
-					class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium whitespace-nowrap text-white transition hover:bg-indigo-500 sm:text-sm"
-				>
-					{t('Sign up')}
-				</a>
+				{#if !isSignInPage && !isSignUpPage}
+					<a
+						href={resolve('/sign-in')}
+						class="hidden rounded-md text-slate-400 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 sm:inline"
+					>
+						{t('Sign in')}
+					</a>
+				{/if}
+				{#if isSignUpPage}
+					<a
+						href={resolve('/sign-in')}
+						class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-2 text-xs font-medium whitespace-nowrap text-white transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 sm:h-auto sm:px-4 sm:py-2 sm:text-sm"
+					>
+						{t('Sign in')}
+					</a>
+				{:else}
+					<a
+						href={resolve('/sign-up')}
+						class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-2 text-xs font-medium whitespace-nowrap text-white transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 sm:h-auto sm:px-4 sm:py-2 sm:text-sm"
+					>
+						{t('Sign up')}
+					</a>
+				{/if}
 			</nav>
 		</header>
-		<main class="mx-auto max-w-6xl px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6">
-			{@render children()}
+		<main
+			class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6"
+			aria-busy={showSkeleton}
+		>
+			{@render pageContent()}
 		</main>
 	</div>
 {/if}
