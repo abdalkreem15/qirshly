@@ -6,6 +6,8 @@
 		type ForecastOccurrence
 	} from '#lib/recurring.js';
 	import { getLocalization } from '#lib/i18n.js';
+	import AppIcon from './AppIcon.svelte';
+	import Money from './Money.svelte';
 
 	interface Props {
 		forecast: CashFlowForecast;
@@ -14,7 +16,7 @@
 
 	let { forecast, horizon }: Props = $props();
 	const localization = getLocalization();
-	const { t, formatCurrency } = localization;
+	const { t } = localization;
 	// Keep locale reactive so date formatters update without a reload.
 	let locale = $derived(localization.locale);
 
@@ -47,37 +49,45 @@
 			timeZone: 'UTC'
 		})
 	);
+	let countFormatter = $derived(
+		new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { useGrouping: true })
+	);
 
 	const formatDate = (date: string) => dateFormatter.format(new Date(`${date}T00:00:00Z`));
 	const formatMonth = (key: string) => monthFormatter.format(new Date(`${key}-01T00:00:00Z`));
 </script>
 
-<section
-	id="forecast"
-	class="scroll-mt-24 space-y-5 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-6"
->
+<section id="forecast" class="panel scroll-mt-24 space-y-5">
 	<div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-		<div class="min-w-0">
-			<h2 class="text-lg font-semibold text-slate-100">{t('Cash flow forecast')}</h2>
-			<p class="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
-				{t('Projected upcoming recurring income and bills for the selected period.')}
-			</p>
-			<p class="mt-1 text-xs text-slate-500">
-				{formatDate(forecast.startDate)} – {formatDate(forecast.endDate)}
-			</p>
+		<div class="flex min-w-0 items-start gap-2.5">
+			<span
+				class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]"
+			>
+				<AppIcon name="calendar" class="h-4 w-4" />
+			</span>
+			<div class="min-w-0">
+				<h2 class="section-title text-xl">{t('Cash flow forecast')}</h2>
+				<p class="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
+					{t('Projected upcoming recurring income and bills for the selected period.')}
+				</p>
+				<p class="mt-1 text-xs text-[var(--muted)] tabular-nums">
+					{formatDate(forecast.startDate)} – {formatDate(forecast.endDate)}
+				</p>
+			</div>
 		</div>
 
 		<nav
 			aria-label={t('Forecast period')}
-			class="flex shrink-0 flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-950/60 p-1"
+			class="flex shrink-0 flex-wrap gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1"
 		>
 			{#each horizonOptions as option (option.days)}
 				<a
 					href={resolve(`/recurring?forecast=${option.days}`)}
 					aria-current={horizon === option.days ? 'page' : undefined}
-					class="rounded-lg px-3 py-2 text-xs font-medium transition {horizon === option.days
-						? 'bg-indigo-600 text-white'
-						: 'text-slate-400 hover:bg-slate-800 hover:text-white'}"
+					class="flex min-h-10 items-center rounded-lg px-3 text-xs font-medium transition-colors {horizon ===
+					option.days
+						? 'bg-[var(--ink)] text-[var(--canvas)]'
+						: 'text-[var(--ink-2)] hover:bg-[var(--inset)] hover:text-[var(--ink)]'}"
 				>
 					{t(option.label)}
 				</a>
@@ -85,56 +95,72 @@
 		</nav>
 	</div>
 
-	<dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-		<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-			<dt class="text-[11px] font-medium tracking-wide text-slate-400 uppercase">
+	<dl
+		class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--line)] sm:grid-cols-4"
+	>
+		<div class="bg-[var(--raised)] p-3.5">
+			<dt class="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
+				<span class="h-0.5 w-3 rounded-full bg-[var(--income)]" aria-hidden="true"></span>
 				{t('Expected income')}
 			</dt>
-			<dd class="mt-1.5 text-lg font-semibold break-words text-emerald-400 tabular-nums">
-				+{formatCurrency(forecast.summary.income)}
+			<dd class="mt-1.5 text-base font-semibold text-[var(--income)] sm:text-lg">
+				<Money amount={forecast.summary.income} sign="income" />
 			</dd>
 		</div>
 
-		<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-			<dt class="text-[11px] font-medium tracking-wide text-slate-400 uppercase">
+		<div class="bg-[var(--raised)] p-3.5">
+			<dt class="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
+				<span class="h-0.5 w-3 rounded-full bg-[var(--expense)]" aria-hidden="true"></span>
 				{t('Expected bills')}
 			</dt>
-			<dd class="mt-1.5 text-lg font-semibold break-words text-rose-400 tabular-nums">
-				-{formatCurrency(forecast.summary.expense)}
+			<dd class="mt-1.5 text-base font-semibold text-[var(--expense)] sm:text-lg">
+				<Money amount={forecast.summary.expense} sign="expense" />
 			</dd>
 		</div>
 
-		<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-			<dt class="text-[11px] font-medium tracking-wide text-slate-400 uppercase">
+		<div class="bg-[var(--raised)] p-3.5">
+			<dt class="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
+				<span
+					class="h-0.5 w-3 rounded-full {forecast.summary.net < 0
+						? 'bg-[var(--expense)]'
+						: 'bg-[var(--primary)]'}"
+					aria-hidden="true"
+				></span>
 				{t('Expected net')}
 			</dt>
 			<dd
-				class="mt-1.5 text-lg font-semibold break-words tabular-nums {forecast.summary.net >= 0
-					? 'text-indigo-300'
-					: 'text-rose-400'}"
+				class="mt-1.5 text-base font-semibold sm:text-lg {forecast.summary.net < 0
+					? 'text-[var(--expense)]'
+					: 'text-[var(--primary)]'}"
 			>
-				{forecast.summary.net < 0 ? '-' : ''}{formatCurrency(Math.abs(forecast.summary.net))}
+				<Money amount={forecast.summary.net} sign="signed" />
 			</dd>
 		</div>
 
-		<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-			<dt class="text-[11px] font-medium tracking-wide text-slate-400 uppercase">
+		<div class="bg-[var(--raised)] p-3.5">
+			<dt class="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
+				<AppIcon name="repeat" class="h-3.5 w-3.5" />
 				{t('Upcoming occurrences')}
 			</dt>
-			<dd class="mt-1.5 text-lg font-semibold text-slate-200 tabular-nums">
-				{forecast.summary.count}
+			<dd class="mt-1.5 text-base font-semibold text-[var(--ink)] tabular-nums sm:text-lg">
+				{countFormatter.format(forecast.summary.count)}
 			</dd>
 		</div>
 	</dl>
 
 	{#if forecast.occurrences.length === 0}
 		<div
-			class="rounded-xl border border-dashed border-slate-700/80 bg-slate-950/40 px-4 py-8 text-center"
+			class="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--line)] bg-[var(--inset)] px-4 py-8 text-center"
 		>
-			<p class="text-sm font-medium text-slate-300">
+			<span
+				class="mb-2.5 grid h-9 w-9 place-items-center rounded-full bg-[var(--surface)] text-[var(--muted)]"
+			>
+				<AppIcon name="calendar" class="h-4 w-4" />
+			</span>
+			<p class="text-sm font-medium text-[var(--ink-2)]">
 				{t('No recurring income or bills fall within this period.')}
 			</p>
-			<p class="mt-1 text-xs text-slate-500">
+			<p class="mt-1 text-xs leading-relaxed text-[var(--muted)]">
 				{t('Add an active recurring schedule or choose a longer period.')}
 			</p>
 		</div>
@@ -142,35 +168,47 @@
 		<div class="space-y-5">
 			{#each forecast.months as month (month.key)}
 				<div class="space-y-2">
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<h3 class="text-sm font-semibold text-slate-200">{formatMonth(month.key)}</h3>
-						<p class="text-xs text-slate-400 tabular-nums">
-							<span class="text-emerald-400">+{formatCurrency(month.income)}</span>
-							<span class="mx-1 text-slate-600">·</span>
-							<span class="text-rose-400">-{formatCurrency(month.expense)}</span>
+					<div
+						class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--line)] pb-2"
+					>
+						<h3 class="text-sm font-semibold text-[var(--ink)]">{formatMonth(month.key)}</h3>
+						<p class="flex flex-wrap items-center gap-x-2 text-xs">
+							<Money amount={month.income} sign="income" class="font-medium text-[var(--income)]" />
+							<span class="text-[var(--muted)]" aria-hidden="true">·</span>
+							<Money
+								amount={month.expense}
+								sign="expense"
+								class="font-medium text-[var(--expense)]"
+							/>
 						</p>
 					</div>
 
-					<div class="divide-y divide-slate-800 overflow-hidden rounded-xl border border-slate-800">
+					<ul
+						class="divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)]"
+					>
 						{#each month.occurrences as occurrence (`${occurrence.ruleId}-${occurrence.date}`)}
-							<div
-								class="flex flex-col gap-2 bg-slate-950/50 p-3 sm:flex-row sm:items-center sm:justify-between"
+							<li
+								class="flex flex-col gap-2 bg-[var(--raised)] p-3 sm:flex-row sm:items-center sm:justify-between"
 							>
-								<div class="flex min-w-0 items-center gap-3">
+								<div class="flex min-w-0 items-start gap-3">
 									<span
-										class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {occurrence.type ===
+										class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg {occurrence.type ===
 										'income'
-											? 'bg-emerald-500/10 text-emerald-400'
-											: 'bg-rose-500/10 text-rose-400'}"
+											? 'bg-[var(--income-soft)] text-[var(--income)]'
+											: 'bg-[var(--expense-soft)] text-[var(--expense)]'}"
+										aria-hidden="true"
 									>
-										{occurrence.type === 'income' ? '+' : '-'}
+										<AppIcon
+											name={occurrence.type === 'income' ? 'arrow-down' : 'arrow-up'}
+											class="h-3.5 w-3.5"
+										/>
 									</span>
 
 									<div class="min-w-0">
-										<p class="truncate text-sm font-medium text-slate-100">
+										<p class="text-sm font-medium break-words text-[var(--ink)]">
 											{occurrence.title}
 										</p>
-										<p class="truncate text-xs text-slate-400">
+										<p class="mt-0.5 text-xs break-words text-[var(--muted)]">
 											{formatDate(occurrence.date)} · {t(occurrence.category)} · {frequencyLabel(
 												occurrence.frequency
 											)}
@@ -178,22 +216,22 @@
 									</div>
 								</div>
 
-								<span
-									class="shrink-0 text-sm font-semibold tabular-nums {occurrence.type === 'income'
-										? 'text-emerald-400'
-										: 'text-rose-400'}"
-								>
-									{occurrence.type === 'income' ? '+' : '-'}{formatCurrency(occurrence.amount)}
-								</span>
-							</div>
+								<Money
+									amount={occurrence.amount}
+									sign={occurrence.type === 'income' ? 'income' : 'expense'}
+									class="shrink-0 ps-11 text-sm font-semibold sm:ps-0 {occurrence.type === 'income'
+										? 'text-[var(--income)]'
+										: 'text-[var(--expense)]'}"
+								/>
+							</li>
 						{/each}
-					</div>
+					</ul>
 				</div>
 			{/each}
 		</div>
 	{/if}
 
-	<p class="text-xs leading-relaxed text-slate-500">
+	<p class="text-xs leading-relaxed text-[var(--muted)]">
 		{t(
 			'Based on active recurring schedules. Past due occurrences are confirmed separately in your schedules below and are not included until they are recorded.'
 		)}

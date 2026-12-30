@@ -2,6 +2,7 @@
 	import { getContext } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import AppIcon from '#lib/components/AppIcon.svelte';
 	import { I18N_CONTEXT, translate, type Localization } from '#lib/i18n.js';
 
 	const localization = getContext<Localization | undefined>(I18N_CONTEXT);
@@ -10,18 +11,18 @@
 </script>
 
 <div class="flex min-h-[60vh] items-center justify-center py-12">
-	<div
-		class="w-full max-w-md rounded-2xl border border-slate-800/90 bg-slate-900/70 p-6 text-center shadow-2xl shadow-black/20 sm:p-8"
-	>
-		<p class="text-sm font-semibold tracking-[0.18em] text-indigo-400 uppercase">
-			{page.status}
-		</p>
-		<h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">{title}</h1>
-		<a
-			href={resolve('/')}
-			class="mt-6 inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+	<div class="w-full max-w-md text-center">
+		<span
+			class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[var(--expense-soft)] text-[var(--expense)]"
 		>
+			<AppIcon name="alert" class="h-6 w-6" />
+		</span>
+		<p class="kicker mt-5">{page.status}</p>
+		<h1 class="display-title mt-2 text-3xl sm:text-4xl">{title}</h1>
+		<a href={resolve('/')} class="btn btn-primary mt-7">
+			<AppIcon name="arrow-left" class="hidden h-4 w-4 rtl:block" />
 			{t('Dashboard')}
+			<AppIcon name="arrow-right" class="h-4 w-4 rtl:hidden" />
 		</a>
 	</div>
 </div>

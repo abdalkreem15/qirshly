@@ -2,8 +2,10 @@
 	import { enhance } from '$app/forms';
 	import { getLocalization } from '#lib/i18n.js';
 	import type { SavingsGoal } from '#lib/server/db/schema.js';
+	import AppIcon from './AppIcon.svelte';
+	import Money from './Money.svelte';
 
-	const { t, formatCurrency } = getLocalization();
+	const { t } = getLocalization();
 
 	interface Props {
 		goals: SavingsGoal[];
@@ -16,202 +18,312 @@
 	let savedAmount = $state('0');
 	let topUpAmounts = $state<Record<string, string>>({});
 	let withdrawAmounts = $state<Record<string, string>>({});
+	let formOpen = $state(false);
+	let confirmingWithdrawId = $state<string | null>(null);
+	let confirmingRemoveId = $state<string | null>(null);
+
+	let goalRows = $derived(
+		goals.map((goal) => {
+			const pct = Math.min(100, Math.round((goal.savedAmount / goal.targetAmount) * 100));
+			const reached = goal.savedAmount >= goal.targetAmount;
+			return {
+				...goal,
+				pct,
+				reached,
+				hasSaved: goal.savedAmount > 0,
+				remaining: Math.max(0, goal.targetAmount - goal.savedAmount)
+			};
+		})
+	);
 </script>
 
-<div class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-5">
-	<h2 class="text-lg font-semibold text-slate-100">{t('Savings Goals')}</h2>
+<section class="panel space-y-4">
+	<div class="flex items-start justify-between gap-3">
+		<div class="flex min-w-0 items-start gap-2.5">
+			<span
+				class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--income-soft)] text-[var(--income)]"
+			>
+				<AppIcon name="gift" class="h-4 w-4" />
+			</span>
+			<h2 class="section-title text-xl">{t('Savings Goals')}</h2>
+		</div>
+		<span class="count-badge shrink-0">{goals.length}</span>
+	</div>
 
-	<form
-		method="POST"
-		action="?/addGoal"
-		use:enhance={() => {
-			return async ({ result, update }) => {
-				if (result.type === 'success') {
-					name = '';
-					targetAmount = '';
-					savedAmount = '0';
-				}
-				await update();
-			};
-		}}
-		class="grid grid-cols-1 gap-2 sm:grid-cols-2"
+	<details
+		bind:open={formOpen}
+		class="group rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--surface)]"
 	>
-		<input
-			type="text"
-			name="name"
-			bind:value={name}
-			required
-			maxlength="100"
-			placeholder={t('Goal name')}
-			aria-label={t('Goal name')}
-			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-		/>
-		<input
-			type="number"
-			name="targetAmount"
-			bind:value={targetAmount}
-			step="0.01"
-			min="0.01"
-			max="1000000000"
-			required
-			placeholder={t('Target')}
-			aria-label={t('Target')}
-			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-		/>
-		<input
-			type="number"
-			name="savedAmount"
-			bind:value={savedAmount}
-			step="0.01"
-			min="0"
-			max={targetAmount}
-			placeholder={t('Initial saved')}
-			aria-label={t('Initial saved')}
-			class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-		/>
-		<button
-			type="submit"
-			class="cursor-pointer rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500"
+		<summary
+			class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[var(--ink-2)] transition hover:bg-[var(--income-soft)] hover:text-[var(--income)] [&::-webkit-details-marker]:hidden"
 		>
-			{t('Add Goal')}
-		</button>
-	</form>
+			<span class="flex items-center gap-2">
+				<AppIcon name="plus" class="h-4 w-4" />
+				{t('Add Goal')}
+			</span>
+			<AppIcon name="chevron-down" class="h-4 w-4 transition-transform group-open:rotate-180" />
+		</summary>
 
-	{#if goals.length === 0}
-		<p class="text-sm text-slate-400">
+		<form
+			method="POST"
+			action="?/addGoal"
+			{@attach enhance(() => {
+				return async ({ result, update }) => {
+					if (result.type === 'success') {
+						name = '';
+						targetAmount = '';
+						savedAmount = '0';
+						formOpen = false;
+					}
+					await update();
+				};
+			})}
+			class="space-y-3 border-t border-[var(--line)] p-3.5"
+		>
+			<label class="block">
+				<span class="field-label">{t('Goal name')}</span>
+				<input
+					type="text"
+					name="name"
+					bind:value={name}
+					required
+					maxlength="100"
+					placeholder={t('Goal name')}
+					class="field"
+				/>
+			</label>
+			<div class="grid grid-cols-2 gap-2.5">
+				<label class="block">
+					<span class="field-label">{t('Target')}</span>
+					<input
+						type="number"
+						name="targetAmount"
+						bind:value={targetAmount}
+						step="0.01"
+						min="0.01"
+						max="1000000000"
+						required
+						placeholder="0.00"
+						inputmode="decimal"
+						class="field num"
+					/>
+				</label>
+				<label class="block">
+					<span class="field-label">{t('Initial saved')}</span>
+					<input
+						type="number"
+						name="savedAmount"
+						bind:value={savedAmount}
+						step="0.01"
+						min="0"
+						max={targetAmount}
+						placeholder="0.00"
+						inputmode="decimal"
+						class="field num"
+					/>
+				</label>
+			</div>
+			<button type="submit" class="btn btn-primary w-full">
+				{t('Add Goal')}
+			</button>
+		</form>
+	</details>
+
+	{#if goalRows.length === 0}
+		<p
+			class="rounded-xl border border-dashed border-[var(--line)] bg-[var(--inset)] px-4 py-5 text-sm leading-relaxed text-[var(--muted)]"
+		>
 			{t('No savings goals yet. Create one above to track progress.')}
 		</p>
 	{:else}
 		<div class="space-y-3">
-			{#each goals as goal (goal.id)}
-				{@const pct = Math.min(100, Math.round((goal.savedAmount / goal.targetAmount) * 100))}
-				{@const reached = goal.savedAmount >= goal.targetAmount}
-				{@const hasSaved = goal.savedAmount > 0}
-				<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3.5">
-					<div class="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">
-						<span class="font-medium break-words text-slate-100">{goal.name}</span>
-						<span class="text-xs text-slate-400 sm:text-sm">
-							{formatCurrency(goal.savedAmount)} / {formatCurrency(goal.targetAmount)} ({pct}%)
-						</span>
+			{#each goalRows as goal (goal.id)}
+				<article class="rounded-xl border border-[var(--line)] bg-[var(--raised)] p-4">
+					<div class="flex items-start justify-between gap-3">
+						<div class="min-w-0">
+							<p class="text-sm font-semibold break-words text-[var(--ink)]">{goal.name}</p>
+							<p class="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+								<Money amount={goal.savedAmount} class="font-medium text-[var(--ink-2)]" />
+								/ <Money amount={goal.targetAmount} />
+								<span class="tabular-nums">({goal.pct}%)</span>
+							</p>
+						</div>
+
+						{#if goal.reached}
+							<span class="badge badge-income shrink-0">
+								<AppIcon name="check" class="h-3 w-3" />
+								{t('Goal reached')}
+							</span>
+						{/if}
 					</div>
 
-					{#if reached}
-						<span
-							class="mt-2 inline-flex w-fit items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-500/20"
-						>
-							✓ {t('Goal reached')}
-						</span>
-					{/if}
-
-					<div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+					<div
+						class="progress-track mt-3"
+						role="progressbar"
+						aria-label={goal.name}
+						aria-valuemin="0"
+						aria-valuemax="100"
+						aria-valuenow={goal.pct}
+						aria-valuetext="{goal.pct}%"
+					>
 						<div
-							class="h-full rounded-full {reached
-								? 'bg-emerald-500'
-								: 'bg-indigo-500'} transition-all"
-							style="width: {pct}%"
+							class="progress-fill {goal.reached ? 'is-income' : ''}"
+							style="width: {goal.pct}%"
 						></div>
 					</div>
 
 					<div class="mt-3 space-y-2">
-						{#if !reached}
+						{#if !goal.reached}
 							<form
 								method="POST"
 								action="?/contributeGoal"
-								use:enhance={() => {
+								{@attach enhance(() => {
 									return async ({ result, update }) => {
 										if (result.type === 'success') {
 											topUpAmounts[goal.id] = '';
 										}
 										await update();
 									};
-								}}
-								class="flex flex-col gap-2 sm:flex-row"
+								})}
+								class="flex gap-2"
 							>
 								<input type="hidden" name="id" value={goal.id} />
-								<input
-									type="number"
-									name="addAmount"
-									bind:value={topUpAmounts[goal.id]}
-									step="0.01"
-									min="0.01"
-									max={goal.targetAmount - goal.savedAmount}
-									required
-									placeholder={t('+ Add amount')}
-									aria-label={t('+ Add amount')}
-									class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none sm:w-36"
-								/>
-								<button
-									type="submit"
-									class="min-h-11 w-full cursor-pointer rounded-lg bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 sm:min-h-0 sm:w-auto sm:py-1.5"
-								>
+								<label class="min-w-0 flex-1">
+									<span class="sr-only">{t('+ Add amount')}</span>
+									<input
+										type="number"
+										name="addAmount"
+										bind:value={topUpAmounts[goal.id]}
+										step="0.01"
+										min="0.01"
+										max={goal.remaining}
+										required
+										placeholder={t('+ Add amount')}
+										inputmode="decimal"
+										class="field num"
+									/>
+								</label>
+								<button type="submit" class="btn btn-secondary shrink-0">
 									{t('Contribute')}
 								</button>
 							</form>
 						{/if}
 
-						{#if hasSaved}
+						{#if goal.hasSaved}
 							<form
 								method="POST"
 								action="?/withdrawGoal"
-								use:enhance={({ cancel }) => {
-									if (!confirm(t('Are you sure you want to withdraw from this savings goal?'))) {
+								{@attach enhance(({ cancel }) => {
+									if (confirmingWithdrawId !== goal.id) {
 										cancel();
+										confirmingWithdrawId = goal.id;
 										return;
 									}
 
 									return async ({ result, update }) => {
 										if (result.type === 'success') {
 											withdrawAmounts[goal.id] = '';
+											confirmingWithdrawId = null;
 										}
 										await update();
 									};
-								}}
-								class="flex flex-col gap-2 sm:flex-row"
+								})}
+								class="space-y-2"
 							>
 								<input type="hidden" name="id" value={goal.id} />
-								<input
-									type="number"
-									name="withdrawAmount"
-									bind:value={withdrawAmounts[goal.id]}
-									step="0.01"
-									min="0.01"
-									max={goal.savedAmount}
-									required
-									placeholder={t('Withdrawal amount')}
-									aria-label={t('Withdrawal amount')}
-									class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none sm:w-36"
-								/>
-								<button
-									type="submit"
-									class="min-h-11 w-full cursor-pointer rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 sm:min-h-0 sm:w-auto sm:py-1.5"
-								>
-									{t('Withdraw')}
-								</button>
+								<div class="flex gap-2">
+									<label class="min-w-0 flex-1">
+										<span class="sr-only">{t('Withdrawal amount')}</span>
+										<input
+											type="number"
+											name="withdrawAmount"
+											bind:value={withdrawAmounts[goal.id]}
+											step="0.01"
+											min="0.01"
+											max={goal.savedAmount}
+											required
+											placeholder={t('Withdrawal amount')}
+											inputmode="decimal"
+											class="field num"
+										/>
+									</label>
+									{#if confirmingWithdrawId !== goal.id}
+										<button type="submit" class="btn btn-secondary shrink-0">
+											{t('Withdraw')}
+										</button>
+									{/if}
+								</div>
+
+								{#if confirmingWithdrawId === goal.id}
+									<div
+										class="rounded-lg border border-[color-mix(in_srgb,var(--warning)_28%,transparent)] bg-[var(--warning-soft)] p-3"
+									>
+										<p class="text-xs leading-relaxed text-[var(--warning)]">
+											{t('Are you sure you want to withdraw from this savings goal?')}
+										</p>
+										<div class="mt-2 flex flex-wrap gap-2">
+											<button
+												type="button"
+												class="btn btn-secondary btn-sm"
+												onclick={() => (confirmingWithdrawId = null)}
+											>
+												{t('Keep')}
+											</button>
+											<button type="submit" class="btn btn-danger btn-sm">
+												{t('Withdraw')}
+											</button>
+										</div>
+									</div>
+								{/if}
 							</form>
 						{/if}
 
-						{#if reached}
-							<form
-								method="POST"
-								action="?/deleteGoal"
-								use:enhance={({ cancel }) => {
-									if (!confirm(t('Are you sure you want to remove this savings goal?'))) {
-										cancel();
-									}
-								}}
-							>
-								<input type="hidden" name="id" value={goal.id} />
+						{#if goal.reached}
+							{#if confirmingRemoveId === goal.id}
+								<div
+									class="rounded-lg border border-[color-mix(in_srgb,var(--expense)_28%,transparent)] bg-[var(--expense-soft)] p-3"
+								>
+									<p class="text-xs leading-relaxed text-[var(--expense)]">
+										{t('Are you sure you want to remove this savings goal?')}
+									</p>
+									<div class="mt-2 flex flex-wrap items-center gap-2">
+										<button
+											type="button"
+											class="btn btn-secondary btn-sm"
+											onclick={() => (confirmingRemoveId = null)}
+										>
+											{t('Keep')}
+										</button>
+										<form
+											method="POST"
+											action="?/deleteGoal"
+											{@attach enhance(() => {
+												return async ({ result, update }) => {
+													if (result.type === 'success') confirmingRemoveId = null;
+													await update();
+												};
+											})}
+										>
+											<input type="hidden" name="id" value={goal.id} />
+											<button type="submit" class="btn btn-solid-danger btn-sm">
+												{t('Remove goal')}
+											</button>
+										</form>
+									</div>
+								</div>
+							{:else}
 								<button
-									type="submit"
-									class="min-h-11 w-full cursor-pointer rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 sm:min-h-0 sm:w-auto sm:py-1.5"
+									type="button"
+									class="btn btn-danger btn-sm w-full justify-center sm:w-auto"
+									onclick={() => (confirmingRemoveId = goal.id)}
 								>
 									{t('Remove goal')}
 								</button>
-							</form>
+							{/if}
 						{/if}
 					</div>
-				</div>
+				</article>
 			{/each}
 		</div>
 	{/if}
-</div>
+</section>

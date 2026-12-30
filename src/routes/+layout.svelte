@@ -6,11 +6,13 @@
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { onMount, setContext, untrack } from 'svelte';
+	import AppIcon from '#lib/components/AppIcon.svelte';
+	import Brand from '#lib/components/Brand.svelte';
 	import MobileNav from '#lib/components/MobileNav.svelte';
-	import NavIcon from '#lib/components/NavIcon.svelte';
 	import NavigationProgress from '#lib/components/NavigationProgress.svelte';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import SidebarNav from '#lib/components/SidebarNav.svelte';
+	import ThemeControl from '#lib/components/ThemeControl.svelte';
 	import {
 		formatCurrency as formatMoney,
 		isLocale,
@@ -31,7 +33,6 @@
 	let locale = $state<Locale>(untrack(() => data.locale));
 	let sidebarCollapsed = $state<boolean>(untrack(() => data.sidebarCollapsed));
 	let mobileMenuOpen = $state(false);
-	let headerHeight = $state(68);
 
 	let targetPathname = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 	let navigationPending = $derived(
@@ -146,109 +147,67 @@
 	{showSkeleton ? t('Loading…') : ''}
 </span>
 <NavigationProgress active={navigationPending} />
+<a href="#main-content" class="skip-link">{t('Skip to content')}</a>
 
 {#if user}
 	<div
 		dir={locale === 'ar' ? 'rtl' : 'ltr'}
-		class="app-shell min-h-dvh text-slate-100 lg:grid {sidebarCollapsed
-			? 'lg:grid-cols-[76px_1fr]'
-			: 'lg:grid-cols-[264px_1fr]'}"
+		class="app-shell lg:grid {sidebarCollapsed
+			? 'lg:grid-cols-[76px_minmax(0,1fr)]'
+			: 'lg:grid-cols-[264px_minmax(0,1fr)]'}"
 	>
-		<aside
-			bind:clientHeight={headerHeight}
-			class="sticky top-0 z-50 border-b border-white/7 bg-slate-950/90 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 shadow-2xl shadow-black/10 backdrop-blur-xl lg:flex lg:h-screen lg:flex-col lg:overflow-hidden lg:border-e lg:border-b-0 lg:px-3 lg:pt-5 lg:pb-5"
-		>
+		<aside class="app-topbar">
 			<div
-				class="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between lg:mx-0 lg:max-w-none {sidebarCollapsed
-					? 'lg:flex-col lg:gap-3'
+				class="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-3 lg:mx-0 lg:max-w-none {sidebarCollapsed
+					? 'lg:flex-col lg:gap-4'
 					: ''}"
 			>
 				<a
 					href={resolve('/')}
-					class="group flex items-center gap-3 {sidebarCollapsed ? 'lg:justify-center' : ''}"
+					class="brand min-w-0 rounded-lg {sidebarCollapsed ? 'brand-collapse-desktop' : ''}"
 					aria-label={t('qirshly dashboard')}
 				>
-					<span
-						class="brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-lg font-black text-white"
-					>
-						Q
-					</span>
-					<div class={sidebarCollapsed ? 'lg:hidden' : ''}>
-						<p class="text-lg font-bold tracking-tight text-white">qirshly</p>
-						<p class="hidden text-[11px] tracking-wide text-slate-500 lg:block">
-							{t('MONEY, MADE CLEAR')}
-						</p>
-					</div>
+					<Brand />
 				</a>
 
-				<div class="flex items-center gap-2 {sidebarCollapsed ? 'lg:flex-col' : ''}">
+				<div
+					class="flex shrink-0 items-center gap-1.5 {sidebarCollapsed
+						? 'lg:flex-col lg:gap-2'
+						: ''}"
+				>
 					<button
 						type="button"
-						class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white lg:py-2"
+						class="btn btn-secondary btn-sm min-w-11 px-2.5"
 						aria-label={locale === 'en' ? 'العربية' : 'English'}
 						onclick={toggleLocale}
 					>
 						<span class="lg:hidden">{locale === 'en' ? 'العربية' : 'English'}</span>
 						<span class="hidden lg:inline">
-							{sidebarCollapsed
-								? locale === 'en'
-									? 'AR'
-									: 'EN'
-								: locale === 'en'
-									? 'العربية'
-									: 'English'}
+							{locale === 'en' ? 'العربية' : 'English'}
 						</span>
 					</button>
 					<button
 						type="button"
-						class="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:bg-slate-800 hover:text-white lg:flex"
+						class="btn-icon btn-icon-bordered hidden lg:inline-flex"
 						aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
 						aria-controls="sidebar-navigation"
 						aria-expanded={!sidebarCollapsed}
 						onclick={toggleSidebar}
 					>
-						<svg
-							aria-hidden="true"
-							viewBox="0 0 24 24"
-							fill="none"
+						<AppIcon
+							name="chevron-left"
 							class="h-4 w-4 transition-transform {collapseIconFlipped ? 'rotate-180' : ''}"
-						>
-							<path
-								d="M15 6 9 12l6 6"
-								stroke="currentColor"
-								stroke-width="1.8"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							/>
-						</svg>
+						/>
 					</button>
 					<button
 						type="button"
-						class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 hover:text-white lg:hidden"
+						class="btn-icon btn-icon-bordered lg:hidden"
 						aria-label={mobileMenuOpen ? t('Close navigation menu') : t('Open navigation menu')}
 						aria-controls={mobileMenuOpen ? 'mobile-navigation' : undefined}
 						aria-expanded={mobileMenuOpen}
 						onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
 					>
-						{#if mobileMenuOpen}
-							<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
-								<path
-									d="m6 6 12 12M18 6 6 18"
-									stroke="currentColor"
-									stroke-width="1.8"
-									stroke-linecap="round"
-								/>
-							</svg>
-						{:else}
-							<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
-								<path
-									d="M4 7h16M4 12h16M4 17h16"
-									stroke="currentColor"
-									stroke-width="1.8"
-									stroke-linecap="round"
-								/>
-							</svg>
-						{/if}
+						<AppIcon name={mobileMenuOpen ? 'x' : 'menu'} class="h-5 w-5" />
 					</button>
 				</div>
 			</div>
@@ -257,34 +216,30 @@
 				<SidebarNav {pathname} collapsed={sidebarCollapsed} variant="desktop" />
 			</div>
 
-			<div class="mt-4 hidden shrink-0 border-t border-white/7 pt-4 lg:block">
-				<div class="flex items-center gap-3 {sidebarCollapsed ? 'justify-center' : ''}">
-					<span
-						class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-indigo-500/15 text-sm font-semibold text-indigo-300"
-					>
-						{user.name.charAt(0).toUpperCase()}
-					</span>
+			<div class="mt-4 hidden shrink-0 space-y-3 border-t border-line pt-4 lg:block">
+				{#if sidebarCollapsed}
+					<div class="flex justify-center">
+						<ThemeControl compact />
+					</div>
+				{:else}
+					<ThemeControl />
+				{/if}
+
+				<div class="account-chip {sidebarCollapsed ? 'justify-center px-0' : ''}">
+					<span class="avatar" aria-hidden="true">{user.name.charAt(0).toUpperCase()}</span>
 					<div class={sidebarCollapsed ? 'hidden' : 'min-w-0'}>
-						<p class="truncate text-sm font-medium text-slate-200">{user.name}</p>
-						<p class="text-xs text-slate-500">{t('Account settings')}</p>
+						<p class="truncate text-sm font-medium text-ink">{user.name}</p>
+						<p class="text-xs text-muted">{t('Account settings')}</p>
 					</div>
 				</div>
 
-				<form method="POST" action="/sign-out?/signOut" use:enhance class="mt-3">
+				<form method="POST" action="/sign-out?/signOut" {@attach enhance()}>
 					<button
 						type="submit"
 						aria-label={sidebarCollapsed ? t('Sign out') : undefined}
-						class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300"
+						class="btn btn-signout w-full {sidebarCollapsed ? 'px-0' : 'justify-start'}"
 					>
-						<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4">
-							<path
-								d="M15 12H4m0 0 3.5-3.5M4 12l3.5 3.5M14 5h5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-5"
-								stroke="currentColor"
-								stroke-width="1.7"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							/>
-						</svg>
+						<AppIcon name="sign-out" class="h-4.5 w-4.5" />
 						<span class={sidebarCollapsed ? 'sr-only' : ''}>{t('Sign out')}</span>
 					</button>
 				</form>
@@ -295,91 +250,77 @@
 			open={mobileMenuOpen}
 			{pathname}
 			userName={user.name}
-			{headerHeight}
 			onClose={() => (mobileMenuOpen = false)}
 		/>
 
-		<main
-			class="min-w-0 overflow-x-clip px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:min-h-dvh lg:px-8 lg:pt-8 lg:pb-8"
-			aria-busy={showSkeleton}
-		>
-			<div class="mx-auto w-full max-w-6xl">
+		<main id="main-content" class="app-main overflow-x-clip" aria-busy={showSkeleton} tabindex="-1">
+			<div class="page-wrap">
 				{@render pageContent()}
 			</div>
 		</main>
 	</div>
 {:else}
-	<div
-		dir={locale === 'ar' ? 'rtl' : 'ltr'}
-		class="flex min-h-dvh flex-col bg-slate-950 bg-[radial-gradient(circle_at_top,rgba(79,70,229,0.16),transparent_38rem)] text-slate-100"
-	>
+	<div dir={locale === 'ar' ? 'rtl' : 'ltr'} class="public-shell flex flex-col">
 		<header
 			class="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-2 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 sm:gap-3 sm:px-6 sm:pt-[calc(1.25rem+env(safe-area-inset-top))] sm:pb-5"
 		>
 			<a
 				href={resolve('/')}
-				class="flex min-w-0 shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 sm:gap-3"
+				class="brand min-w-0 shrink-0 rounded-lg"
 				aria-label={t('qirshly home')}
 			>
-				<span
-					class="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black text-white sm:h-10 sm:w-10 sm:rounded-[13px] sm:text-base"
-				>
-					Q
-				</span>
-				<span class="text-base font-bold text-white sm:text-lg">qirshly</span>
+				<Brand showTagline={false} />
 			</a>
 			<nav
-				class="flex items-center justify-end gap-1 text-sm sm:gap-2"
+				class="flex min-w-0 items-center justify-end gap-1 text-sm sm:gap-2"
 				aria-label={t('Account navigation')}
 			>
 				<a
 					href={resolve('/contact')}
-					class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 sm:h-auto sm:w-auto sm:gap-1.5 sm:px-2.5 sm:py-2"
+					class="btn btn-ghost btn-sm px-2.5 {pathname === '/contact'
+						? 'hidden sm:inline-flex'
+						: ''}"
 					aria-label={t('Contact')}
 					aria-current={pathname === '/contact' ? 'page' : undefined}
 				>
-					<span class="grid h-5 w-5 place-items-center text-indigo-300">
-						<NavIcon name="contact" />
-					</span>
+					<AppIcon name="contact" class="h-4.5 w-4.5" />
 					<span class="hidden sm:inline">{t('Contact')}</span>
 				</a>
+				<ThemeControl compact />
 				<button
 					type="button"
-					class="inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-700 px-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 sm:h-auto sm:min-w-0 sm:px-3 sm:py-2"
+					class="btn btn-secondary btn-sm min-w-10 px-2 sm:min-w-11 sm:px-2.5"
 					aria-label={locale === 'en' ? 'العربية' : 'English'}
 					onclick={toggleLocale}
 				>
-					<span class="sm:hidden">{locale === 'en' ? 'AR' : 'EN'}</span>
+					<span class="sm:hidden">{locale === 'en' ? 'ع' : 'EN'}</span>
 					<span class="hidden sm:inline">{locale === 'en' ? 'العربية' : 'English'}</span>
 				</button>
 				{#if !isSignInPage && !isSignUpPage}
-					<a
-						href={resolve('/sign-in')}
-						class="hidden rounded-md text-slate-400 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 sm:inline"
-					>
+					<a href={resolve('/sign-in')} class="link hidden px-2 sm:inline">
 						{t('Sign in')}
 					</a>
 				{/if}
 				{#if isSignUpPage}
-					<a
-						href={resolve('/sign-in')}
-						class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-2 text-xs font-medium whitespace-nowrap text-white transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 sm:h-auto sm:px-4 sm:py-2 sm:text-sm"
-					>
+					<a href={resolve('/sign-in')} class="btn btn-primary btn-sm hidden px-3 sm:inline-flex">
 						{t('Sign in')}
 					</a>
+				{:else if isSignInPage}
+					<a href={resolve('/sign-up')} class="btn btn-primary btn-sm hidden px-3 sm:inline-flex">
+						{t('Sign up')}
+					</a>
 				{:else}
-					<a
-						href={resolve('/sign-up')}
-						class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-2 text-xs font-medium whitespace-nowrap text-white transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 sm:h-auto sm:px-4 sm:py-2 sm:text-sm"
-					>
+					<a href={resolve('/sign-up')} class="btn btn-primary btn-sm px-2.5 sm:px-3">
 						{t('Sign up')}
 					</a>
 				{/if}
 			</nav>
 		</header>
 		<main
-			class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6"
+			id="main-content"
+			class="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-x-clip px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6"
 			aria-busy={showSkeleton}
+			tabindex="-1"
 		>
 			{@render pageContent()}
 		</main>

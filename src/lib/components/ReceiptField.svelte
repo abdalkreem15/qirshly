@@ -7,6 +7,7 @@
 		prepareReceiptImage,
 		type ReceiptSummary
 	} from '#lib/receipts.js';
+	import AppIcon from './AppIcon.svelte';
 
 	interface Props {
 		existingReceipt?: ReceiptSummary | null;
@@ -90,39 +91,39 @@
 	}
 </script>
 
-<div class="space-y-3">
+<div class="space-y-2.5">
 	<div>
-		<p class="block text-sm text-slate-300">
+		<p class="field-label">
 			{t('Receipt')}
-			<span class="text-xs font-normal text-slate-500">({t('Optional')})</span>
+			<span class="font-normal text-muted">({t('Optional')})</span>
 		</p>
-		<p class="mt-1 text-xs leading-relaxed text-slate-500">
+		<p class="field-hint mt-1">
 			{t('JPG, PNG, WebP, or GIF up to 1 MB. Large photos are compressed automatically.')}
 		</p>
 	</div>
 
 	{#if existingReceipt && existingUrl && !selectedFile}
-		<div class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+		<div class="flex items-center gap-3 rounded-xl border border-line bg-inset p-3">
 			<a href={existingUrl} target="_blank" rel="noreferrer" class="shrink-0">
 				<img
 					src={existingUrl}
 					alt={t('Receipt preview')}
-					class="h-16 w-16 rounded-lg border border-slate-800 object-cover"
+					class="h-16 w-16 rounded-lg border border-line object-cover"
 				/>
 			</a>
 
 			<div class="min-w-0 flex-1">
-				<p class="truncate text-sm text-slate-200">{existingReceipt.fileName}</p>
-				<p class="text-xs text-slate-500">{formatFileSize(existingReceipt.byteSize)}</p>
+				<p class="truncate text-sm font-medium text-ink">{existingReceipt.fileName}</p>
+				<p class="text-xs text-muted">{formatFileSize(existingReceipt.byteSize)}</p>
 
 				<div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-					<label class="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-400">
+					<label class="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-2">
 						<input
 							type="checkbox"
 							name="removeReceipt"
 							value="1"
 							bind:checked={removeExisting}
-							class="h-3.5 w-3.5 cursor-pointer rounded border-slate-600 bg-slate-900 accent-rose-500"
+							class="h-3.5 w-3.5 cursor-pointer"
 						/>
 						{t('Remove receipt')}
 					</label>
@@ -132,30 +133,33 @@
 	{/if}
 
 	{#if previewUrl}
-		<div class="flex items-center gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-3">
+		<div class="flex items-center gap-3 rounded-xl border border-line-strong bg-primary-soft p-3">
 			<img
 				src={previewUrl}
 				alt={t('Receipt preview')}
-				class="h-16 w-16 shrink-0 rounded-lg border border-indigo-500/30 object-cover"
+				class="h-16 w-16 shrink-0 rounded-lg border border-line object-cover"
 			/>
 
 			<div class="min-w-0 flex-1">
-				<p class="truncate text-sm text-slate-200">{previewName}</p>
-				<p class="text-xs text-slate-500">{formatFileSize(previewSize)}</p>
+				<p class="truncate text-sm font-medium text-ink">{previewName}</p>
+				<p class="text-xs text-muted">{formatFileSize(previewSize)}</p>
 			</div>
 
-			<button
-				type="button"
-				class="shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
-				onclick={clearSelection}
-			>
+			<button type="button" class="btn btn-ghost btn-sm shrink-0" onclick={clearSelection}>
 				{t('Remove')}
 			</button>
 		</div>
 	{/if}
 
-	<label class="block">
+	<label class="relative block">
 		<span class="sr-only">{t('Receipt')}</span>
+		<div
+			class="field-file flex cursor-pointer items-center justify-center gap-2"
+			aria-hidden="true"
+		>
+			<AppIcon name="upload" class="h-4 w-4" />
+			<span>{t('Choose file')}</span>
+		</div>
 		<input
 			bind:this={fileInput}
 			type="file"
@@ -163,15 +167,18 @@
 			accept={RECEIPT_FILE_ACCEPT}
 			onchange={handleFileChange}
 			disabled={processing}
-			class="block w-full cursor-pointer rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-400 transition file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-200 hover:file:bg-slate-700 disabled:cursor-wait disabled:opacity-60"
+			class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-wait disabled:opacity-60"
 		/>
 	</label>
 
 	{#if processing}
-		<p class="text-xs text-indigo-300" role="status">{t('Preparing image…')}</p>
+		<p class="flex items-center gap-1.5 text-xs text-primary" role="status">
+			<AppIcon name="clock" class="h-3.5 w-3.5" />
+			{t('Preparing image…')}
+		</p>
 	{/if}
 
 	{#if error}
-		<p class="text-xs text-rose-300" role="alert">{error}</p>
+		<p class="field-error" role="alert">{error}</p>
 	{/if}
 </div>

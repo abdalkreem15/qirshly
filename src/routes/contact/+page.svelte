@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { tick, untrack } from 'svelte';
+	import AppIcon from '#lib/components/AppIcon.svelte';
 	import {
 		CONTACT_CATEGORIES,
 		CONTACT_CATEGORY_LABEL_KEYS,
@@ -469,19 +470,15 @@
 
 <div class="mx-auto w-full max-w-5xl space-y-6">
 	<header class="max-w-3xl">
-		<p
-			class="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase"
-		>
-			<span class="h-px w-5 bg-indigo-400" aria-hidden="true"></span>
+		<p class="kicker flex items-center gap-2">
+			<span class="h-px w-5 bg-[var(--accent)]" aria-hidden="true"></span>
 			{t('Get in touch')}
 		</p>
-		<h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-			{t('Contact Developer')}
-		</h1>
-		<p class="mt-3 text-lg font-medium text-slate-200">
+		<h1 class="display-title mt-2">{t('Contact Developer')}</h1>
+		<p class="mt-3 text-lg font-medium text-[var(--ink-2)]">
 			{t('We’d love to hear from you')}
 		</p>
-		<p class="mt-1.5 max-w-2xl text-sm leading-6 text-slate-400">
+		<p class="lede mt-1.5">
 			{t(
 				'Found a bug, have an idea, or just want to say hi? Send a message and it will go straight to the developer.'
 			)}
@@ -489,28 +486,29 @@
 	</header>
 
 	{#if data.canRetryNotifications}
-		<section
-			class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6"
-			aria-labelledby="contact-notification-delivery-heading"
-		>
+		<section class="panel" aria-labelledby="contact-notification-delivery-heading">
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<div class="max-w-2xl">
-					<h2
-						id="contact-notification-delivery-heading"
-						class="text-base font-semibold text-slate-100"
+				<div class="flex max-w-2xl items-start gap-3">
+					<span
+						class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]"
 					>
-						{t('Notification delivery')}
-					</h2>
-					<p class="mt-1 text-sm leading-5 text-slate-400">
-						{t(
-							'Pending and failed contact email notifications are retried automatically. You can retry them now if you need an immediate attempt.'
-						)}
-					</p>
+						<AppIcon name="clock" class="h-4 w-4" />
+					</span>
+					<div class="min-w-0">
+						<h2 id="contact-notification-delivery-heading" class="section-title text-lg">
+							{t('Notification delivery')}
+						</h2>
+						<p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+							{t(
+								'Pending and failed contact email notifications are retried automatically. You can retry them now if you need an immediate attempt.'
+							)}
+						</p>
+					</div>
 				</div>
 				<form
 					method="POST"
 					action="?/retryNotifications"
-					use:enhance={({ cancel }) => {
+					{@attach enhance(({ cancel }) => {
 						if (retrying) {
 							cancel();
 							return;
@@ -532,73 +530,88 @@
 								retrying = false;
 							}
 						};
-					}}
+					})}
 				>
 					<button
 						type="submit"
 						disabled={retrying}
 						aria-busy={retrying}
-						class="inline-flex w-full cursor-pointer items-center justify-center rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-indigo-500/60 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:min-w-48"
+						class="btn btn-secondary w-full sm:w-auto sm:min-w-48"
 					>
+						<AppIcon name="repeat" class="h-4 w-4" />
 						{retrying ? t('Retrying…') : t('Retry notifications now')}
 					</button>
 				</form>
 			</div>
 
 			{#if retryErrorCode}
-				<div
-					role="alert"
-					class="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm leading-5 text-rose-200"
-				>
-					{t(CONTACT_ERROR_MESSAGES[retryErrorCode])}
+				<div role="alert" class="notice notice-error mt-4">
+					<AppIcon name="alert" class="mt-0.5 h-4 w-4 shrink-0" />
+					<p class="min-w-0">{t(CONTACT_ERROR_MESSAGES[retryErrorCode])}</p>
 				</div>
 			{/if}
 
 			{#if retryResult}
-				<div
-					role="status"
-					class="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm leading-5 text-emerald-200"
-				>
-					{#if retryResult.claimed === 0}
-						{t('No eligible pending or failed notifications were found to retry.')}
-					{:else}
-						{t(
-							'Contact notifications: {{claimed}} claimed, {{sent}} accepted by email provider, {{failed}} failed, {{errors}} errors.',
-							{
-								claimed: retryResult.claimed,
-								sent: retryResult.sent,
-								failed: retryResult.failed,
-								errors: retryResult.errors
-							}
-						)}
-					{/if}
+				<div role="status" class="notice notice-success mt-4">
+					<AppIcon name="check" class="mt-0.5 h-4 w-4 shrink-0" />
+					<p class="min-w-0">
+						{#if retryResult.claimed === 0}
+							{t('No eligible pending or failed notifications were found to retry.')}
+						{:else}
+							{t(
+								'Contact notifications: {{claimed}} claimed, {{sent}} accepted by email provider, {{failed}} failed, {{errors}} errors.',
+								{
+									claimed: retryResult.claimed,
+									sent: retryResult.sent,
+									failed: retryResult.failed,
+									errors: retryResult.errors
+								}
+							)}
+						{/if}
+					</p>
 				</div>
 			{/if}
 		</section>
 	{/if}
 
-	<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-6">
-		<aside class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6">
-			<h2 class="text-sm font-semibold text-slate-200">{t('You can get in touch about:')}</h2>
-			<ul class="mt-4 space-y-4">
-				{#each reasons as reason (reason.title)}
-					<li class="flex gap-3">
-						<span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" aria-hidden="true"
-						></span>
+	<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-6">
+		<aside class="panel">
+			<h2 class="section-title text-lg">{t('You can get in touch about:')}</h2>
+			<ul class="mt-4 divide-y divide-[var(--line)] border-y border-[var(--line)]">
+				{#each reasons as reason, index (reason.title)}
+					<li class="flex gap-3 py-3">
+						<span
+							class="mt-0.5 w-5 shrink-0 text-xs font-semibold text-[var(--accent)] tabular-nums"
+							aria-hidden="true"
+						>
+							{numberFormatter.format(index + 1).padStart(2, '0')}
+						</span>
 						<div class="min-w-0">
-							<p class="text-sm font-medium text-slate-200">{t(reason.title)}</p>
-							<p class="mt-0.5 text-sm leading-5 text-slate-400">{t(reason.description)}</p>
+							<p class="text-sm font-medium text-[var(--ink)]">{t(reason.title)}</p>
+							<p class="mt-0.5 text-sm leading-relaxed text-[var(--muted)]">
+								{t(reason.description)}
+							</p>
 						</div>
 					</li>
 				{/each}
 			</ul>
-			<p class="mt-5 border-t border-slate-800 pt-4 text-xs leading-5 text-slate-500">
-				{t('Please do not include passwords or sensitive financial details.')}
-			</p>
+			<div
+				class="mt-5 flex items-start gap-2.5 rounded-xl bg-[var(--warning-soft)] p-3 text-xs leading-relaxed text-[var(--warning)]"
+			>
+				<AppIcon name="lock" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+				<p>{t('Please do not include passwords or sensitive financial details.')}</p>
+			</div>
 		</aside>
 
-		<section class="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-5 sm:p-6">
-			<h2 class="text-lg font-semibold text-slate-100">{t('Send a message')}</h2>
+		<section class="panel">
+			<div class="flex items-center gap-2.5">
+				<span
+					class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]"
+				>
+					<AppIcon name="send" class="h-4 w-4" />
+				</span>
+				<h2 class="section-title text-xl">{t('Send a message')}</h2>
+			</div>
 
 			{#if showSuccess}
 				<div
@@ -606,20 +619,23 @@
 					role="status"
 					aria-live="polite"
 					tabindex="-1"
-					class="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
+					class="notice notice-success mt-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
 				>
-					<p class="text-sm font-semibold text-emerald-200">
-						{sentWithAttachment ? t('Message and image received') : t('Message received')}
-					</p>
-					<p class="mt-1 text-sm leading-5 text-emerald-300/80">
-						{sentWithAttachment
-							? t(
-									'Thank you for getting in touch. Your message and image were saved and the developer will see them.'
-								)
-							: t(
-									'Thank you for getting in touch. Your message has been saved and the developer will see it.'
-								)}
-					</p>
+					<AppIcon name="check" class="mt-0.5 h-4 w-4 shrink-0" />
+					<div class="min-w-0">
+						<p class="font-semibold">
+							{sentWithAttachment ? t('Message and image received') : t('Message received')}
+						</p>
+						<p class="mt-1 opacity-90">
+							{sentWithAttachment
+								? t(
+										'Thank you for getting in touch. Your message and image were saved and the developer will see them.'
+									)
+								: t(
+										'Thank you for getting in touch. Your message has been saved and the developer will see it.'
+									)}
+						</p>
+					</div>
 				</div>
 			{/if}
 
@@ -628,9 +644,10 @@
 					bind:this={errorPanel}
 					role="alert"
 					tabindex="-1"
-					class="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm leading-5 text-rose-200 outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70"
+					class="notice notice-error mt-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
 				>
-					{topErrorText}
+					<AppIcon name="alert" class="mt-0.5 h-4 w-4 shrink-0" />
+					<p class="min-w-0">{topErrorText}</p>
 				</div>
 			{/if}
 
@@ -640,7 +657,7 @@
 				enctype="multipart/form-data"
 				class="relative mt-5 space-y-5"
 				aria-busy={submitting || attachmentUploading}
-				use:enhance={({ cancel }) => {
+				{@attach enhance(({ cancel }) => {
 					if (submitting || attachmentUploading || Boolean(attachmentFile && !stagedUploadToken)) {
 						cancel();
 						return;
@@ -686,7 +703,7 @@
 							submitting = false;
 						}
 					};
-				}}
+				})}
 			>
 				<div
 					class="pointer-events-none absolute -start-[10000px] top-auto h-px w-px overflow-hidden"
@@ -704,9 +721,7 @@
 				</div>
 
 				<div>
-					<label for="contact-category" class="mb-2 block text-sm font-medium text-slate-300">
-						{t('Subject')}
-					</label>
+					<label for="contact-category" class="field-label">{t('Subject')}</label>
 					<select
 						id="contact-category"
 						name="category"
@@ -715,7 +730,7 @@
 						aria-invalid={Boolean(fieldErrors.category)}
 						aria-describedby={fieldError('category') ? 'contact-category-error' : undefined}
 						onchange={clearTransientFeedback}
-						class="block w-full cursor-pointer rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-sm text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none aria-invalid:border-rose-500/70"
+						class="field cursor-pointer"
 					>
 						<option value="" disabled>{t('Choose a subject')}</option>
 						{#each CONTACT_CATEGORIES as option (option)}
@@ -723,16 +738,12 @@
 						{/each}
 					</select>
 					{#if fieldError('category')}
-						<p id="contact-category-error" class="mt-2 text-sm text-rose-300">
-							{fieldError('category')}
-						</p>
+						<p id="contact-category-error" class="field-error">{fieldError('category')}</p>
 					{/if}
 				</div>
 
 				<div>
-					<label for="contact-message" class="mb-2 block text-sm font-medium text-slate-300">
-						{t('Message')}
-					</label>
+					<label for="contact-message" class="field-label">{t('Message')}</label>
 					<textarea
 						id="contact-message"
 						name="message"
@@ -748,76 +759,91 @@
 							? ' contact-message-error'
 							: ''}"
 						oninput={clearTransientFeedback}
-						class="block min-h-44 w-full resize-y rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-sm leading-6 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none aria-invalid:border-rose-500/70"
-					></textarea>
+						class="field min-h-44 resize-y"></textarea>
 					<div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-						<span id="contact-message-help" class="text-slate-500">
+						<span id="contact-message-help" class="text-[var(--muted)]">
 							{t('At least {{min}} characters.', {
 								min: numberFormatter.format(CONTACT_MESSAGE_MIN_LENGTH)
 							})}
 						</span>
 						<span
 							id="contact-message-count"
-							class={messageTooLong ? 'font-medium text-rose-300' : 'text-slate-500'}
+							class="tabular-nums {messageTooLong
+								? 'font-semibold text-[var(--expense)]'
+								: 'text-[var(--muted)]'}"
 						>
 							{characterCountText}
 						</span>
 					</div>
 					{#if fieldError('message')}
-						<p id="contact-message-error" class="mt-2 text-sm text-rose-300">
-							{fieldError('message')}
-						</p>
+						<p id="contact-message-error" class="field-error">{fieldError('message')}</p>
 					{/if}
 				</div>
 
 				<div>
-					<div class="mb-2 flex items-center justify-between gap-3">
-						<label for="contact-attachment" class="text-sm font-medium text-slate-300">
+					<div class="field-label-row">
+						<label for="contact-attachment" class="field-label">
 							{attachmentLabel}
 						</label>
-						<span class="text-xs text-slate-500">{t('Optional')}</span>
+						<span class="text-xs text-[var(--muted)]">{t('Optional')}</span>
 					</div>
-					<p id="contact-attachment-help" class="mb-2 text-xs leading-5 text-slate-500">
+					<p id="contact-attachment-help" class="field-hint mb-2">
 						{t('Accepted formats: JPEG, PNG, WebP, or GIF. Maximum size: 5 MB.')}
 					</p>
-					<input
-						bind:this={attachmentInput}
-						id="contact-attachment"
-						type="file"
-						name={stagedUploadToken ? undefined : CONTACT_ATTACHMENT_FIELD}
-						accept={CONTACT_ATTACHMENT_ACCEPT}
-						onchange={handleAttachmentChange}
-						disabled={attachmentUploading}
-						aria-invalid={Boolean(attachmentErrorCode)}
-						aria-describedby="contact-attachment-help{attachmentErrorCode
-							? ' contact-attachment-error'
-							: ''}"
-						class={attachmentFile
-							? 'sr-only'
-							: 'block w-full cursor-pointer rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-400 transition file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-200 hover:file:bg-slate-700 disabled:cursor-wait disabled:opacity-60'}
-					/>
+					<div class="relative">
+						<input
+							bind:this={attachmentInput}
+							id="contact-attachment"
+							type="file"
+							name={stagedUploadToken ? undefined : CONTACT_ATTACHMENT_FIELD}
+							accept={CONTACT_ATTACHMENT_ACCEPT}
+							onchange={handleAttachmentChange}
+							disabled={attachmentUploading}
+							aria-invalid={Boolean(attachmentErrorCode)}
+							aria-describedby="contact-attachment-help{attachmentErrorCode
+								? ' contact-attachment-error'
+								: ''}"
+							class={attachmentFile
+								? 'sr-only'
+								: 'absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-wait disabled:opacity-60'}
+						/>
+						{#if !attachmentFile}
+							<label
+								class="field-file flex cursor-pointer items-center justify-center gap-2"
+								for="contact-attachment"
+								aria-hidden="true"
+							>
+								<AppIcon name="upload" class="h-4 w-4" />
+								<span>{t('Choose file')}</span>
+							</label>
+						{/if}
+					</div>
 					{#if stagedUploadToken}
 						<input type="hidden" name={CONTACT_UPLOAD_TOKEN_FIELD} value={stagedUploadToken} />
 					{/if}
 					{#if attachmentFile}
 						<div
-							class="mt-3 flex items-start gap-3 rounded-xl border border-slate-700/80 bg-slate-950/60 p-3"
+							class="mt-3 flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--raised)] p-3"
 						>
 							{#if attachmentPreviewUrl}
 								<img
 									src={attachmentPreviewUrl}
 									alt={t('Selected image preview')}
-									class="h-20 w-20 shrink-0 rounded-lg border border-slate-700 object-cover"
+									class="h-20 w-20 shrink-0 rounded-lg border border-[var(--line)] object-cover"
 								/>
 							{/if}
 							<div class="min-w-0 flex-1 space-y-1">
-								<p class="truncate text-sm text-slate-200" dir="auto">
+								<p class="truncate text-sm font-medium text-[var(--ink)]" dir="auto">
 									<span class="sr-only">{t('Selected image')}: </span>
 									{attachmentFile.name}
 								</p>
-								<p class="text-xs text-slate-500">{attachmentSizeText}</p>
+								<p class="text-xs text-[var(--muted)] tabular-nums">{attachmentSizeText}</p>
 								{#if attachmentUploading}
-									<p role="status" aria-live="polite" class="text-xs text-indigo-300">
+									<p
+										role="status"
+										aria-live="polite"
+										class="text-xs font-medium text-[var(--primary)]"
+									>
 										{attachmentProgressText}
 									</p>
 									<div
@@ -826,22 +852,19 @@
 										aria-valuemin="0"
 										aria-valuemax={attachmentTotalChunks}
 										aria-valuenow={attachmentUploadedChunks}
-										class="h-1.5 overflow-hidden rounded-full bg-slate-800"
+										class="progress-track"
 									>
-										<div
-											class="h-full rounded-full bg-indigo-500 transition-[width] motion-reduce:transition-none"
-											style:width={`${attachmentProgressPercent}%`}
-										></div>
+										<div class="progress-fill" style="width: {attachmentProgressPercent}%"></div>
 									</div>
 								{:else if stagedUploadToken}
-									<p role="status" class="text-xs text-emerald-300">
+									<p role="status" class="text-xs font-medium text-[var(--income)]">
 										{t('Image ready to attach.')}
 									</p>
 								{:else if attachmentRetryable && attachmentFile}
 									<button
 										type="button"
 										onclick={retryAttachmentUpload}
-										class="cursor-pointer text-xs font-medium text-indigo-300 underline decoration-indigo-400/50 underline-offset-2 transition hover:text-indigo-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+										class="link cursor-pointer text-xs"
 									>
 										{t('Try uploading again')}
 									</button>
@@ -852,7 +875,7 @@
 									type="button"
 									disabled={attachmentUploading}
 									onclick={() => attachmentInput?.click()}
-									class="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 disabled:cursor-wait disabled:opacity-50"
+									class="btn btn-ghost btn-sm disabled:cursor-wait"
 								>
 									{t('Replace image')}
 								</button>
@@ -860,7 +883,7 @@
 									type="button"
 									disabled={attachmentUploading}
 									onclick={() => clearAttachmentSelection()}
-									class="cursor-pointer rounded-md px-2 py-1 text-xs text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 disabled:cursor-wait disabled:opacity-50"
+									class="btn btn-ghost btn-sm text-[var(--expense)] hover:bg-[var(--expense-soft)] disabled:cursor-wait"
 								>
 									{t('Remove image')}
 								</button>
@@ -868,18 +891,18 @@
 						</div>
 					{/if}
 					{#if attachmentErrorText}
-						<p id="contact-attachment-error" role="alert" class="mt-2 text-sm text-rose-300">
+						<p id="contact-attachment-error" role="alert" class="field-error">
 							{attachmentErrorText}
 						</p>
 					{/if}
 				</div>
 
 				<div>
-					<div class="mb-2 flex items-center justify-between gap-3">
-						<label for="contact-reply-email" class="text-sm font-medium text-slate-300">
+					<div class="field-label-row">
+						<label for="contact-reply-email" class="field-label">
 							{t('Reply email')}
 						</label>
-						<span class="text-xs text-slate-500">{t('Optional')}</span>
+						<span class="text-xs text-[var(--muted)]">{t('Optional')}</span>
 					</div>
 					<input
 						id="contact-reply-email"
@@ -898,9 +921,9 @@
 							? ' contact-reply-email-error'
 							: ''}"
 						oninput={handleReplyEmailInput}
-						class="block w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-start text-sm text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none aria-invalid:border-rose-500/70"
+						class="field text-start"
 					/>
-					<p id="contact-reply-email-help" class="mt-2 text-xs leading-5 text-slate-500">
+					<p id="contact-reply-email-help" class="field-hint">
 						{data.isAuthenticated
 							? t(
 									'We prefilled your account email. Replace it if you would rather get a reply somewhere else.'
@@ -908,14 +931,14 @@
 							: t('Leave this field empty if you do not need a reply.')}
 					</p>
 					{#if fieldError('replyEmail')}
-						<p id="contact-reply-email-error" class="mt-2 text-sm text-rose-300">
+						<p id="contact-reply-email-error" class="field-error">
 							{fieldError('replyEmail')}
 						</p>
 					{/if}
 					{#if normalizedReplyEmail}
 						<label
 							for="contact-reply-email-confirm"
-							class="mt-3 flex cursor-pointer items-start gap-2.5 text-sm leading-5 text-slate-300"
+							class="mt-3 flex cursor-pointer items-start gap-2.5 text-sm leading-5 text-[var(--ink-2)]"
 						>
 							<input
 								id="contact-reply-email-confirm"
@@ -929,51 +952,54 @@
 									? 'contact-reply-email-confirm-error'
 									: undefined}
 								onchange={clearTransientFeedback}
-								class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-600 bg-slate-950 text-indigo-600 accent-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+								class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer"
 							/>
 							<span>{t('This is my email address')}</span>
 						</label>
 						{#if fieldError('replyEmailConfirmed')}
-							<p id="contact-reply-email-confirm-error" class="mt-2 text-sm text-rose-300">
+							<p id="contact-reply-email-confirm-error" class="field-error">
 								{fieldError('replyEmailConfirmed')}
 							</p>
 						{/if}
 					{/if}
 				</div>
 
-				<button
-					type="submit"
-					disabled={submitDisabled}
-					aria-busy={submitting}
-					class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-950/30 transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:min-w-40"
-				>
-					{#if submitting}
-						<svg
-							aria-hidden="true"
-							viewBox="0 0 24 24"
-							fill="none"
-							class="h-4 w-4 animate-spin motion-reduce:animate-none"
-						>
-							<circle
-								cx="12"
-								cy="12"
-								r="9"
-								stroke="currentColor"
-								stroke-opacity="0.3"
-								stroke-width="2.5"
-							/>
-							<path
-								d="M21 12a9 9 0 0 0-9-9"
-								stroke="currentColor"
-								stroke-width="2.5"
-								stroke-linecap="round"
-							/>
-						</svg>
-						{t('Sending…')}
-					{:else}
-						{t('Send message')}
-					{/if}
-				</button>
+				<div class="flex justify-end border-t border-[var(--line)] pt-5">
+					<button
+						type="submit"
+						disabled={submitDisabled}
+						aria-busy={submitting}
+						class="btn btn-primary w-full sm:w-auto sm:min-w-40"
+					>
+						{#if submitting}
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								class="h-4 w-4 animate-spin motion-reduce:animate-none"
+							>
+								<circle
+									cx="12"
+									cy="12"
+									r="9"
+									stroke="currentColor"
+									stroke-opacity="0.3"
+									stroke-width="2.5"
+								/>
+								<path
+									d="M21 12a9 9 0 0 0-9-9"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+								/>
+							</svg>
+							{t('Sending…')}
+						{:else}
+							<AppIcon name="send" class="h-4 w-4" />
+							{t('Send message')}
+						{/if}
+					</button>
+				</div>
 			</form>
 		</section>
 	</div>

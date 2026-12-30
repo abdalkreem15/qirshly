@@ -195,9 +195,7 @@ export const load: ServerLoad = async ({ locals, url }) => {
 	const categories: CategoryTotal[] = Array.from(categoryMap, ([category, amount]) => ({
 		category,
 		amount
-	}))
-		.sort((a, b) => b.amount - a.amount)
-		.slice(0, 8);
+	})).sort((a, b) => b.amount - a.amount);
 
 	// Filter options always reflect the whole period, not the current filtered view.
 	const filterCategories = Array.from(

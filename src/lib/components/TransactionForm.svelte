@@ -1,27 +1,31 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { untrack } from 'svelte';
 	import CategoryField from '#lib/components/CategoryField.svelte';
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import { getDateStringInTimeZone } from '#lib/date.js';
 	import { getLocalization } from '#lib/i18n.js';
+	import AppIcon from './AppIcon.svelte';
 
 	let {
 		categories,
 		defaultType,
 		timezone = 'Africa/Cairo',
-		defaultDate
+		defaultDate,
+		onCancel
 	}: {
 		categories: string[];
 		defaultType?: 'expense' | 'income' | null;
 		timezone?: string;
 		defaultDate?: string;
+		onCancel?: () => void;
 	} = $props();
 	const { t } = getLocalization();
 	const getDefaultDate = () => defaultDate ?? getDateStringInTimeZone(timezone);
 
 	let title = $state('');
 	let amount = $state('');
-	let type = $derived(defaultType ?? 'expense');
+	let type = $state<'expense' | 'income'>(untrack(() => defaultType ?? 'expense'));
 	let category = $state('General');
 	let creatingCategory = $state(false);
 	let newCategory = $state('');
@@ -29,13 +33,21 @@
 	let submitting = $state(false);
 	let preparingReceipt = $state(false);
 	let receiptKey = $state(0);
+
+	$effect(() => {
+		if (defaultType === 'expense' || defaultType === 'income') type = defaultType;
+	});
+
+	$effect(() => {
+		if (!defaultDate) date = getDateStringInTimeZone(timezone);
+	});
 </script>
 
 <form
 	method="POST"
 	action="?/addTransaction"
 	enctype="multipart/form-data"
-	use:enhance={() => {
+	{@attach enhance(() => {
 		submitting = true;
 		return async ({ result, update }) => {
 			submitting = false;
@@ -51,14 +63,24 @@
 			}
 			await update();
 		};
-	}}
-	class="space-y-4 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 sm:p-5"
+	})}
+	class="space-y-4 rounded-[14px] border border-[var(--line-strong)] bg-[var(--surface)] p-4 sm:p-5"
 >
-	<h2 class="text-lg font-semibold text-slate-100">{t('Add Transaction')}</h2>
+	<div class="flex items-start justify-between gap-3">
+		<div>
+			<p class="kicker">{t('New entry')}</p>
+			<h3 class="section-title mt-1 text-xl">{t('Add Transaction')}</h3>
+		</div>
+		{#if onCancel}
+			<button type="button" class="btn-icon" aria-label={t('Close')} onclick={onCancel}>
+				<AppIcon name="x" class="h-5 w-5" />
+			</button>
+		{/if}
+	</div>
 
-	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-		<label class="block text-sm text-slate-300">
-			{t('Title')}
+	<div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+		<label class="block sm:col-span-2">
+			<span class="field-label">{t('Title')}</span>
 			<input
 				type="text"
 				name="title"
@@ -66,12 +88,12 @@
 				required
 				maxlength="120"
 				placeholder={t('e.g. Groceries or Freelance')}
-				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
+				class="field"
 			/>
 		</label>
 
-		<label class="block text-sm text-slate-300">
-			{t('Amount')}
+		<label class="block">
+			<span class="field-label">{t('Amount')}</span>
 			<input
 				type="number"
 				name="amount"
@@ -81,45 +103,49 @@
 				max="1000000000"
 				required
 				placeholder="0.00"
-				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
+				inputmode="decimal"
+				class="field num"
 			/>
 		</label>
 
-		<label class="block text-sm text-slate-300">
-			{t('Type')}
-			<select
-				name="type"
-				bind:value={type}
-				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
-			>
+		<label class="block">
+			<span class="field-label">{t('Type')}</span>
+			<select name="type" bind:value={type} class="field">
 				<option value="expense">{t('Expense')}</option>
 				<option value="income">{t('Income')}</option>
 			</select>
 		</label>
 
 		<CategoryField {categories} bind:category bind:creatingCategory bind:newCategory />
-	</div>
 
-	<label class="block text-sm text-slate-300">
-		{t('Date')}
-		<input
-			type="date"
-			name="date"
-			bind:value={date}
-			required
-			class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
-		/>
-	</label>
+		<label class="block">
+			<span class="field-label">{t('Date')}</span>
+			<input type="date" name="date" bind:value={date} required class="field" />
+		</label>
+	</div>
 
 	{#key receiptKey}
 		<ReceiptField bind:processing={preparingReceipt} />
 	{/key}
 
-	<button
-		type="submit"
-		disabled={submitting || preparingReceipt}
-		class="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+	<div
+		class="flex flex-col-reverse gap-2 border-t border-[var(--line)] pt-4 sm:flex-row sm:justify-end"
 	>
-		{preparingReceipt ? t('Preparing image…') : submitting ? t('Saving...') : t('Save Transaction')}
-	</button>
+		{#if onCancel}
+			<button type="button" class="btn btn-secondary" onclick={onCancel}>
+				{t('Cancel')}
+			</button>
+		{/if}
+		<button
+			type="submit"
+			disabled={submitting || preparingReceipt}
+			class="btn btn-primary w-full sm:w-auto"
+		>
+			{preparingReceipt
+				? t('Preparing image…')
+				: submitting
+					? t('Saving...')
+					: t('Save Transaction')}
+		</button>
+	</div>
 </form>

@@ -86,6 +86,10 @@ const arabicTranslations: Record<string, string> = {
 	'Due recurring transactions are only added after you confirm each occurrence.':
 		'لن تتم إضافة المعاملات المستحقة إلا بعد تأكيد كل معاملة.',
 	'Add recurring transaction': 'إضافة معاملة متكررة',
+	'Create a schedule for bills or income that repeat.': 'أنشئ جدولًا للفواتير أو الدخل الذي يتكرر.',
+	'Delete this schedule?': 'هل تريد حذف هذا الجدول؟',
+	'Future occurrences will stop. Transactions already recorded are kept.':
+		'ستتوقف التكرارات المستقبلية. ستبقى المعاملات المسجلة كما هي.',
 	Frequency: 'التكرار',
 	'Starts on': 'تبدأ في',
 	'Ends on (optional)': 'تنتهي في (اختياري)',
@@ -122,6 +126,7 @@ const arabicTranslations: Record<string, string> = {
 	Weekly: 'أسبوعي',
 	Monthly: 'شهري',
 	Yearly: 'سنوي',
+	Period: 'الفترة',
 	'Report week': 'أسبوع التقرير',
 	'Report month': 'شهر التقرير',
 	'Report year': 'سنة التقرير',
@@ -183,6 +188,16 @@ const arabicTranslations: Record<string, string> = {
 	'View all transactions': 'عرض كل المعاملات',
 	'Edit Transaction': 'تعديل المعاملة',
 	Close: 'إغلاق',
+	'Delete transaction': 'حذف المعاملة',
+	'Keep transaction': 'الإبقاء على المعاملة',
+	'This permanently deletes the transaction and any attached receipt.':
+		'سيؤدي هذا إلى حذف المعاملة وأي إيصال مرفق بها نهائيًا.',
+	'Remove this budget?': 'هل تريد إزالة هذه الميزانية؟',
+	Keep: 'إبقاء',
+	'Financial overview': 'النظرة المالية',
+	'New entry': 'قيد جديد',
+	'Set a budget': 'حدّد ميزانية',
+	'Deleting…': 'جارٍ الحذف…',
 	'Add Transaction': 'إضافة معاملة',
 	Title: 'العنوان',
 	'e.g. Groceries or Freelance': 'مثال: مشتريات أو عمل حر',
@@ -286,6 +301,11 @@ const arabicTranslations: Record<string, string> = {
 	'qirshly home': 'الصفحة الرئيسية لقرشلي',
 	'Page not found': 'الصفحة غير موجودة',
 	'Something went wrong': 'حدث خطأ ما',
+	'Skip to content': 'تخطَّ إلى المحتوى',
+	Appearance: 'المظهر',
+	Light: 'فاتح',
+	Evening: 'مسائي',
+	System: 'النظام',
 	'No expenses yet': 'لا توجد مصروفات بعد',
 	General: 'عام',
 	Food: 'طعام',
@@ -373,8 +393,10 @@ const arabicTranslations: Record<string, string> = {
 	'Recurring transaction limit reached. Delete a schedule first.':
 		'تم الوصول إلى حد المعاملات المتكررة. احذف جدولًا أولًا.',
 	'Changes saved.': 'تم حفظ التغييرات.',
+	'Something went wrong. Please try again.': 'حدث خطأ ما. يُرجى المحاولة مرة أخرى.',
 	'Only completed savings goals can be removed.': 'لا يمكن حذف أهداف الادخار إلا بعد اكتمالها.',
 	Timezone: 'المنطقة الزمنية',
+	'Please choose a valid timezone.': 'يرجى اختيار منطقة زمنية صالحة.',
 	'Your local timezone is used for daily dates, base income, and reports.':
 		'تُستخدم منطقتك الزمنية المحلية لتحديد التواريخ اليومية والدخل الأساسي والتقارير.',
 	'Expenses by category chart': 'رسم بياني للمصروفات حسب الفئة',
@@ -458,6 +480,7 @@ const arabicTranslations: Record<string, string> = {
 	'{{size}} KB': '{{size}} كيلوبايت',
 	'{{size}} MB': '{{size}} ميجابايت',
 	'Choose a JPEG, PNG, WebP, or GIF image.': 'اختر صورة بصيغة JPEG أو PNG أو WebP أو GIF.',
+	'Choose file': 'اختر ملف',
 	'The image is too large. Choose an image of 5 MB or smaller.':
 		'الصورة كبيرة جدًا. اختر صورة بحجم 5 ميجابايت أو أقل.',
 	'The image file is empty. Choose another image.': 'ملف الصورة فارغ. اختر صورة أخرى.',
@@ -504,13 +527,26 @@ const interpolate = (text: string, params?: TranslationParams): string =>
 export const translate = (locale: Locale, text: string, params?: TranslationParams): string =>
 	interpolate(locale === 'ar' ? (arabicTranslations[text] ?? text) : text, params);
 
-export const formatCurrency = (amount: number, locale: Locale): string =>
+const createCurrencyFormatter = (
+	locale: Locale,
+	signDisplay: Intl.NumberFormatOptions['signDisplay'] = 'auto'
+) =>
 	new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
 		style: 'currency',
 		currency: 'EGP',
 		currencyDisplay: locale === 'ar' ? 'symbol' : 'narrowSymbol',
-		maximumFractionDigits: 2
-	}).format(amount);
+		maximumFractionDigits: 2,
+		signDisplay
+	});
+
+export const formatCurrency = (amount: number, locale: Locale): string =>
+	createCurrencyFormatter(locale).format(amount);
+
+export const formatCurrencyParts = (
+	amount: number,
+	locale: Locale,
+	signDisplay: Intl.NumberFormatOptions['signDisplay'] = 'auto'
+): Intl.NumberFormatPart[] => createCurrencyFormatter(locale, signDisplay).formatToParts(amount);
 
 export const getLocalization = (): Localization => {
 	const localization = getContext<Localization | undefined>(I18N_CONTEXT);

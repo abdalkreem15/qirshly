@@ -44,6 +44,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	return resolve(event, {
 		transformPageChunk: ({ html }) =>
-			html.replace('<html lang="en">', `<html lang="${locale}" dir="${direction}">`)
+			html.replace('<html lang="en"', `<html lang="${locale}" dir="${direction}"`)
 	});
 };

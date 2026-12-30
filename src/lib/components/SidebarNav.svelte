@@ -40,28 +40,21 @@
 </script>
 
 {#snippet navLink(item: NavItem)}
-	{@const active = isNavItemActive(item, pathname)}
 	<a
 		href={navHref(item.href)}
-		aria-current={active ? 'page' : undefined}
+		aria-current={isNavItemActive(item, pathname) ? 'page' : undefined}
 		aria-label={collapsed ? t(item.label) : undefined}
 		title={collapsed ? t(item.label) : undefined}
 		onclick={onNavigate}
-		class="group relative flex items-center gap-3 rounded-xl py-3 text-sm transition {collapsed
-			? 'justify-center px-0'
-			: 'px-3'} {active
-			? 'nav-active font-medium text-white'
-			: 'text-slate-400 hover:bg-white/4 hover:text-white'}"
+		class="nav-link {collapsed ? 'justify-center px-0' : ''}"
 	>
-		<span
-			class="grid h-7 w-7 shrink-0 place-items-center rounded-lg {active
-				? 'bg-indigo-500/15 text-indigo-300'
-				: 'border border-slate-700/70 text-slate-500 group-hover:text-slate-300'}"
-		>
+		<span class="nav-glyph grid h-6 w-6 shrink-0 place-items-center">
 			<NavIcon name={item.icon} />
 		</span>
 		{#if !collapsed}
 			<span class="truncate">{t(item.label)}</span>
+		{:else}
+			<span class="sr-only">{t(item.label)}</span>
 		{/if}
 	</a>
 {/snippet}
@@ -75,7 +68,7 @@
 	{/each}
 
 	{#if accountItems.length > 0}
-		<div class="my-2 h-px bg-white/7" aria-hidden="true"></div>
+		<div class="my-2 h-px bg-[var(--line)]" aria-hidden="true"></div>
 		{#each accountItems as item (item.href)}
 			{@render navLink(item)}
 		{/each}

@@ -8,6 +8,8 @@
 		newCategory?: string;
 	}
 
+	const uid = $props.id();
+
 	let {
 		categories,
 		category = $bindable('General'),
@@ -15,6 +17,7 @@
 		newCategory = $bindable('')
 	}: Props = $props();
 	const { t } = getLocalization();
+	const selectId = `${uid}-category`;
 
 	function handleSelectionChange(selected: string) {
 		creatingCategory = selected === '__new_category__';
@@ -23,22 +26,24 @@
 	}
 </script>
 
-<div class="space-y-2">
-	<label class="block text-sm text-slate-300">
+<div>
+	<label class="field-label" for={selectId}>
 		{t('Category')}
-		<select
-			value={creatingCategory ? '__new_category__' : category}
-			onchange={(event) => handleSelectionChange(event.currentTarget.value)}
-			class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
-		>
-			{#each categories as option (option)}
-				<option value={option}>{t(option)}</option>
-			{/each}
-			<option value="__new_category__">{t('Add new category')}</option>
-		</select>
 	</label>
+	<select
+		id={selectId}
+		value={creatingCategory ? '__new_category__' : category}
+		onchange={(event) => handleSelectionChange(event.currentTarget.value)}
+		class="field"
+	>
+		{#each categories as option (option)}
+			<option value={option}>{t(option)}</option>
+		{/each}
+		<option value="__new_category__">{t('Add new category')}</option>
+	</select>
+
 	{#if creatingCategory}
-		<label class="block text-sm text-slate-300">
+		<label class="field-label mt-2.5">
 			{t('Category name')}
 			<input
 				type="text"
@@ -47,7 +52,7 @@
 				required
 				maxlength="50"
 				placeholder={t('Category name')}
-				class="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-slate-100 transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/10 focus:outline-none"
+				class="field mt-1.5"
 			/>
 		</label>
 	{:else}

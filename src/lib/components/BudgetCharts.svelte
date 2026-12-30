@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getLocalization } from '#lib/i18n.js';
-
-	type ChartModule = typeof import('chart.js');
+	import AppIcon from './AppIcon.svelte';
+	import Money from './Money.svelte';
 
 	interface CategorySpending {
 		category: string;
@@ -20,230 +20,199 @@
 	const { t, formatCurrency } = localization;
 	let locale = $derived(localization.locale);
 
-	let container = $state<HTMLDivElement | null>(null);
-	let categoryCanvas = $state<HTMLCanvasElement | null>(null);
-	let cashflowCanvas = $state<HTMLCanvasElement | null>(null);
-	let chartsVisible = $state(false);
-	let chartLibrary = $state<ChartModule | null>(null);
+	let activeCategory = $state<number | null>(null);
 
-	let categoryData = $derived.by(() => {
+	let categoryItems = $derived.by(() => {
 		// Re-translate category names when the interface language changes.
 		void locale;
 		const items = expenseByCategory.filter((item) => item.amount > 0);
-		return {
-			labels: items.map((item) => t(item.category)),
-			values: items.map((item) => item.amount)
-		};
+		const total = items.reduce((sum, item) => sum + item.amount, 0);
+
+		return items.map((item, index) => ({
+			...item,
+			label: t(item.category),
+			share: total > 0 ? (item.amount / total) * 100 : 0,
+			color: `var(--chart-${(index % 8) + 1})`
+		}));
 	});
 
-	// Chart.js is ~60 kB gzipped. Keep it out of the dashboard's initial bundle
-	// and fetch it only when the charts are about to enter the viewport.
-	$effect(() => {
-		if (!container || chartsVisible) return;
+	let categoryTotal = $derived(categoryItems.reduce((sum, item) => sum + item.amount, 0));
+	let netBalance = $derived(totalIncome - totalExpense);
+	let comparisonMax = $derived(Math.max(totalIncome, totalExpense, 1));
 
-		if (typeof IntersectionObserver === 'undefined') {
-			chartsVisible = true;
-			return;
-		}
+	let percentFormatter = $derived(
+		new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
+			style: 'percent',
+			maximumFractionDigits: 1
+		})
+	);
 
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) {
-					chartsVisible = true;
-					observer.disconnect();
-				}
-			},
-			{ rootMargin: '200px 0px' }
-		);
-
-		observer.observe(container);
-		return () => observer.disconnect();
-	});
-
-	$effect(() => {
-		if (!chartsVisible || chartLibrary) return;
-
-		let cancelled = false;
-		void import('chart.js')
-			.then((module) => {
-				if (!cancelled) chartLibrary = module;
-			})
-			.catch(() => {
-				// Leave the placeholder in place; the rest of the dashboard still works.
-			});
-
-		return () => {
-			cancelled = true;
-		};
-	});
-
-	$effect(() => {
-		const lib = chartLibrary;
-		if (!lib) return;
-
-		lib.Chart.register(
-			lib.ArcElement,
-			lib.Tooltip,
-			lib.Legend,
-			lib.DoughnutController,
-			lib.BarController,
-			lib.CategoryScale,
-			lib.LinearScale,
-			lib.BarElement
-		);
-	});
-
-	$effect(() => {
-		const lib = chartLibrary;
-		if (!lib || !categoryCanvas) return;
-
-		// Track locale so labels are recreated after a language switch.
-		void locale;
-
-		const hasData = categoryData.labels.length > 0;
-		const labels = hasData ? categoryData.labels : [t('No expenses yet')];
-		const values = hasData ? categoryData.values : [1];
-		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const compact = window.matchMedia('(max-width: 640px)').matches;
-
-		const chart = new lib.Chart(categoryCanvas, {
-			type: 'doughnut',
-			data: {
-				labels,
-				datasets: [
-					{
-						data: values,
-						backgroundColor: ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6'],
-						borderWidth: 0
-					}
-				]
-			},
-			options: {
-				responsive: true,
-				maintainAspectRatio: false,
-				animation: reduceMotion ? false : undefined,
-				plugins: {
-					tooltip: {
-						titleFont: { size: compact ? 11 : 12 },
-						bodyFont: { size: compact ? 11 : 12 },
-						callbacks: {
-							label: (context) => `${context.label}: ${formatCurrency(Number(context.parsed))}`
-						}
-					},
-					legend: {
-						position: 'bottom',
-						labels: {
-							color: '#cbd5e1',
-							boxWidth: 10,
-							boxHeight: 10,
-							padding: compact ? 10 : 14,
-							font: { size: compact ? 10 : 12 }
-						}
-					}
-				}
-			}
-		});
-
-		return () => chart.destroy();
-	});
-
-	$effect(() => {
-		const lib = chartLibrary;
-		if (!lib || !cashflowCanvas) return;
-
-		void locale;
-
-		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const compact = window.matchMedia('(max-width: 640px)').matches;
-
-		const chart = new lib.Chart(cashflowCanvas, {
-			type: 'bar',
-			data: {
-				labels: [t('Income'), t('Expenses')],
-				datasets: [
-					{
-						label: t('Amount'),
-						data: [totalIncome, totalExpense],
-						backgroundColor: ['#10b981', '#f43f5e'],
-						borderRadius: 6
-					}
-				]
-			},
-			options: {
-				responsive: true,
-				maintainAspectRatio: false,
-				animation: reduceMotion ? false : undefined,
-				plugins: {
-					legend: { display: false },
-					tooltip: {
-						titleFont: { size: compact ? 11 : 12 },
-						bodyFont: { size: compact ? 11 : 12 },
-						callbacks: {
-							label: (context) =>
-								`${context.dataset.label}: ${formatCurrency(Number(context.parsed.y))}`
-						}
-					}
-				},
-				scales: {
-					x: {
-						ticks: { color: '#cbd5e1', font: { size: compact ? 10 : 12 } },
-						grid: { display: false }
-					},
-					y: {
-						ticks: {
-							color: '#94a3b8',
-							font: { size: compact ? 10 : 12 },
-							callback: (value) => formatCurrency(Number(value))
-						},
-						grid: { color: 'rgba(148, 163, 184, 0.15)' }
-					}
-				}
-			}
-		});
-
-		return () => chart.destroy();
-	});
+	let incomeWidth = $derived((totalIncome / comparisonMax) * 100);
+	let expenseWidth = $derived((totalExpense / comparisonMax) * 100);
 </script>
 
-<div bind:this={container} class="grid grid-cols-1 gap-4 md:grid-cols-2">
-	<div class="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 shadow-xl shadow-black/5">
-		<div class="mb-3 flex items-center justify-between">
-			<h3 class="text-sm font-semibold text-slate-200">{t('Expenses by category')}</h3>
-			<span class="h-2 w-2 rounded-full bg-violet-400 shadow-[0_0_12px_rgba(167,139,250,0.8)]"
-			></span>
-		</div>
-		<div
-			class="relative h-56 sm:h-60"
-			role="img"
-			aria-label={t('Expenses by category chart')}
-			aria-busy={!chartLibrary}
-		>
-			<canvas bind:this={categoryCanvas}></canvas>
-			{#if !chartLibrary}
-				<p class="absolute inset-0 flex items-center justify-center text-xs text-slate-500">
-					{t('Loading chart…')}
-				</p>
+<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+	<section class="panel">
+		<div class="flex items-start justify-between gap-3">
+			<div class="flex min-w-0 items-start gap-2.5">
+				<span
+					class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]"
+				>
+					<AppIcon name="pie" class="h-4 w-4" />
+				</span>
+				<div class="min-w-0">
+					<h3 class="section-title text-lg">{t('Expenses by category')}</h3>
+					<p class="mt-1 text-xs text-[var(--muted)]">
+						{#if categoryItems.length > 0}
+							<Money amount={categoryTotal} class="font-medium text-[var(--ink-2)]" />
+						{:else}
+							{t('No expenses yet')}
+						{/if}
+					</p>
+				</div>
+			</div>
+			{#if categoryItems.length > 0}
+				<span class="count-badge shrink-0">{categoryItems.length}</span>
 			{/if}
 		</div>
-	</div>
 
-	<div class="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 shadow-xl shadow-black/5">
-		<div class="mb-3 flex items-center justify-between">
-			<h3 class="text-sm font-semibold text-slate-200">{t('Income vs. expenses')}</h3>
-			<span class="text-[11px] text-slate-500">{t('Overview')}</span>
+		{#if categoryItems.length === 0}
+			<div
+				class="mt-4 flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--line)] bg-[var(--inset)] px-4 text-center"
+			>
+				<span
+					class="mb-2.5 grid h-9 w-9 place-items-center rounded-full bg-[var(--surface)] text-[var(--muted)]"
+				>
+					<AppIcon name="pie" class="h-4 w-4" />
+				</span>
+				<p class="text-sm text-[var(--muted)]">{t('No expenses yet')}</p>
+			</div>
+		{:else}
+			<div
+				class="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-[var(--inset)]"
+				role="img"
+				aria-label="{t('Expenses by category chart')}: {t('Expenses')} {formatCurrency(
+					categoryTotal
+				)}"
+			>
+				{#each categoryItems as item, index (item.category)}
+					<span
+						class="h-full transition-opacity duration-150 motion-reduce:transition-none"
+						style="width: {item.share}%; background: {item.color}; opacity: {activeCategory ===
+							null || activeCategory === index
+							? 1
+							: 0.35};"
+					></span>
+				{/each}
+			</div>
+
+			<ul class="mt-4 space-y-1">
+				{#each categoryItems as item, index (item.category)}
+					<li
+						class="rounded-lg px-2 py-2 transition-colors duration-150 hover:bg-[var(--inset)] motion-reduce:transition-none"
+						onpointerenter={() => (activeCategory = index)}
+						onpointerleave={() => (activeCategory = null)}
+					>
+						<div class="flex items-baseline justify-between gap-3">
+							<span class="flex min-w-0 items-center gap-2">
+								<span
+									class="h-2.5 w-2.5 shrink-0 rounded-sm"
+									style="background: {item.color}"
+									aria-hidden="true"
+								></span>
+								<span class="truncate text-sm font-medium text-[var(--ink)]">
+									{item.label}
+								</span>
+							</span>
+							<span class="flex shrink-0 items-baseline gap-2 text-xs">
+								<Money amount={item.amount} class="font-medium text-[var(--ink-2)]" />
+								<span class="w-12 text-end text-[var(--muted)] tabular-nums">
+									{percentFormatter.format(item.share / 100)}
+								</span>
+							</span>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
+	<section class="panel">
+		<div class="flex items-start justify-between gap-3">
+			<div class="flex min-w-0 items-start gap-2.5">
+				<span
+					class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--income-soft)] text-[var(--income)]"
+				>
+					<AppIcon name="reports" class="h-4 w-4" />
+				</span>
+				<div class="min-w-0">
+					<h3 class="section-title text-lg">{t('Income vs. expenses')}</h3>
+					<p class="mt-1 text-xs text-[var(--muted)]">{t('Overview')}</p>
+				</div>
+			</div>
 		</div>
-		<div
-			class="relative h-56 sm:h-60"
-			role="img"
-			aria-label={t('Income vs. expenses chart')}
-			aria-busy={!chartLibrary}
-		>
-			<canvas bind:this={cashflowCanvas}></canvas>
-			{#if !chartLibrary}
-				<p class="absolute inset-0 flex items-center justify-center text-xs text-slate-500">
-					{t('Loading chart…')}
-				</p>
-			{/if}
+
+		<div class="mt-5 space-y-4" role="group" aria-label={t('Income vs. expenses chart')}>
+			<div>
+				<div class="flex items-baseline justify-between gap-3">
+					<span class="flex items-center gap-1.5 text-sm font-medium text-[var(--ink-2)]">
+						<span
+							class="grid h-5 w-5 place-items-center rounded-full bg-[var(--income-soft)] text-[var(--income)]"
+							aria-hidden="true"
+						>
+							<AppIcon name="arrow-down" class="h-3 w-3" />
+						</span>
+						{t('Income')}
+					</span>
+					<Money
+						amount={totalIncome}
+						sign="income"
+						class="text-sm font-semibold text-[var(--income)]"
+					/>
+				</div>
+				<div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--inset)]">
+					<div
+						class="h-full rounded-full bg-[var(--income)] transition-[width] duration-500 motion-reduce:transition-none"
+						style="width: {incomeWidth}%"
+					></div>
+				</div>
+			</div>
+
+			<div>
+				<div class="flex items-baseline justify-between gap-3">
+					<span class="flex items-center gap-1.5 text-sm font-medium text-[var(--ink-2)]">
+						<span
+							class="grid h-5 w-5 place-items-center rounded-full bg-[var(--expense-soft)] text-[var(--expense)]"
+							aria-hidden="true"
+						>
+							<AppIcon name="arrow-up" class="h-3 w-3" />
+						</span>
+						{t('Expenses')}
+					</span>
+					<Money
+						amount={totalExpense}
+						sign="expense"
+						class="text-sm font-semibold text-[var(--expense)]"
+					/>
+				</div>
+				<div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--inset)]">
+					<div
+						class="h-full rounded-full bg-[var(--expense)] transition-[width] duration-500 motion-reduce:transition-none"
+						style="width: {expenseWidth}%"
+					></div>
+				</div>
+			</div>
 		</div>
-	</div>
+
+		<div class="mt-5 flex items-baseline justify-between gap-3 border-t border-[var(--line)] pt-4">
+			<span class="text-xs font-semibold text-[var(--muted)]">{t('Net Balance')}</span>
+			<Money
+				amount={netBalance}
+				sign="signed"
+				class="text-base font-semibold {netBalance < 0
+					? 'text-[var(--expense)]'
+					: 'text-[var(--ink)]'}"
+			/>
+		</div>
+	</section>
 </div>
