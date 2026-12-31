@@ -274,7 +274,7 @@ export const actions = {
 			}
 		}
 
-		return { success: true };
+		return { success: true, receiptStatus: receipt ? 'attached' : 'none' };
 	},
 
 	updateTransaction: async ({ request, locals }: RequestEvent) => {
@@ -327,8 +327,8 @@ export const actions = {
 			return fail(404, { error: 'Transaction not found.' });
 		}
 
+		const previousReceiptBytes = await getReceiptByteSize(id, locals.user.id);
 		if (receipt) {
-			const previousReceiptBytes = await getReceiptByteSize(id, locals.user.id);
 			const storageError = await getReceiptStorageLimitError(
 				locals.user.id,
 				receipt.byteSize - previousReceiptBytes
@@ -393,7 +393,13 @@ export const actions = {
 			return fail(500, { error: 'Could not save the receipt. Please try again.' });
 		}
 
-		return { success: true };
+		const receiptStatus = receipt
+			? 'attached'
+			: removeReceipt && previousReceiptBytes > 0
+				? 'removed'
+				: 'none';
+
+		return { success: true, receiptStatus };
 	},
 
 	deleteTransaction: async ({ request, locals }: RequestEvent) => {

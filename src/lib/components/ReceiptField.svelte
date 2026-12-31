@@ -103,7 +103,11 @@
 	</div>
 
 	{#if existingReceipt && existingUrl && !selectedFile}
-		<div class="flex items-center gap-3 rounded-xl border border-line bg-inset p-3">
+		<div
+			class="receipt-tile flex items-center gap-3 rounded-xl border border-line bg-inset p-3 {removeExisting
+				? 'receipt-tile-removing'
+				: ''}"
+		>
 			<a href={existingUrl} target="_blank" rel="noreferrer" class="shrink-0">
 				<img
 					src={existingUrl}
@@ -133,7 +137,7 @@
 	{/if}
 
 	{#if previewUrl}
-		<div class="flex items-center gap-3 rounded-xl border border-line-strong bg-primary-soft p-3">
+		<div class="receipt-tile receipt-tile-ready flex items-center gap-3 rounded-xl border p-3">
 			<img
 				src={previewUrl}
 				alt={t('Receipt preview')}
@@ -172,9 +176,23 @@
 	</label>
 
 	{#if processing}
-		<p class="flex items-center gap-1.5 text-xs text-primary" role="status">
+		<p class="receipt-status receipt-status-working" role="status">
 			<AppIcon name="clock" class="h-3.5 w-3.5" />
 			{t('Preparing image…')}
+		</p>
+	{:else if previewUrl && selectedFile}
+		<p class="receipt-status receipt-status-success" role="status">
+			<span class="receipt-status-icon" aria-hidden="true">
+				<AppIcon name="check" class="h-3 w-3" />
+			</span>
+			{t('Receipt ready. It will be attached when you save.')}
+		</p>
+	{:else if existingReceipt && existingUrl && removeExisting}
+		<p class="receipt-status receipt-status-removing" role="status">
+			<span class="receipt-status-icon" aria-hidden="true">
+				<AppIcon name="trash" class="h-3 w-3" />
+			</span>
+			{t('Receipt will be removed when you save.')}
 		</p>
 	{/if}
 

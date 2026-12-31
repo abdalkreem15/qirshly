@@ -128,6 +128,8 @@
 	}
 
 	let collapseIconFlipped = $derived((locale === 'ar') !== sidebarCollapsed);
+	let localeLabel = $derived(locale === 'en' ? 'العربية' : 'English');
+	let compactLocaleLabel = $derived(locale === 'en' ? 'ع' : 'E');
 </script>
 
 {#snippet pageContent()}
@@ -152,9 +154,7 @@
 {#if user}
 	<div
 		dir={locale === 'ar' ? 'rtl' : 'ltr'}
-		class="app-shell lg:grid {sidebarCollapsed
-			? 'lg:grid-cols-[76px_minmax(0,1fr)]'
-			: 'lg:grid-cols-[264px_minmax(0,1fr)]'}"
+		class="app-shell {sidebarCollapsed ? 'is-sidebar-collapsed' : ''}"
 	>
 		<aside class="app-topbar">
 			<div
@@ -178,12 +178,12 @@
 					<button
 						type="button"
 						class="btn btn-secondary btn-sm min-w-11 px-2.5"
-						aria-label={locale === 'en' ? 'العربية' : 'English'}
+						aria-label={localeLabel}
 						onclick={toggleLocale}
 					>
-						<span class="lg:hidden">{locale === 'en' ? 'العربية' : 'English'}</span>
+						<span class="lg:hidden">{compactLocaleLabel}</span>
 						<span class="hidden lg:inline">
-							{locale === 'en' ? 'العربية' : 'English'}
+							{sidebarCollapsed ? compactLocaleLabel : localeLabel}
 						</span>
 					</button>
 					<button
@@ -290,11 +290,11 @@
 				<button
 					type="button"
 					class="btn btn-secondary btn-sm min-w-10 px-2 sm:min-w-11 sm:px-2.5"
-					aria-label={locale === 'en' ? 'العربية' : 'English'}
+					aria-label={localeLabel}
 					onclick={toggleLocale}
 				>
-					<span class="sm:hidden">{locale === 'en' ? 'ع' : 'EN'}</span>
-					<span class="hidden sm:inline">{locale === 'en' ? 'العربية' : 'English'}</span>
+					<span class="sm:hidden">{compactLocaleLabel}</span>
+					<span class="hidden sm:inline">{localeLabel}</span>
 				</button>
 				{#if !isSignInPage && !isSignUpPage}
 					<a href={resolve('/sign-in')} class="link hidden px-2 sm:inline">

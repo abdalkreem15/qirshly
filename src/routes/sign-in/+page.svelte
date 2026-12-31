@@ -20,10 +20,10 @@
 
 <div class="flex flex-1 flex-col py-4 sm:py-8">
 	<div
-		class="mx-auto my-auto grid w-full max-w-4xl overflow-hidden rounded-[22px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-float)] md:grid-cols-[0.92fr_1.08fr]"
+		class="mx-auto my-auto grid w-full max-w-4xl overflow-hidden rounded-[22px] border border-line bg-surface shadow-float md:grid-cols-[0.92fr_1.08fr]"
 	>
 		<section
-			class="relative hidden flex-col justify-between overflow-hidden bg-[var(--ink)] p-8 text-[var(--canvas)] md:flex"
+			class="relative hidden flex-col justify-between overflow-hidden bg-ink p-8 text-canvas md:flex"
 		>
 			<div
 				class="pointer-events-none absolute inset-0 opacity-20"
@@ -31,13 +31,13 @@
 				style="background-image: linear-gradient(to right, currentColor 1px, transparent 1px); background-size: 3.5rem 100%;"
 			></div>
 			<div
-				class="pointer-events-none absolute -end-16 -top-20 h-64 w-64 rounded-full opacity-15"
+				class="pointer-events-none absolute -inset-e-16 -top-20 h-64 w-64 rounded-full opacity-15"
 				style="background: radial-gradient(circle, var(--accent-bright), transparent 68%);"
 				aria-hidden="true"
 			></div>
 
 			<div class="relative flex items-center gap-2">
-				<span class="h-px w-6 bg-[var(--accent-bright)]" aria-hidden="true"></span>
+				<span class="h-px w-6 bg-accent-bright" aria-hidden="true"></span>
 				<p class="kicker" style="color: inherit">
 					{t('Personal finance, simplified')}
 				</p>
@@ -65,7 +65,7 @@
 		<section class="p-5 sm:p-9">
 			<div class="mb-6 sm:mb-8">
 				<p class="kicker flex items-center gap-2">
-					<span class="h-px w-5 bg-[var(--accent)]" aria-hidden="true"></span>
+					<span class="h-px w-5 bg-accent" aria-hidden="true"></span>
 					{t('Welcome back')}
 				</p>
 				<h1 class="display-title mt-2">{t('Sign in to qirshly')}</h1>
@@ -83,7 +83,7 @@
 					bind:this={errorPanel}
 					role="alert"
 					tabindex="-1"
-					class="notice notice-error mb-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] sm:mb-5"
+					class="notice notice-error mb-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus) sm:mb-5"
 				>
 					<AppIcon name="alert" class="mt-0.5 h-4 w-4 shrink-0" />
 					<p class="min-w-0">{t(form.error)}</p>
@@ -143,9 +143,7 @@
 				</button>
 			</form>
 
-			<p
-				class="mt-5 border-t border-[var(--line)] pt-5 text-center text-sm text-[var(--muted)] sm:mt-7"
-			>
+			<p class="mt-5 border-t border-line pt-5 text-center text-sm text-muted sm:mt-7">
 				<span>{t("Don't have an account?")}</span>
 				<a
 					href={resolve('/sign-up')}

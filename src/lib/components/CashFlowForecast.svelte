@@ -5,6 +5,7 @@
 		type CashFlowForecast,
 		type ForecastOccurrence
 	} from '#lib/recurring.js';
+	import { transactionArrow } from '#lib/icons.js';
 	import { getLocalization } from '#lib/i18n.js';
 	import AppIcon from './AppIcon.svelte';
 	import Money from './Money.svelte';
@@ -57,8 +58,8 @@
 	const formatMonth = (key: string) => monthFormatter.format(new Date(`${key}-01T00:00:00Z`));
 </script>
 
-<section id="forecast" class="panel scroll-mt-24 space-y-5">
-	<div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+<section id="forecast" class="panel scroll-mt-24 space-y-4 sm:space-y-5">
+	<div class="space-y-4">
 		<div class="flex min-w-0 items-start gap-2.5">
 			<span
 				class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]"
@@ -78,16 +79,16 @@
 
 		<nav
 			aria-label={t('Forecast period')}
-			class="flex shrink-0 flex-wrap gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1"
+			class="grid w-full grid-cols-3 gap-1 rounded-xl border border-[var(--line)] bg-[var(--inset)] p-1"
 		>
 			{#each horizonOptions as option (option.days)}
 				<a
 					href={resolve(`/recurring?forecast=${option.days}`)}
 					aria-current={horizon === option.days ? 'page' : undefined}
-					class="flex min-h-10 items-center rounded-lg px-3 text-xs font-medium transition-colors {horizon ===
+					class="flex min-h-11 items-center justify-center rounded-lg px-1.5 py-1 text-center text-[0.68rem] leading-tight font-medium transition-all sm:px-2 sm:text-xs {horizon ===
 					option.days
-						? 'bg-[var(--ink)] text-[var(--canvas)]'
-						: 'text-[var(--ink-2)] hover:bg-[var(--inset)] hover:text-[var(--ink)]'}"
+						? 'bg-[image:var(--primary-gradient)] text-[var(--on-primary)] shadow-[var(--glow-primary-soft)]'
+						: 'text-[var(--ink-2)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'}"
 				>
 					{t(option.label)}
 				</a>
@@ -96,32 +97,32 @@
 	</div>
 
 	<dl
-		class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--line)] sm:grid-cols-4"
+		class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--line)]"
 	>
-		<div class="bg-[var(--raised)] p-3.5">
+		<div class="min-w-0 bg-[var(--raised)] p-3 sm:p-3.5">
 			<dt class="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
-				<span class="h-0.5 w-3 rounded-full bg-[var(--income)]" aria-hidden="true"></span>
+				<span class="h-0.5 w-3 shrink-0 rounded-full bg-[var(--income)]" aria-hidden="true"></span>
 				{t('Expected income')}
 			</dt>
-			<dd class="mt-1.5 text-base font-semibold text-[var(--income)] sm:text-lg">
+			<dd class="forecast-stat-value mt-1.5 overflow-hidden font-semibold text-[var(--income)]">
 				<Money amount={forecast.summary.income} sign="income" />
 			</dd>
 		</div>
 
-		<div class="bg-[var(--raised)] p-3.5">
+		<div class="min-w-0 bg-[var(--raised)] p-3 sm:p-3.5">
 			<dt class="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
-				<span class="h-0.5 w-3 rounded-full bg-[var(--expense)]" aria-hidden="true"></span>
+				<span class="h-0.5 w-3 shrink-0 rounded-full bg-[var(--expense)]" aria-hidden="true"></span>
 				{t('Expected bills')}
 			</dt>
-			<dd class="mt-1.5 text-base font-semibold text-[var(--expense)] sm:text-lg">
+			<dd class="forecast-stat-value mt-1.5 overflow-hidden font-semibold text-[var(--expense)]">
 				<Money amount={forecast.summary.expense} sign="expense" />
 			</dd>
 		</div>
 
-		<div class="bg-[var(--raised)] p-3.5">
+		<div class="min-w-0 bg-[var(--raised)] p-3 sm:p-3.5">
 			<dt class="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
 				<span
-					class="h-0.5 w-3 rounded-full {forecast.summary.net < 0
+					class="h-0.5 w-3 shrink-0 rounded-full {forecast.summary.net < 0
 						? 'bg-[var(--expense)]'
 						: 'bg-[var(--primary)]'}"
 					aria-hidden="true"
@@ -129,7 +130,7 @@
 				{t('Expected net')}
 			</dt>
 			<dd
-				class="mt-1.5 text-base font-semibold sm:text-lg {forecast.summary.net < 0
+				class="forecast-stat-value mt-1.5 overflow-hidden font-semibold {forecast.summary.net < 0
 					? 'text-[var(--expense)]'
 					: 'text-[var(--primary)]'}"
 			>
@@ -137,12 +138,14 @@
 			</dd>
 		</div>
 
-		<div class="bg-[var(--raised)] p-3.5">
+		<div class="min-w-0 bg-[var(--raised)] p-3 sm:p-3.5">
 			<dt class="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
-				<AppIcon name="repeat" class="h-3.5 w-3.5" />
+				<AppIcon name="repeat" class="h-3.5 w-3.5 shrink-0" />
 				{t('Upcoming occurrences')}
 			</dt>
-			<dd class="mt-1.5 text-base font-semibold text-[var(--ink)] tabular-nums sm:text-lg">
+			<dd
+				class="forecast-stat-value mt-1.5 overflow-hidden font-semibold text-[var(--ink)] tabular-nums"
+			>
 				{countFormatter.format(forecast.summary.count)}
 			</dd>
 		</div>
@@ -187,9 +190,7 @@
 						class="divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)]"
 					>
 						{#each month.occurrences as occurrence (`${occurrence.ruleId}-${occurrence.date}`)}
-							<li
-								class="flex flex-col gap-2 bg-[var(--raised)] p-3 sm:flex-row sm:items-center sm:justify-between"
-							>
+							<li class="bg-[var(--raised)] p-3.5">
 								<div class="flex min-w-0 items-start gap-3">
 									<span
 										class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg {occurrence.type ===
@@ -198,31 +199,27 @@
 											: 'bg-[var(--expense-soft)] text-[var(--expense)]'}"
 										aria-hidden="true"
 									>
-										<AppIcon
-											name={occurrence.type === 'income' ? 'arrow-down' : 'arrow-up'}
-											class="h-3.5 w-3.5"
-										/>
+										<AppIcon name={transactionArrow(occurrence.type)} class="h-3.5 w-3.5" />
 									</span>
 
-									<div class="min-w-0">
+									<div class="min-w-0 flex-1">
 										<p class="text-sm font-medium break-words text-[var(--ink)]">
 											{occurrence.title}
 										</p>
-										<p class="mt-0.5 text-xs break-words text-[var(--muted)]">
+										<p class="mt-0.5 text-xs leading-relaxed break-words text-[var(--muted)]">
 											{formatDate(occurrence.date)} · {t(occurrence.category)} · {frequencyLabel(
 												occurrence.frequency
 											)}
 										</p>
+										<Money
+											amount={occurrence.amount}
+											sign={occurrence.type === 'income' ? 'income' : 'expense'}
+											class="mt-1.5 text-sm font-semibold {occurrence.type === 'income'
+												? 'text-[var(--income)]'
+												: 'text-[var(--expense)]'}"
+										/>
 									</div>
 								</div>
-
-								<Money
-									amount={occurrence.amount}
-									sign={occurrence.type === 'income' ? 'income' : 'expense'}
-									class="shrink-0 ps-11 text-sm font-semibold sm:ps-0 {occurrence.type === 'income'
-										? 'text-[var(--income)]'
-										: 'text-[var(--expense)]'}"
-								/>
 							</li>
 						{/each}
 					</ul>

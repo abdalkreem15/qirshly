@@ -5,6 +5,7 @@
 		applyThemePreference,
 		getThemePreference,
 		THEME_EVENT,
+		type ResolvedTheme,
 		type ThemePreference
 	} from '#lib/theme.js';
 	import AppIcon from './AppIcon.svelte';
@@ -14,14 +15,18 @@
 	const { t } = getLocalization();
 
 	let preference = $state<ThemePreference>('system');
+	let systemPrefersDark = $state(false);
 
 	const options: { value: ThemePreference; label: string; icon: 'sun' | 'moon' | 'monitor' }[] = [
 		{ value: 'light', label: 'Light', icon: 'sun' },
-		{ value: 'dark', label: 'Evening', icon: 'moon' },
+		{ value: 'dark', label: 'Dark', icon: 'moon' },
 		{ value: 'system', label: 'System', icon: 'monitor' }
 	];
 
-	let current = $derived(options.find((option) => option.value === preference) ?? options[2]);
+	let activeTheme = $derived<ResolvedTheme>(
+		preference === 'system' ? (systemPrefersDark ? 'dark' : 'light') : preference
+	);
+	let compactOption = $derived(activeTheme === 'dark' ? options[1] : options[0]);
 
 	function choose(next: ThemePreference) {
 		preference = next;
@@ -29,23 +34,25 @@
 	}
 
 	function cycleTheme() {
-		const index = options.findIndex((option) => option.value === preference);
-		choose(options[(index + 1) % options.length].value);
+		choose(activeTheme === 'dark' ? 'light' : 'dark');
 	}
 
 	onMount(() => {
 		preference = getThemePreference();
+
+		const media = window.matchMedia('(prefers-color-scheme: dark)');
+		systemPrefersDark = media.matches;
 
 		function onThemeChange(event: Event) {
 			const next = (event as CustomEvent<ThemePreference>).detail;
 			if (next === 'light' || next === 'dark' || next === 'system') preference = next;
 		}
 
-		function onSystemChange() {
+		function onSystemChange(event: MediaQueryListEvent) {
+			systemPrefersDark = event.matches;
 			if (preference === 'system') applyThemePreference('system', { persist: false });
 		}
 
-		const media = window.matchMedia('(prefers-color-scheme: dark)');
 		window.addEventListener(THEME_EVENT, onThemeChange);
 		media.addEventListener('change', onSystemChange);
 
@@ -60,11 +67,11 @@
 	<button
 		type="button"
 		class="btn-icon btn-icon-bordered"
-		aria-label="{t('Appearance')}: {t(current.label)}"
-		title="{t('Appearance')}: {t(current.label)}"
+		aria-label="{t('Appearance')}: {t(compactOption.label)}"
+		title="{t('Appearance')}: {t(compactOption.label)}"
 		onclick={cycleTheme}
 	>
-		<AppIcon name={current.icon} class="h-[18px] w-[18px]" />
+		<AppIcon name={compactOption.icon} class="h-[18px] w-[18px]" />
 	</button>
 {:else}
 	<div

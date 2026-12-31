@@ -56,3 +56,7 @@ export type IconName =
 	| 'arrow-up'
 	| 'menu'
 	| 'send';
+
+/** Up means money coming in; down means money going out. */
+export const transactionArrow = (type: 'income' | 'expense'): IconName =>
+	type === 'income' ? 'arrow-up' : 'arrow-down';

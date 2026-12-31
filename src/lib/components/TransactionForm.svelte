@@ -33,6 +33,11 @@
 	let submitting = $state(false);
 	let preparingReceipt = $state(false);
 	let receiptKey = $state(0);
+	let savedMessage = $state('');
+
+	function clearSavedMessage() {
+		savedMessage = '';
+	}
 
 	$effect(() => {
 		if (defaultType === 'expense' || defaultType === 'income') type = defaultType;
@@ -49,9 +54,12 @@
 	enctype="multipart/form-data"
 	{@attach enhance(() => {
 		submitting = true;
+		savedMessage = '';
 		return async ({ result, update }) => {
 			submitting = false;
 			if (result.type === 'success') {
+				const response = result.data as
+					{ receiptStatus?: 'attached' | 'removed' | 'none' } | undefined;
 				title = '';
 				amount = '';
 				category = 'General';
@@ -60,10 +68,16 @@
 				date = getDefaultDate();
 				preparingReceipt = false;
 				receiptKey += 1;
+				savedMessage =
+					response?.receiptStatus === 'attached'
+						? t('Saved with receipt attached.')
+						: t('Transaction saved.');
 			}
 			await update();
 		};
 	})}
+	oninput={clearSavedMessage}
+	onchange={clearSavedMessage}
 	class="space-y-4 rounded-[14px] border border-[var(--line-strong)] bg-[var(--surface)] p-4 sm:p-5"
 >
 	<div class="flex items-start justify-between gap-3">
@@ -127,6 +141,15 @@
 	{#key receiptKey}
 		<ReceiptField bind:processing={preparingReceipt} />
 	{/key}
+
+	{#if savedMessage}
+		<div class="notice notice-success receipt-saved-notice" role="status" aria-live="polite">
+			<span class="receipt-status-icon shrink-0" aria-hidden="true">
+				<AppIcon name="check" class="h-3.5 w-3.5" />
+			</span>
+			<p>{savedMessage}</p>
+		</div>
+	{/if}
 
 	<div
 		class="flex flex-col-reverse gap-2 border-t border-[var(--line)] pt-4 sm:flex-row sm:justify-end"

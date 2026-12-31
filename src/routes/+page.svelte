@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import AppIcon from '#lib/components/AppIcon.svelte';
 	import BudgetCharts from '#lib/components/BudgetCharts.svelte';
 	import BudgetLimits from '#lib/components/BudgetLimits.svelte';
@@ -11,6 +11,7 @@
 	import SavingsGoals from '#lib/components/SavingsGoals.svelte';
 	import SummaryCards from '#lib/components/SummaryCards.svelte';
 	import TransactionForm from '#lib/components/TransactionForm.svelte';
+	import { transactionArrow } from '#lib/icons.js';
 	import { getLocalization } from '#lib/i18n.js';
 	import type { ReceiptSummary } from '#lib/receipts.js';
 	import type { SavingsGoal, Transaction } from '#lib/server/db/schema.js';
@@ -37,9 +38,12 @@
 		expenseByCategory: { category: string; amount: number }[];
 	}
 
+	type ReceiptStatus = 'attached' | 'removed' | 'none';
+
 	interface ActionFormResult {
 		error?: string;
 		success?: boolean;
+		receiptStatus?: ReceiptStatus;
 	}
 
 	let { data, form }: { data: PageData; form: ActionFormResult | null } = $props();
@@ -99,6 +103,16 @@
 	let editingDeleting = $state(false);
 	let confirmingDelete = $state(false);
 	let editingError = $state('');
+	let toastMessage = $state('');
+	let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function showToast(message: string) {
+		toastMessage = message;
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => (toastMessage = ''), 5000);
+	}
+
+	onDestroy(() => clearTimeout(toastTimer));
 
 	let panelElement = $state<HTMLDivElement | undefined>(undefined);
 	let previousFocus: HTMLElement | null = null;
@@ -269,7 +283,13 @@
 	{:else if form?.success}
 		<div role="status" class="notice notice-success">
 			<AppIcon name="check" class="mt-0.5 h-4 w-4 shrink-0" />
-			<p>{t('Changes saved.')}</p>
+			<p>
+				{form.receiptStatus === 'attached'
+					? t('Saved with receipt attached.')
+					: form.receiptStatus === 'removed'
+						? t('Receipt removed.')
+						: t('Changes saved.')}
+			</p>
 		</div>
 	{/if}
 
@@ -359,10 +379,7 @@
 										: 'bg-[var(--expense-soft)] text-[var(--expense)]'}"
 									aria-hidden="true"
 								>
-									<AppIcon
-										name={tx.type === 'income' ? 'arrow-down' : 'arrow-up'}
-										class="h-4 w-4"
-									/>
+									<AppIcon name={transactionArrow(tx.type)} class="h-4 w-4" />
 								</span>
 
 								<div class="min-w-0">
@@ -484,7 +501,15 @@
 							return async ({ result, update }) => {
 								editingSubmitting = false;
 								if (result.type === 'success') {
+									const response = result.data as { receiptStatus?: ReceiptStatus } | undefined;
+									let message = t('Changes saved.');
+									if (response?.receiptStatus === 'removed') {
+										message = t('Receipt removed.');
+									} else if (response?.receiptStatus === 'attached') {
+										message = editingReceipt ? t('Receipt updated.') : t('Receipt attached.');
+									}
 									closeEditPanel();
+									showToast(message);
 								} else if (result.type === 'failure') {
 									const failure = result.data as { error?: string } | undefined;
 									editingError = failure?.error ?? 'Something went wrong. Please try again.';
@@ -630,6 +655,15 @@
 					</button>
 				</div>
 			</div>
+		</div>
+	{/if}
+
+	{#if toastMessage}
+		<div class="action-toast" role="status" aria-live="polite">
+			<span class="receipt-status-icon shrink-0" aria-hidden="true">
+				<AppIcon name="check" class="h-3.5 w-3.5" />
+			</span>
+			<p>{toastMessage}</p>
 		</div>
 	{/if}
 </div>

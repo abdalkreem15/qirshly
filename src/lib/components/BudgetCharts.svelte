@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { transactionArrow } from '#lib/icons.js';
 	import { getLocalization } from '#lib/i18n.js';
 	import AppIcon from './AppIcon.svelte';
 	import Money from './Money.svelte';
@@ -160,7 +161,7 @@
 							class="grid h-5 w-5 place-items-center rounded-full bg-[var(--income-soft)] text-[var(--income)]"
 							aria-hidden="true"
 						>
-							<AppIcon name="arrow-down" class="h-3 w-3" />
+							<AppIcon name={transactionArrow('income')} class="h-3 w-3" />
 						</span>
 						{t('Income')}
 					</span>
@@ -185,7 +186,7 @@
 							class="grid h-5 w-5 place-items-center rounded-full bg-[var(--expense-soft)] text-[var(--expense)]"
 							aria-hidden="true"
 						>
-							<AppIcon name="arrow-up" class="h-3 w-3" />
+							<AppIcon name={transactionArrow('expense')} class="h-3 w-3" />
 						</span>
 						{t('Expenses')}
 					</span>

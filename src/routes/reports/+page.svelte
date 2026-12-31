@@ -3,6 +3,7 @@
 	import AppIcon from '#lib/components/AppIcon.svelte';
 	import Money from '#lib/components/Money.svelte';
 	import type { Transaction } from '#lib/server/db/schema.js';
+	import { transactionArrow } from '#lib/icons.js';
 	import { getLocalization } from '#lib/i18n.js';
 
 	interface CategoryTotal {
@@ -549,10 +550,7 @@
 									: 'bg-[var(--expense-soft)] text-[var(--expense)]'}"
 								aria-hidden="true"
 							>
-								<AppIcon
-									name={tx.type === 'income' ? 'arrow-down' : 'arrow-up'}
-									class="h-3.5 w-3.5"
-								/>
+								<AppIcon name={transactionArrow(tx.type)} class="h-3.5 w-3.5" />
 							</span>
 							<div class="min-w-0">
 								<p class="text-sm font-medium break-words text-[var(--ink)]">{tx.title}</p>
